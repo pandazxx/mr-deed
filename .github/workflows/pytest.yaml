@@ -32,7 +32,9 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned: on ubuntu-26.04 (current ubuntu-latest) the apptainer 1.3.4 .deb no longer installs and every
+    # singularity test fails; the rest of the toolchain (podman, bubblewrap) is unaffected by the pin.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         shell: bash -l {0}
