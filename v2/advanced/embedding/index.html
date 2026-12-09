@@ -18,7 +18,7 @@
       
       
       <link rel="icon" href="../../assets/mini_square.svg">
-      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.2">
     
     
       
@@ -26,10 +26,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1270,6 +1270,17 @@
     <span class="md-ellipsis">
       
         Continuing a conversation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#empty-submissions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Empty submissions
       
     </span>
   </a>
@@ -2700,6 +2711,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#empty-submissions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Empty submissions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#observing-a-run-live" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2830,6 +2852,14 @@ the startup banner, so set API keys and <code>MRDEED_*</code> variables yourself
   (for example a new <code>output_path</code>, <code>tools</code> or <code>on_event</code>). You can also assign <code>agent.messages</code>
   yourself if you keep the history elsewhere.</li>
 </ul>
+<h2 id="empty-submissions">Empty submissions</h2>
+<p>The run ends when a bash command prints <code>COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT</code>; everything after that line is
+the submission. Smaller models often write their answer as message text and then run a bare
+<code>echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT</code>, which would end the run with an empty submission. By default
+(<code>empty_submission: nudge</code>) such a command does not end the run: the model receives
+<code>empty_submission_template</code> as the observation (return code 1) and is expected to resubmit with its answer
+included. Set <code>empty_submission: accept</code> for templates whose protocol is a bare sentinel echo, as the
+bundled <code>mini</code>, <code>default</code> and benchmark configs do.</p>
 <h2 id="observing-a-run-live">Observing a run live</h2>
 <p>Pass <code>on_event</code> to the agent to receive every step synchronously, on the thread that runs the agent:</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">on_event</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -3109,10 +3139,10 @@ on <code>main</code>.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.top", "content.action.edit", "navigation.footer", "content.code.copy", "content.footnote.tooltips", "header.autohide", "announce.dismiss", "content.code.annotate", "navigation.tabs", "navigation.tabs.sticky"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.top", "content.action.edit", "navigation.footer", "content.code.copy", "content.footnote.tooltips", "header.autohide", "announce.dismiss", "content.code.annotate", "navigation.tabs", "navigation.tabs.sticky"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../assets/js/sh-annotation.js"></script>
       
