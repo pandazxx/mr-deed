@@ -103,6 +103,7 @@ agent:
     ```
   step_limit: 0
   cost_limit: 0.
+  empty_submission: accept  # the submission command above is a bare sentinel echo
 environment:
   env:
     PAGER: cat

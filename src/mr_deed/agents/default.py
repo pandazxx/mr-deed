@@ -9,7 +9,7 @@ import time
 import traceback
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from jinja2 import StrictUndefined, Template
 from pydantic import BaseModel
@@ -36,6 +36,16 @@ class AgentConfig(BaseModel):
     """Stop agent after this many seconds of wall-clock time (per run or continuation). 0 means no limit."""
     max_consecutive_format_errors: int = 3
     """Exit after this many format errors in a row (0 = no limit)."""
+    empty_submission: Literal["nudge", "accept"] = "nudge"
+    """What to do when the submission command outputs nothing after `COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`:
+    `nudge` returns `empty_submission_template` as the observation so the model resubmits with its answer,
+    `accept` ends the run with an empty submission (for templates whose protocol is a bare sentinel echo)."""
+    empty_submission_template: str = (
+        "Your submission was empty: nothing followed the COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT line, so the task is "
+        "not finished. Submit again with your final answer in the command output, for example:\n\n"
+        "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\n<your final answer>\nEOF"
+    )
+    """Observation returned for an empty submission when `empty_submission` is `nudge`."""
     output_path: Path | None = None
     """Save the trajectory to this path."""
 
@@ -255,7 +265,7 @@ class DefaultAgent:
         self._raise_if_cancelled()
         self.on_event("action", action)
         if (name := action.get("name", "bash")) == "bash":
-            return self.env.execute(action)
+            return self.execute_bash(action)
         handler = {tool.name: tool.handler for tool in self.tools}[name]
         try:
             return {"output": "", "returncode": 0, "exception_info": ""} | handler(action["arguments"])
@@ -263,6 +273,20 @@ class DefaultAgent:
             raise  # handlers may deliberately submit or interrupt
         except Exception as e:
             return {"output": "", "returncode": -1, "exception_info": f"{type(e).__name__}: {e}"}
+
+    def execute_bash(self, action: dict) -> dict:
+        """Run a bash action in the environment. A submission without content (bare sentinel) is nudged instead of
+        ending the run, unless `empty_submission` is `accept`."""
+        try:
+            return self.env.execute(action)
+        except Submitted as e:
+            if e.messages[0]["extra"]["submission"].strip() or self.config.empty_submission == "accept":
+                raise
+            return {
+                "output": self._render_template(self.config.empty_submission_template),
+                "returncode": 1,
+                "exception_info": "",
+            }
 
     def serialize(self, *extra_dicts) -> dict:
         """Serialize agent state to a json-compatible nested dictionary for saving."""

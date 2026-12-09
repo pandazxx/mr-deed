@@ -157,6 +157,7 @@ agent:
     </instructions>
   step_limit: 250
   cost_limit: 3.
+  empty_submission: accept  # an empty patch is a valid (empty) submission
 
 environment:
   cwd: "/testbed"
