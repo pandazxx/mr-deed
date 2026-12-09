@@ -180,6 +180,7 @@ agent:
     ```
   step_limit: 1000
   cost_limit: 0
+  empty_submission: accept  # the submission command above is a bare sentinel echo
 environment:
   cwd: "/workspace"
   timeout: 180

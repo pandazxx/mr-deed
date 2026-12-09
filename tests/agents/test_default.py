@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from mr_deed.agents.default import DefaultAgent
+from mr_deed.agents.default import AgentConfig, DefaultAgent
 from mr_deed.environments.local import LocalEnvironment
 from mr_deed.exceptions import FormatError
 from mr_deed.models import GLOBAL_MODEL_STATS
@@ -547,3 +547,43 @@ def test_format_errors_count_against_cost_limit(toolcall_config, reset_global_st
     assert agent.n_calls == 3
     assert agent.cost == 3.0
     assert agent.cost == GLOBAL_MODEL_STATS.cost
+
+
+def test_empty_submission_is_nudged_until_the_answer_is_included(model_factory):
+    """A bare sentinel echo (seen with small local models that put the answer in the message text) must not end the
+    run with an empty submission; the model gets guidance and its next, complete submission ends the run."""
+    factory, config = model_factory
+    agent = DefaultAgent(
+        model=factory(
+            [
+                ("Here is the actual answer.", [{"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"}]),
+                ("Resubmitting", [{"command": "echo 'COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'\necho 'the answer'"}]),
+            ]
+        ),
+        env=LocalEnvironment(),
+        **{**config, "empty_submission": "nudge"},
+    )
+    info = agent.run("say something")
+    assert (info["exit_status"], info["submission"], agent.n_calls) == ("Submitted", "the answer\n", 2)
+    nudge = [msg for msg in agent.messages if is_observation_message(msg)][0]
+    assert "submission was empty" in get_observation_text(nudge)
+    assert nudge["extra"]["returncode"] == 1
+
+
+def test_empty_submission_is_accepted_when_configured(model_factory):
+    factory, config = model_factory
+    agent = DefaultAgent(
+        model=factory([("Done", [{"command": "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"}])]),
+        env=LocalEnvironment(),
+        **{**config, "empty_submission": "accept"},
+    )
+    info = agent.run("finish")
+    assert (info["exit_status"], info["submission"], agent.n_calls) == ("Submitted", "", 1)
+
+
+def test_bundled_cli_configs_accept_empty_submissions(default_config, toolcall_config):
+    """Their templates instruct a bare `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`, so they must not nudge."""
+    assert default_config["empty_submission"] == toolcall_config["empty_submission"] == "accept"
+    assert (
+        AgentConfig(**{k: v for k, v in default_config.items() if k != "empty_submission"}).empty_submission == "nudge"
+    )

@@ -52,6 +52,16 @@ agent.continue_run("Now also add a regression test.")
   (for example a new `output_path`, `tools` or `on_event`). You can also assign `agent.messages`
   yourself if you keep the history elsewhere.
 
+## Empty submissions
+
+The run ends when a bash command prints `COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`; everything after that line is
+the submission. Smaller models often write their answer as message text and then run a bare
+`echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`, which would end the run with an empty submission. By default
+(`empty_submission: nudge`) such a command does not end the run: the model receives
+`empty_submission_template` as the observation (return code 1) and is expected to resubmit with its answer
+included. Set `empty_submission: accept` for templates whose protocol is a bare sentinel echo, as the
+bundled `mini`, `default` and benchmark configs do.
+
 ## Observing a run live
 
 Pass `on_event` to the agent to receive every step synchronously, on the thread that runs the agent:
