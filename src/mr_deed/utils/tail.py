@@ -38,4 +38,4 @@ def tail_file_to_console(path: Path, label: str, style: str = "yellow", poll_int
         yield
     finally:
         stop.set()
-        thread.join(timeout=poll_interval * 4)
+        thread.join()  # the loop does one final read after `stop` is set, so this always returns
