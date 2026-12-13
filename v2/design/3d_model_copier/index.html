@@ -1,0 +1,3243 @@
+<!DOCTYPE html><html lang="en" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://pandazxx.github.io/mr-deed/latest/design/3d_model_copier/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/mini_square.svg">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>3d-model copier: feasibility study (issue #19) - mr-deed documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+  
+  
+  
+  
+  <style>:root{--md-annotation-icon:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M22%2012a10%2010%200%200%201-10%2010A10%2010%200%200%201%202%2012%2010%2010%200%200%201%2012%202a10%2010%200%200%201%2010%2010m-12%206%206-6-6-6-1.4%201.4%204.6%204.6-4.6%204.6z%22/%3E%3C/svg%3E');}</style>
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/custom.css">
+    
+      <link rel="stylesheet" href="../../assets/gif-controls.css">
+    
+      <link rel="stylesheet" href="../../assets/mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/image_theme.css">
+    
+      <link rel="stylesheet" href="../../assets/bubbles.css">
+    
+      <link rel="stylesheet" href="../../assets/navigation_cards.css">
+    
+      <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-SG2NC1GDRD"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-SG2NC1GDRD",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-SG2NC1GDRD",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
+  
+
+    
+    
+  <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#3d-model-copier-feasibility-study-issue-19" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+              </button>
+            
+            
+<a href="../../usage/programbench/">
+  🎉 Run mr-deed on our new &amp; extremely challenging benchmark, ProgramBench
+</a>
+
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden="">
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="mr-deed documentation" class="md-header__button md-logo" aria-label="mr-deed documentation" data-md-component="logo">
+      
+  <img src="../../assets/mini_square.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mr-deed documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              3d-model copier: feasibility study (issue #19)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="deep-orange" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="deep-orange" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/pandazxx/mr-deed" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    pandazxx/mr-deed
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../.." class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="https://www.swebench.com/blog.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Blog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="https://swebench.com" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Leaderboard
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="mr-deed documentation" class="md-nav__button md-logo" aria-label="mr-deed documentation" data-md-component="logo">
+      
+  <img src="../../assets/mini_square.svg" alt="logo">
+
+    </a>
+    mr-deed documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pandazxx/mr-deed" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    pandazxx/mr-deed
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_3">
+        
+          
+          <label class="md-nav__link" for="__nav_1_3" id="__nav_1_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line usage
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Command line usage
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/mini/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <code>mini</code>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/swebench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SWE-bench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/programbench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ProgramBench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/inspector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inspector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/output_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_4">
+        
+          
+          <label class="md-nav__link" for="__nav_1_4" id="__nav_1_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Language models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/local_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_5">
+        
+          
+          <label class="md-nav__link" for="__nav_1_5" id="__nav_1_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/global_configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Global configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/yaml_configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yaml config files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_6">
+        
+          
+          <label class="md-nav__link" for="__nav_1_6" id="__nav_1_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python bindings &amp; more
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Python bindings &amp; more
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../usage/python_bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Basic Python bindings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/control_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Understanding the agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/cookbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subclassing and more
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/embedding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embedding in a host process
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/environments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/v2_migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2 migration guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agents
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Agents
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/agents/default/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DefaultAgent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/agents/interactive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    InteractiveAgent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/litellm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LitellmModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/litellm_response_toolcall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LitellmResponseModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/openrouter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenRouterModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/requesty/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RequestyModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/portkey/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PortkeyModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/portkey_response/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PortkeyResponse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/test_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DeterministicModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/extra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extra Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model Utilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4">
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environments
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environments
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/local/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LocalEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DockerEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/singularity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SingularityEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/swerex_docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SwerexDockerEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/bubblewrap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BubblewrapEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/contree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ContreeEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/swerex_modal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SwerexModalEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5">
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run Scripts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Run Scripts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/hello_world/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hello World
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/mini/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mini
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/mini_extra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mini-extra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/inspector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inspector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/swebench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SWE-bench (batch)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/swebench_single/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SWE-bench (single)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/programbench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ProgramBench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://www.swebench.com/blog.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://swebench.com" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leaderboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#1-feasibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Feasibility
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Feasibility">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-problem-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the problem is
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spike-the-full-chain-headless-in-this-container" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Spike: the full chain, headless, in this container
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-limits-feasibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What limits feasibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-cad-tool-advice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. CAD tool advice
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-workflow-advice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Workflow advice
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Workflow advice">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-it-maps-onto-mr-deed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it maps onto mr-deed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sample-docker-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sample Docker image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#suggested-milestones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suggested milestones
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#appendix-spike-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Appendix: spike scripts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+
+                  
+
+
+  
+    <a href="https://github.com/pandazxx/mr-deed/edit/main/docs/design/3d_model_copier.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"></path></svg>
+    </a>
+  
+  
+
+
+<h1 id="3d-model-copier-feasibility-study-issue-19">3d-model copier: feasibility study (issue #19)</h1>
+<div class="admonition abstract">
+<p class="admonition-title">Verdict</p>
+<ul>
+<li><strong>Feasible</strong> for prismatic and turned mechanical parts (plates, brackets, housings, shafts:
+  anything a human would model with sketch + extrude/revolve + holes + fillets). The whole
+  headless chain was exercised in the agent container on 2026-12-13 (results below).</li>
+<li><strong>Not feasible</strong> for organic or scanned free-form meshes. The gatekeeper would never pass, so
+  the agent must detect this early and give up with a clear message.</li>
+<li><strong>Recommended backend: SolidCraft</strong>, driven through <code>solidcraft-cli</code> JSON scripts from the
+  agent's <code>bash</code> tool. Mitcad is a credible second backend behind the same workflow; FreeCAD is
+  a consumer of the output (via STEP), not a modelling backend; Fusion 360 should be dropped.</li>
+<li><strong>One correction to the issue's plan:</strong> step 2 ("turn the mesh into model") must not be the
+  deliverable, nor the source of truth for the comparison. SolidCraft's analytic mesh
+  reconstruction produced a wrong solid on a trivial plate (see spike). The LLM-written
+  parametric rebuild <em>is</em> the product; the faceted conversion is only a reference for feature
+  extraction and in-CAD comparison.</li>
+<li>Terminology: the issue says "mr-deed model". In this codebase a <code>Model</code> is a language-model
+  interface; what #19 needs is a <strong>run script + agent config + one host tool</strong> (the gatekeeper).</li>
+</ul>
+</div>
+<h2 id="1-feasibility">1. Feasibility</h2>
+<h3 id="what-the-problem-is">What the problem is</h3>
+<p>Recovering an editable CAD program from a triangle mesh is "mesh-to-CAD reverse engineering". The
+current research systems all use the loop the issue sketches: generate a CAD program, execute it in
+a real kernel, measure volumetric IoU / Chamfer distance against the target, edit, repeat:</p>
+<ul>
+<li>CADFit (ICML 2026) builds the program from parametric operations (extrude, revolve, fillet,
+  chamfer, booleans), validates every step in a CAD kernel and prunes by IoU.</li>
+<li>StepCAD (arXiv 2610.03799) uses a state-conditioned policy plus IoU-guided tree search over
+  local program edits.</li>
+<li>CADReasoner (CVPR 2026) is a vision-language model that iteratively rewrites a CadQuery program
+  from the geometric discrepancy; its invalid-program rate fell from 16.2 % to 3.1 % over five
+  iterations on the MCB dataset.</li>
+</ul>
+<p>Those systems use trained policies; mr-deed replaces the policy with a general-purpose LLM and a
+tool loop, which is exactly what mr-deed is for. The architecture in #19 is therefore sound. The
+risk is not the loop, it is (a) whether off-the-shelf LLMs can author correct CAD scripts for real
+parts and (b) whether the kernel-side tooling is good enough headless. The spike addresses (b)
+and gives a cheap way to measure (a).</p>
+<h3 id="spike-the-full-chain-headless-in-this-container">Spike: the full chain, headless, in this container</h3>
+<p>Test part: a 60 × 40 × 8 mm plate, a Ø12 × 10 mm boss, two Ø6 through-holes (made with
+<code>trimesh</code>, exported as binary STL, 788 triangles). The "candidate" rebuild deliberately places one
+hole 2 mm off, to see whether the gatekeeper finds it.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Command (abridged)</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Install</td>
+<td><code>pip install solidcraft</code> (pure-Python wrapper; first run downloads the 152 MB <code>solidcraft-cli</code> 0.63.0)</td>
+<td>works, ~20 s</td>
+</tr>
+<tr>
+<td>Load STL</td>
+<td><code>solidcraft eval source.stl</code></td>
+<td>closed mesh body, volume 19 877.49 mm³, bbox 60×40×18, 788 mesh faces</td>
+</tr>
+<tr>
+<td>Mesh → solid, analytic</td>
+<td><code>mesh.convert {method: reconstruct, tolerance: 0.05}</code></td>
+<td><strong>wrong</strong>: 7 faces, volume 33 351 mm³, bbox grown by ~6 mm in X and Y</td>
+</tr>
+<tr>
+<td>Mesh → solid, faceted</td>
+<td><code>mesh.convert {method: standard, tolerance: 0.05}</code></td>
+<td>correct: 10 faces (7 planes, 3 cylinders), volume 19 878.58 mm³</td>
+</tr>
+<tr>
+<td>Parametric rebuild</td>
+<td>8-step JSON script: 4 <code>parameters.add</code>, <code>solid.box</code>, <code>solid.cylinder join</code>, 2 × <code>solid.hole through</code></td>
+<td>10 faces, volume 19 878.58 mm³; <code>--save target.sc --out target.stl/.step</code></td>
+</tr>
+<tr>
+<td>In-CAD gatekeeper</td>
+<td><code>file.insert_step target.step</code> + <code>inspect.compare {a: source, b: Target, tolerance: 0.05}</code></td>
+<td>"2 regions differ": 94.19 mm³ only in source, 94.19 mm³ only in Target, max deviation 2.003 mm, region centres at x≈53 and x≈49 (the two hole positions), <code>faces_b: [9]</code> names the offending hole face</td>
+</tr>
+<tr>
+<td>External gatekeeper</td>
+<td><code>trimesh</code> + <code>manifold3d</code> booleans</td>
+<td>IoU 0.9905; the same two 94 mm³ regions with centre and bbox; two-sided max deviation 1.998 mm</td>
+</tr>
+<tr>
+<td>Editability</td>
+<td><code>solidcraft script target.sc</code> → 8-step script that re-evaluates to the same volume; <code>solidcraft eval target.sc --param hole_dia=8mm</code></td>
+<td>rebuilds with the new value (19 526.7 mm³)</td>
+</tr>
+<tr>
+<td>Mitcad, same STL</td>
+<td><code>mitcad-cli import source.stl</code>, then <code>run</code> with <code>{"cmd": "add_feature", "def": {"type": "mesh_convert", "mode": "faceted", ...}}</code> plus an <code>expect</code> volume check, <code>export --bodies F2.b0</code></td>
+<td>closed solid, 199 faces (coplanar triangles merged, cylinders stay 64 facets), volume 19 877.49 mm³, IoU 1.0 against the source; <code>mode: analytic</code> refuses the part ("not a constant-section prism") instead of guessing</td>
+</tr>
+<tr>
+<td>Cross-tool</td>
+<td>Mitcad <code>import-solidcraft converted.sc</code> (history import) and <code>import converted.step</code>; FreeCAD imports the STEP</td>
+<td>both imports give the right body; the <code>.sc</code> import warns that Mitcad 0.88 reads SolidCraft formats up to 63 and the file is format 90, so unknown features would become placeholders</td>
+</tr>
+</tbody>
+</table>
+<p>Takeaways:</p>
+<ul>
+<li>Everything the workflow needs exists headless in SolidCraft today: import, measurement, scripted
+  modelling with named parameters, body comparison with localized regions, STL/STEP/.sc export,
+  and a lossless design ↔ script round trip.</li>
+<li>SolidCraft's <code>inspect.compare</code> already does steps 7 and 8 of the issue (detect difference,
+  localize it to faces of the candidate). When the comparison body came from the broken analytic
+  conversion, the kernel boolean failed (SMLib tolerance tests) and the region volumes were
+  "sampled" instead of exact, so the external mesh-based gatekeeper should be the <strong>authority</strong>
+  and the in-CAD compare the <strong>hint source</strong>.</li>
+<li>The IoU ceiling is set by tessellation: the exact rebuild versus the source STL gives 0.9905
+  against a theoretical 0.9906 for the shifted hole, i.e. the chord error of <code>--quality fine</code> costs
+  about 1e-4. A pass threshold around IoU ≥ 0.995 and max deviation ≤ 0.1 mm (configurable) is
+  realistic for small parts; scale the deviation tolerance with the part's bounding box.</li>
+</ul>
+<h3 id="what-limits-feasibility">What limits feasibility</h3>
+<ul>
+<li><strong>Feature recognition quality.</strong> Faceted conversion kept the cylinders of a clean synthetic
+  mesh; real STLs (slicer exports, Thingiverse) have coarser chords, fillets as facet bands and
+  sometimes non-manifold edges. SolidCraft refuses open/non-manifold meshes unless
+  <code>repair: true</code>; Mitcad has Repair Mesh with hole filling. Expect a preflight repair step and some
+  parts that still fail there.</li>
+<li><strong>The reconstruct bug.</strong> The analytic mode must be treated as untrusted until the upstream issue
+  is fixed; the workflow below never depends on it.</li>
+<li><strong>Pose.</strong> An STL has no datum. The agent rebuilds in the source frame; the gatekeeper must not
+  silently re-align, or it will hide a translated feature. Offer rigid alignment only as an explicit
+  option.</li>
+<li><strong>Cost.</strong> SolidCraft's own measurements (docs/python-api.md, Nov 2026) put a small modelling task
+  at 13–17 ¢ on Sonnet/Opus 5.5 via plain MCP, 3–6 ¢ via a scripted API. A copier run is several
+  such tasks plus the repair loop, so a <code>cost_limit</code> of a few dollars per part is the right order
+  of magnitude; the run script should expose it.</li>
+<li><strong>Fast-moving dependency.</strong> SolidCraft 0.63.0 was released on 2026-12-13; Mitcad 0.88.0 on
+  2026-12-12. Pin the CLI version in the Docker image and in <code>pyproject.toml</code>.</li>
+</ul>
+<h2 id="2-cad-tool-advice">2. CAD tool advice</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>SolidCraft</th>
+<th>Mitcad</th>
+<th>FreeCAD</th>
+<th>Fusion 360</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Headless on Linux</td>
+<td><code>solidcraft-cli</code> (tar.gz, deb, AppImage, <code>pip install solidcraft</code>); verified here</td>
+<td><code>mitcad-cli</code> inside a 404 MB AppImage; needs system OpenGL/glib libs but no display; verified in the image built from the sample Dockerfile</td>
+<td><code>freecadcmd</code> (apt/conda)</td>
+<td>none; Windows/macOS GUI or cloud Automation API</td>
+</tr>
+<tr>
+<td>Mesh import → solid</td>
+<td><code>mesh.convert</code> standard (faceted, keeps planes/cylinders) or reconstruct (buggy)</td>
+<td><code>mesh_convert</code> faceted (≤500 k tris; exact, but no cylinder recognition: 199 faces on the test part) or analytic (single straight extrusion only, ≤50 k tris; refused the stepped test part); the converter is adapted from SolidCraft's, so the reconstruct caveat may carry over; Segment Mesh + Fit Surface report fitted radii and deviation</td>
+<td><code>Part.Shape.makeShapeFromMesh</code> + <code>makeSolid</code>: faceted only, no recognition</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Scripted modelling</td>
+<td>JSON command list = the design's timeline; <code>run --param</code>, <code>eval</code>, <code>expect</code>, <code>--results</code>; Python API; MCP</td>
+<td>JSON scripts with <code>expect</code> checks; MCP; macros</td>
+<td>Python API (very capable, but FreeCAD's own scripting model, not JSON)</td>
+<td>Python add-ins in GUI only</td>
+</tr>
+<tr>
+<td>Compare bodies</td>
+<td><code>inspect.compare</code> (regions, volumes, faces), <code>inspect.interference</code>, <code>compare_picture</code></td>
+<td><code>point_cloud_deviation</code>, <code>interference</code>, <code>diff --geometry</code> between designs</td>
+<td>none built in</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Export</td>
+<td>STL (chord-controlled), STEP AP242, 3MF, OBJ, .sc</td>
+<td>STL, STEP, BRep, 3MF, .mitcad</td>
+<td>STEP, STL</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Opens the others' output</td>
+<td>FreeCAD <code>.FCStd</code> (in)</td>
+<td>SolidCraft <code>.sc</code> <strong>with history</strong>, FreeCAD <code>.FCStd</code> with history, <code>.f3d</code></td>
+<td>STEP (no history)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Licence</td>
+<td>MIT / Apache-2.0</td>
+<td>MIT (Qt, OCCT LGPL)</td>
+<td>LGPL</td>
+<td>proprietary</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommendation.</strong> Build on <strong>SolidCraft</strong> first:</p>
+<ol>
+<li>The JSON script is simultaneously the thing the LLM writes, the thing <code>run</code> executes, the
+   thing <code>script</code> regenerates from a saved design, and the artifact a human can diff. No glue
+   format is needed.</li>
+<li>One artifact (<code>target.sc</code>) satisfies two of the issue's three targets: SolidCraft natively and
+   Mitcad with history; a STEP export covers FreeCAD.</li>
+<li>Installation is a <code>pip install</code> with no system packages, so it fits the existing
+   <code>LocalEnvironment</code> and <code>DockerEnvironment</code> without a custom image.</li>
+<li>Measurement and comparison tooling is the richest of the four, and it is already designed for
+   agents (<code>expect</code>, <code>delta</code>, <code>dry_run</code>, structured MCP results).</li>
+</ol>
+<p>Keep <strong>Mitcad</strong> as the second backend behind the same workflow: its reverse-engineering tools
+(Segment Mesh, Fit Surface, Mesh Section) give better fitted-feature reports than SolidCraft's
+<code>body_topology</code>, and its analytic conversion is honest about its scope. It needs the Docker image
+below (OpenGL/glib libraries and an X server), so it is a follow-up, not the first milestone. Treat
+<strong>FreeCAD</strong> as an output consumer only. Drop <strong>Fusion 360</strong>: no Linux build and no local headless
+mode, so it cannot run inside a mr-deed environment at all.</p>
+<h2 id="3-workflow-advice">3. Workflow advice</h2>
+<p>Revised from the ten steps in the issue. Three kinds of step, coloured in the chart: <strong>grey</strong> steps
+are deterministic CLI/shell work the agent runs through <code>bash</code>; <strong>orange</strong> steps are the LLM's own
+reasoning turns; <strong>green</strong> steps are host <code>Tool</code>s that run in the mr-deed process, outside the
+environment, so their verdict cannot be faked by the model.</p>
+<pre class="mermaid"><code>flowchart TD
+    A[0 Preflight: eval STL, closed? units, bbox, triangles] --&gt;|open mesh| A2[repair or fail fast]
+    A --&gt; B[1 Reference B-rep: mesh.convert standard; model.faces / body_topology; snapshots]
+    B --&gt; C[2 LLM: feature list with dimensions in source frame]
+    C --&gt; D[3 LLM: write rebuild.json with parameters.add + features]
+    D --&gt; D2[3b solidcraft run --save --out STL/STEP]
+    D2 --&gt; E[4 Gatekeeper tool: IoU, two-sided deviation, regions]
+    E --&gt;|pass| F[6 Submit tool: refuses unless the last gatekeeper call passed]
+    E --&gt;|fail| G[5 LLM: map regions to features via inspect.compare faces_b; timeline.edit or edit script]
+    G --&gt; D2
+
+    classDef det fill:#e0e0e0,stroke:#616161,color:#212121
+    classDef llm fill:#ffe0b2,stroke:#ef6c00,color:#212121
+    classDef tool fill:#c8e6c9,stroke:#2e7d32,color:#212121
+    class A,A2,B,D2 det
+    class C,D,G llm
+    class E,F tool</code></pre>
+<p>Legend: grey = deterministic (<code>bash</code> in the environment), orange = LLM turn, green = host tool.</p>
+<ol>
+<li><strong>Preflight (deterministic).</strong> <code>solidcraft eval source.stl</code>: require <code>closed: true</code>, record
+   volume, bbox and triangle count. If open, try <code>mesh.convert {repair: true}</code> or a <code>trimesh</code>
+   repair once, otherwise exit with a clear "mesh not closed" status. Too many triangles → reduce
+   with <code>mesh.reduce</code> for the reference only, never for the gatekeeper.</li>
+<li><strong>Reference B-rep (deterministic).</strong> <code>mesh.convert {method: standard}</code> on the imported body,
+   then <code>model.faces</code> (or MCP <code>body_topology faces=cylinders</code>): every plane normal, every cylinder
+   axis, origin and radius, areas and centroids. This replaces "extract key features [LLM]" with
+   kernel-measured features; the LLM only has to interpret them. Add <code>snapshot</code> images from a few
+   views for multimodal models, and <code>mesh.section_stack</code> profiles for revolved or stepped parts.</li>
+<li><strong>Feature plan (LLM).</strong> A short list: base body, additive features, subtractive features,
+   each with dimensions and positions in the source frame and a named parameter.</li>
+<li><strong>Rebuild (LLM writes, CLI executes).</strong> One JSON script, <code>parameters.add</code> first, then features,
+   run with <code>--results</code> so each step's created/changed bodies come back, and <code>--save target.sc
+   --out target.stl --quality fine</code> plus a STEP export. Encourage <code>expect</code> per stage (volume,
+   bbox) so an obviously wrong step fails inside the kernel rather than at the gatekeeper.</li>
+<li><strong>Gatekeeper (host tool, deterministic).</strong> Inputs: source STL, candidate STL. Outputs: IoU via
+   manifold booleans, two-sided max/mean surface deviation, and the connected components of
+   <code>source − candidate</code> and <code>candidate − source</code> with volume, centre and bbox. Verdict against
+   configurable thresholds. Implemented with <code>trimesh</code> + <code>manifold3d</code> as an optional extra
+   (<code>mr-deed[cad]</code>); no CAD kernel involved, so it is independent of the backend and cannot be
+   bypassed by a backend bug.</li>
+<li><strong>Repair loop (LLM).</strong> For each failing region, ask SolidCraft's <code>inspect.compare</code> which
+   candidate faces hold it (<code>faces_b</code>), map those to timeline features, and fix with
+   <code>timeline.edit</code> on the saved design or by editing the script and re-running. Bounded by the
+   usual <code>step_limit</code> / <code>cost_limit</code>.</li>
+<li><strong>Submit.</strong> The submission handler refuses <code>COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT</code> unless the
+   last gatekeeper call passed (the same nudge mechanism as <code>empty_submission</code>), and the
+   deliverable is the saved design, the script, the STEP and the gatekeeper report.</li>
+</ol>
+<h3 id="how-it-maps-onto-mr-deed">How it maps onto mr-deed</h3>
+<ul>
+<li><code>run/extra/cad_copier.py</code>: typer entry point taking <code>--stl</code>, <code>--out-dir</code>, thresholds and the
+  usual model/cost options; builds the <code>DefaultAgent</code> with one host tool.</li>
+<li><code>config/extra/cad_copier.yaml</code>: system prompt with the SolidCraft script vocabulary (the commands
+  above, units are mm, Z up), the workflow, and the submission protocol; <code>environment.timeout</code>
+  raised because <code>run</code> on a large mesh can take tens of seconds.</li>
+<li><code>agents/utils/cad_gatekeeper.py</code> (or a <code>Tool</code> defined in the run script): ~40 lines of
+  <code>trimesh</code>/<code>manifold3d</code>.</li>
+<li>Environment: <code>LocalEnvironment</code> with <code>pip install solidcraft</code>, or <code>DockerEnvironment</code> with the
+  image below; a Mitcad variant is a second yaml, not new Python.</li>
+</ul>
+<h3 id="sample-docker-image">Sample Docker image</h3>
+<p>One image with both CAD backends, the gatekeeper libraries and mr-deed, for <code>DockerEnvironment</code>
+(<code>environment: {type: docker, image: mr-deed-cad}</code>) or for running the whole agent inside it.</p>
+<div class="highlight"><pre><span></span><code><span class="c"># Headless CAD toolchain for the 3d-model copier (issue #19):</span>
+<span class="c"># SolidCraft CLI, Mitcad CLI, the mesh gatekeeper libraries and mr-deed.</span>
+<span class="k">FROM</span><span class="w"> </span><span class="s">python:3.11-slim-bookworm</span>
+
+<span class="k">ARG</span><span class="w"> </span><span class="nv">SOLIDCRAFT_VERSION</span><span class="o">=</span><span class="m">0</span>.63.0
+<span class="k">ARG</span><span class="w"> </span><span class="nv">MITCAD_VERSION</span><span class="o">=</span><span class="m">0</span>.88.0
+
+<span class="k">ENV</span><span class="w"> </span><span class="nv">DEBIAN_FRONTEND</span><span class="o">=</span>noninteractive<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="c"># software OpenGL for Mitcad renders; `solidcraft-cli snapshot` picks Mesa's lavapipe (Vulkan) itself</span>
+<span class="w">    </span><span class="nv">LIBGL_ALWAYS_SOFTWARE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="nv">MITCAD_NO_UPDATE_CHECK</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>#<span class="w"> </span>the<span class="w"> </span>pip<span class="w"> </span>wrapper<span class="w"> </span><span class="sb">`</span>solidcraft<span class="sb">`</span><span class="w"> </span>must<span class="w"> </span>use<span class="w"> </span>the<span class="w"> </span>pinned<span class="w"> </span>CLI<span class="w"> </span>below,<span class="w"> </span>never<span class="w"> </span>download<span class="w"> </span>one<span class="w"> </span>at<span class="w"> </span>run<span class="w"> </span>time
+<span class="w">    </span><span class="nv">SOLIDCRAFT_CLI</span><span class="o">=</span>/usr/local/bin/solidcraft-cli<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="nv">SOLIDCRAFT_NO_DOWNLOAD</span><span class="o">=</span><span class="m">1</span>
+
+<span class="k">RUN</span><span class="w"> </span>apt-get<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--no-install-recommends<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>ca-certificates<span class="w"> </span>curl<span class="w"> </span>git<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>#<span class="w"> </span>Mitcad<span class="err">'</span>s<span class="w"> </span>AppImage<span class="w"> </span>bundles<span class="w"> </span>Qt<span class="w"> </span><span class="m">6</span><span class="w"> </span>and<span class="w"> </span>OCCT<span class="w"> </span>but<span class="w"> </span>takes<span class="w"> </span>these<span class="w"> </span>from<span class="w"> </span>the<span class="w"> </span>system<span class="w"> </span><span class="o">(</span>ldd<span class="w"> </span>of<span class="w"> </span><span class="m">0</span>.88.0<span class="o">)</span>
+<span class="w">        </span>libgl1<span class="w"> </span>libegl1<span class="w"> </span>libglx0<span class="w"> </span>libopengl0<span class="w"> </span>libglib2.0-0<span class="w"> </span>libwayland-client0<span class="w"> </span>libwayland-cursor0<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>libx11-xcb1<span class="w"> </span>libxkbcommon0<span class="w"> </span>libfontconfig1<span class="w"> </span>libdbus-1-3<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>#<span class="w"> </span>software<span class="w"> </span>GPU:<span class="w"> </span>Mesa<span class="w"> </span>llvmpipe<span class="w"> </span><span class="o">(</span>OpenGL<span class="o">)</span><span class="w"> </span>and<span class="w"> </span>lavapipe<span class="w"> </span><span class="o">(</span>Vulkan,<span class="w"> </span>used<span class="w"> </span>by<span class="w"> </span><span class="sb">`</span>solidcraft-cli<span class="w"> </span>snapshot<span class="sb">`</span><span class="o">)</span>
+<span class="w">        </span>libgl1-mesa-dri<span class="w"> </span>libvulkan1<span class="w"> </span>mesa-vulkan-drivers<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>rm<span class="w"> </span>-rf<span class="w"> </span>/var/lib/apt/lists/*
+
+<span class="c"># SolidCraft CLI: one binary (needs only libc), checked against the release's SHA256SUMS.txt</span>
+<span class="k">RUN</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>-eux<span class="p">;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/tmp<span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="nv">base</span><span class="o">=</span>https://github.com/tangency-labs/solidcraft/releases/download/v<span class="si">${</span><span class="nv">SOLIDCRAFT_VERSION</span><span class="si">}</span><span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="nv">tgz</span><span class="o">=</span>solidcraft-cli-<span class="si">${</span><span class="nv">SOLIDCRAFT_VERSION</span><span class="si">}</span>-linux-x86_64.tar.gz<span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="s2">"</span><span class="nv">$base</span><span class="s2">/</span><span class="nv">$tgz</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span>curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="s2">"</span><span class="nv">$base</span><span class="s2">/SHA256SUMS.txt"</span><span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>grep<span class="w"> </span><span class="s2">" </span><span class="nv">$tgz</span><span class="s2">\$"</span><span class="w"> </span>SHA256SUMS.txt<span class="w"> </span><span class="p">|</span><span class="w"> </span>sha256sum<span class="w"> </span>-c<span class="w"> </span>-<span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>tar<span class="w"> </span>-xzf<span class="w"> </span><span class="s2">"</span><span class="nv">$tgz</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span>install<span class="w"> </span>-m755<span class="w"> </span>solidcraft-cli-*/solidcraft-cli<span class="w"> </span>/usr/local/bin/solidcraft-cli<span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>rm<span class="w"> </span>-rf<span class="w"> </span>/tmp/solidcraft-cli-*<span class="w"> </span>/tmp/SHA256SUMS.txt
+
+<span class="c"># Mitcad CLI: the AppImage is extracted (containers have no FUSE). mitcad-cli links Qt6Gui but</span>
+<span class="c"># runs without any display (verified: import, run, info, export with DISPLAY unset), so no xvfb.</span>
+<span class="k">RUN</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>-eux<span class="p">;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/tmp<span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>curl<span class="w"> </span>-fsSL<span class="w"> </span>-o<span class="w"> </span>mitcad.AppImage<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>https://github.com/mitcad/Mitcad/releases/download/v<span class="si">${</span><span class="nv">MITCAD_VERSION</span><span class="si">}</span>/Mitcad-<span class="si">${</span><span class="nv">MITCAD_VERSION</span><span class="si">}</span>-x86_64.AppImage<span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>chmod<span class="w"> </span>+x<span class="w"> </span>mitcad.AppImage<span class="p">;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/opt<span class="p">;</span><span class="w"> </span>/tmp/mitcad.AppImage<span class="w"> </span>--appimage-extract<span class="w"> </span>&gt;/dev/null<span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>mv<span class="w"> </span>squashfs-root<span class="w"> </span>mitcad<span class="p">;</span><span class="w"> </span>rm<span class="w"> </span>/tmp/mitcad.AppImage<span class="p">;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>ln<span class="w"> </span>-s<span class="w"> </span>/opt/mitcad/usr/bin/mitcad-cli<span class="w"> </span>/usr/local/bin/mitcad-cli
+
+<span class="c"># Gatekeeper (trimesh + manifold3d booleans), the SolidCraft Python wrapper and mr-deed itself.</span>
+<span class="c"># `python -m pip` on purpose: a bare `pip` can resolve to a stale user-level shim on images that</span>
+<span class="c"># put ~/.local/bin on PATH. mr-deed is not on PyPI, so it comes from the GitHub tag.</span>
+<span class="k">ARG</span><span class="w"> </span><span class="nv">MRDEED_REF</span><span class="o">=</span>v0.2.0
+<span class="k">RUN</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--no-cache-dir<span class="w"> </span>--upgrade<span class="w"> </span>pip<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--no-cache-dir<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span><span class="s2">"solidcraft==</span><span class="si">${</span><span class="nv">SOLIDCRAFT_VERSION</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>trimesh<span class="w"> </span>manifold3d<span class="w"> </span>numpy<span class="w"> </span>scipy<span class="w"> </span>rtree<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span><span class="s2">"git+https://github.com/pandazxx/mr-deed.git@</span><span class="si">${</span><span class="nv">MRDEED_REF</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/work</span>
+<span class="k">RUN</span><span class="w"> </span>solidcraft-cli<span class="w"> </span>--version<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mitcad-cli<span class="w"> </span>--version<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import trimesh, manifold3d, mr_deed"</span>
+</code></pre></div>
+<p>On a base image whose pip is installed for a non-root user (a <code>~/.local</code> pip shim on the PATH),
+pick one user for the whole Python layer and stay with it. Running that layer as root while the
+shim belongs to another user fails with <code>cannot import name 'cli' from 'pip._internal.cli.main'</code>:
+root's interpreter sees the shim but not that user's site-packages. Either install as root into
+the system site-packages (the Dockerfile above, <code>python -m pip</code>, works from any user), or switch
+first and install into the user's home, which is what such a base image expects:</p>
+<div class="highlight"><pre><span></span><code><span class="c"># apt, SolidCraft and Mitcad layers as above (root)</span>
+<span class="k">RUN</span><span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/work<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>chown<span class="w"> </span>appuser:appuser<span class="w"> </span>/work
+<span class="k">USER</span><span class="w"> </span><span class="s">appuser</span>
+<span class="k">ENV</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span>/home/appuser/.local/bin:<span class="nv">$PATH</span>
+<span class="k">RUN</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--no-cache-dir<span class="w"> </span>--user<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span><span class="s2">"solidcraft==</span><span class="si">${</span><span class="nv">SOLIDCRAFT_VERSION</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>trimesh<span class="w"> </span>manifold3d<span class="w"> </span>numpy<span class="w"> </span>scipy<span class="w"> </span>rtree<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span><span class="s2">"git+https://github.com/pandazxx/mr-deed.git@</span><span class="si">${</span><span class="nv">MRDEED_REF</span><span class="si">}</span><span class="s2">"</span>
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/work</span>
+</code></pre></div>
+<p>The container must then run as that same user, since <code>--user</code> packages live in its home.</p>
+<p>Verification status: the maintainer built an image from this file (with the per-user pip variant
+below) and the agent container was recreated from it on 2026-12-13, so every tool was then run
+there:</p>
+<ul>
+<li>SolidCraft layer: <code>solidcraft-cli</code> 0.63.0 and the <code>solidcraft</code> wrapper resolve to the pinned
+  binary; <code>eval</code>, <code>run</code> with <code>mesh.convert</code>, <code>.sc</code>/STEP export and <code>snapshot</code> all work, the latter
+  on Mesa's software Vulkan (<code>renderer: gpu-software</code>).</li>
+<li>Mitcad layer: <code>mitcad-cli</code> 0.88.0 runs with no display at all: <code>import</code>, <code>info --json</code>, <code>run</code>
+  with an <code>add_feature</code> step, <code>export</code> to STL/STEP and <code>import-solidcraft</code>. An earlier draft
+  wrapped it in <code>xvfb-run</code>; that was unnecessary and broke on a missing <code>xauth</code>.</li>
+<li>apt layer: the library list is the union of <code>not found</code> entries from <code>ldd</code> over the extracted
+  bundle, and every package name exists in Debian bookworm.</li>
+<li>The AppImage adds about 1 GB extracted, so a SolidCraft-only variant (drop the Mitcad <code>RUN</code>) is
+  the right default for milestones 1 to 3.</li>
+</ul>
+<h3 id="suggested-milestones">Suggested milestones</h3>
+<ol>
+<li><strong>Gatekeeper + synthetic benchmark (no LLM).</strong> Generate 10–20 prismatic parts with <code>trimesh</code>
+   (plates with hole patterns, bosses, slots, steps, a revolved shaft), with known-wrong variants.
+   Test that the gatekeeper passes exact rebuilds and localizes every injected error. This is
+   where the repository's testing rules (pytest, no mocks) apply cleanly.</li>
+<li><strong>Agent end to end on the synthetic set.</strong> Pass rate at threshold, steps and cost per part, on
+   two or three models. This answers the open question (a) above with numbers.</li>
+<li><strong>Real meshes.</strong> A handful of Thingiverse-style mechanical parts; expect repair-step failures
+   and fillet bands; decide thresholds and the "give up" rule from the data.</li>
+<li><strong>Mitcad backend</strong> behind the same yaml/tool contract, in the image above. <code>import</code>, <code>run</code>
+   (<code>add_feature</code> / <code>mesh_convert</code>, <code>expect</code>), <code>info --json</code> and <code>export</code> are confirmed working
+   headless; what remains is the script vocabulary for the system prompt (Mitcad's own
+   <code>add_feature</code> definitions, documented in its <code>commands.md</code>).</li>
+</ol>
+<h2 id="appendix-spike-scripts">Appendix: spike scripts</h2>
+<p>Rebuild script (the hole at x=52 is the deliberate error; the correct value is 50):</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"commands"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"parameters.add"</span><span class="p">,</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plate_len"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"60 mm"</span><span class="p">}},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"parameters.add"</span><span class="p">,</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plate_wid"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"40 mm"</span><span class="p">}},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"parameters.add"</span><span class="p">,</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plate_thk"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"8 mm"</span><span class="p">}},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"parameters.add"</span><span class="p">,</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hole_dia"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"6 mm"</span><span class="p">}},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"solid.box"</span><span class="p">,</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"body_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Target"</span><span class="p">,</span><span class="w"> </span><span class="nt">"corner"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="nt">"length"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plate_len"</span><span class="p">,</span><span class="w"> </span><span class="nt">"width"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plate_wid"</span><span class="p">,</span><span class="w"> </span><span class="nt">"height"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plate_thk"</span><span class="p">}},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"solid.cylinder"</span><span class="p">,</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"diameter"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="nt">"height"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"base"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="s2">"plate_thk"</span><span class="p">],</span><span class="w"> </span><span class="nt">"operation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"join"</span><span class="p">,</span><span class="w"> </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Target"</span><span class="p">]}},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"solid.hole"</span><span class="p">,</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"position"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="s2">"plate_thk"</span><span class="p">],</span><span class="w"> </span><span class="nt">"diameter"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hole_dia"</span><span class="p">,</span><span class="w"> </span><span class="nt">"through"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"solid.hole"</span><span class="p">,</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"position"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">52</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="s2">"plate_thk"</span><span class="p">],</span><span class="w"> </span><span class="nt">"diameter"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hole_dia"</span><span class="p">,</span><span class="w"> </span><span class="nt">"through"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}}</span>
+<span class="p">]}</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>solidcraft<span class="w"> </span>run<span class="w"> </span>rebuild.json<span class="w"> </span>--save<span class="w"> </span>target.sc<span class="w"> </span>--out<span class="w"> </span>target.stl<span class="w"> </span>--quality<span class="w"> </span>fine
+solidcraft<span class="w"> </span>run<span class="w"> </span>convert_std.json<span class="w"> </span>--in<span class="w"> </span>source.stl<span class="w"> </span>--save<span class="w"> </span>converted_std.sc<span class="w">   </span><span class="c1"># mesh.convert standard</span>
+solidcraft<span class="w"> </span>run<span class="w"> </span>compare.json<span class="w"> </span>--in<span class="w"> </span>converted_std.sc<span class="w"> </span>--results<span class="w">               </span><span class="c1"># file.insert_step + inspect.compare</span>
+</code></pre></div>
+<p>Gatekeeper core:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">trimesh</span>
+
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">trimesh</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"source.stl"</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="s2">"mesh"</span><span class="p">),</span> <span class="n">trimesh</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"target.stl"</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="s2">"mesh"</span><span class="p">)</span>
+<span class="n">iou</span> <span class="o">=</span> <span class="n">trimesh</span><span class="o">.</span><span class="n">boolean</span><span class="o">.</span><span class="n">intersection</span><span class="p">([</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">],</span> <span class="n">engine</span><span class="o">=</span><span class="s2">"manifold"</span><span class="p">)</span><span class="o">.</span><span class="n">volume</span> <span class="o">/</span> <span class="n">trimesh</span><span class="o">.</span><span class="n">boolean</span><span class="o">.</span><span class="n">union</span><span class="p">([</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">],</span> <span class="n">engine</span><span class="o">=</span><span class="s2">"manifold"</span><span class="p">)</span><span class="o">.</span><span class="n">volume</span>
+<span class="n">regions</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="n">side</span><span class="p">,</span> <span class="n">part</span><span class="o">.</span><span class="n">volume</span><span class="p">,</span> <span class="n">part</span><span class="o">.</span><span class="n">centroid</span><span class="p">,</span> <span class="n">part</span><span class="o">.</span><span class="n">bounds</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">side</span><span class="p">,</span> <span class="n">diff</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"only_in_source"</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)),</span> <span class="p">(</span><span class="s2">"only_in_candidate"</span><span class="p">,</span> <span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">a</span><span class="p">)))</span>
+    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">trimesh</span><span class="o">.</span><span class="n">boolean</span><span class="o">.</span><span class="n">difference</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="s2">"manifold"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">only_watertight</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">volume</span> <span class="o">&gt;</span> <span class="mf">1e-3</span>
+<span class="p">]</span>
+</code></pre></div>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>SolidCraft: <a href="https://github.com/tangency-labs/solidcraft">repository</a>,
+  <a href="https://docs.solidcraft.io/guide/getting-started.html">getting started / CLI</a>,
+  <a href="https://github.com/tangency-labs/solidcraft/blob/main/docs/mcp.md">MCP and tools</a>,
+  <a href="https://github.com/tangency-labs/solidcraft/blob/main/docs/capabilities.md">capabilities (mesh.convert)</a>,
+  <a href="https://github.com/tangency-labs/solidcraft/blob/main/docs/python-api.md">Python API and cost measurements</a>,
+  <a href="https://solidcraft.io/download/">downloads</a></li>
+<li>Mitcad: <a href="https://github.com/mitcad/Mitcad">repository</a>,
+  <a href="https://github.com/mitcad/Mitcad/blob/main/docs/user-guide.md">user guide (Convert Mesh, mesh tools, command line)</a>,
+  <a href="https://github.com/mitcad/Mitcad/blob/main/docs/mcp.md">MCP server</a></li>
+<li>FreeCAD: <a href="https://wiki.freecad.org/Part_ShapeFromMesh">Part ShapeFromMesh</a>,
+  <a href="https://wiki.freecad.org/Mesh_to_Part">Mesh to Part</a>,
+  <a href="https://dev.to/hram/stl-to-brep-a-freecad-tool-for-ai-agents-2nik">STL to BRep tool for AI agents</a></li>
+<li>Fusion 360: <a href="https://forums.autodesk.com/t5/fusion-api-and-scripts/is-there-a-way-to-run-scripts-plugins-in-f360-headless/td-p/9962552">headless scripts forum thread</a>,
+  <a href="https://aps.autodesk.com/blog/get-started-automation-api-fusion">Automation API for Fusion</a></li>
+<li>Research: <a href="https://arxiv.org/abs/2605.01171">CADFit</a>, <a href="https://arxiv.org/abs/2610.03799">StepCAD</a>,
+  <a href="https://arxiv.org/abs/2603.29847">CADReasoner</a>, <a href="https://arxiv.org/abs/2608.00799">CADENA</a>,
+  <a href="https://arxiv.org/abs/2606.11152">P3D-Bench</a></li>
+<li>Mesh metrics: <a href="https://pypi.org/project/trimesh/">trimesh</a>, manifold3d booleans via <code>trimesh.boolean</code></li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+                
+
+
+<div class="floating-bubbles">
+<div class="floating-bubbles-title">Our projects</div>
+  <a href="https://swe-agent.com/" class="bubble" title="SWE-agent">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/sweagent_logo.svg" alt="SWE-agent">
+    <span class="bubble-tooltip">SWE-agent</span>
+  </a>
+  <a href="https://swe-rex.com/" class="bubble" title="SWE-rex">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/swerex_logo.svg" alt="SWE-rex">
+    <span class="bubble-tooltip">SWE-ReX</span>
+  </a>
+  <a href="https://swesmith.com" class="bubble" title="SWE-smith">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/swesmith_logo.png" alt="SWE-smith">
+    <span class="bubble-tooltip">SWE-smith</span>
+  </a>
+  <a href="https://swebench.com" class="bubble" title="SWE-bench">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/swebench_logo.png" alt="SWE-bench">
+    <span class="bubble-tooltip">SWE-bench</span>
+  </a>
+  <a href="https://codeclash.ai" class="bubble" title="CodeClash">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/codeclash_logo.svg" alt="CodeClash">
+    <span class="bubble-tooltip">CodeClash</span>
+  </a>
+  <a href="https://www.swebench.com/sb-cli/" class="bubble" title="sb-cli">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/sbcli_logo.svg" alt="sb-cli">
+    <span class="bubble-tooltip">sb-cli</span>
+  </a>
+</div>
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.top", "content.action.edit", "navigation.footer", "content.code.copy", "content.footnote.tooltips", "header.autohide", "announce.dismiss", "content.code.annotate", "navigation.tabs", "navigation.tabs.sticky"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../assets/js/sh-annotation.js"></script>
+      
+        <script src="../../assets/js/gif-controls.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html><!-- Floating Bubbles -->
