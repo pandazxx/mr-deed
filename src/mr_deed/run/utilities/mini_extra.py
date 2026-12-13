@@ -16,6 +16,11 @@ subcommands = [
     ("mr_deed.run.benchmarks.swebench", ["swebench"], "Evaluate on SWE-bench (batch mode)"),
     ("mr_deed.run.benchmarks.swebench_single", ["swebench-single"], "Evaluate on SWE-bench (single instance)"),
     ("mr_deed.run.benchmarks.programbench", ["programbench"], "Run on ProgramBench (batch mode)"),
+    (
+        "mr_deed.run.utilities.cad_compare",
+        ["cad-compare"],
+        "Compare a candidate STL against a source STL (copier gatekeeper)",
+    ),
 ]
 
 
