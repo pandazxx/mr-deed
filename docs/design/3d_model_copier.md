@@ -56,7 +56,8 @@ hole 2 mm off, to see whether the gatekeeper finds it.
 | In-CAD gatekeeper | `file.insert_step target.step` + `inspect.compare {a: source, b: Target, tolerance: 0.05}` | "2 regions differ": 94.19 mm³ only in source, 94.19 mm³ only in Target, max deviation 2.003 mm, region centres at x≈53 and x≈49 (the two hole positions), `faces_b: [9]` names the offending hole face |
 | External gatekeeper | `trimesh` + `manifold3d` booleans | IoU 0.9905; the same two 94 mm³ regions with centre and bbox; two-sided max deviation 1.998 mm |
 | Editability | `solidcraft script target.sc` → 8-step script that re-evaluates to the same volume; `solidcraft eval target.sc --param hole_dia=8mm` | rebuilds with the new value (19 526.7 mm³) |
-| Cross-tool | Mitcad `import-solidcraft design.sc` imports a SolidCraft design **with history**; FreeCAD imports the STEP | documented; Mitcad not run here (below) |
+| Mitcad, same STL | `mitcad-cli import source.stl`, then `run` with `{"cmd": "add_feature", "def": {"type": "mesh_convert", "mode": "faceted", ...}}` plus an `expect` volume check, `export --bodies F2.b0` | closed solid, 199 faces (coplanar triangles merged, cylinders stay 64 facets), volume 19 877.49 mm³, IoU 1.0 against the source; `mode: analytic` refuses the part ("not a constant-section prism") instead of guessing |
+| Cross-tool | Mitcad `import-solidcraft converted.sc` (history import) and `import converted.step`; FreeCAD imports the STEP | both imports give the right body; the `.sc` import warns that Mitcad 0.88 reads SolidCraft formats up to 63 and the file is format 90, so unknown features would become placeholders |
 
 Takeaways:
 
@@ -96,8 +97,8 @@ Takeaways:
 
 | | SolidCraft | Mitcad | FreeCAD | Fusion 360 |
 |---|---|---|---|---|
-| Headless on Linux | `solidcraft-cli` (tar.gz, deb, AppImage, `pip install solidcraft`); verified here | `mitcad-cli` inside a 404 MB AppImage; needs system OpenGL/glib libs and an X server (only xcb/wayland Qt plugins bundled); see the sample Dockerfile; not runnable in this container (no root) | `freecadcmd` (apt/conda) | none; Windows/macOS GUI or cloud Automation API |
-| Mesh import → solid | `mesh.convert` standard (faceted, keeps planes/cylinders) or reconstruct (buggy) | `mesh_convert` faceted (≤500 k tris) or analytic (single straight extrusion only, ≤50 k tris); Segment Mesh + Fit Surface report fitted radii and deviation | `Part.Shape.makeShapeFromMesh` + `makeSolid`: faceted only, no recognition | n/a |
+| Headless on Linux | `solidcraft-cli` (tar.gz, deb, AppImage, `pip install solidcraft`); verified here | `mitcad-cli` inside a 404 MB AppImage; needs system OpenGL/glib libs but no display; verified in the image built from the sample Dockerfile | `freecadcmd` (apt/conda) | none; Windows/macOS GUI or cloud Automation API |
+| Mesh import → solid | `mesh.convert` standard (faceted, keeps planes/cylinders) or reconstruct (buggy) | `mesh_convert` faceted (≤500 k tris; exact, but no cylinder recognition: 199 faces on the test part) or analytic (single straight extrusion only, ≤50 k tris; refused the stepped test part); the converter is adapted from SolidCraft's, so the reconstruct caveat may carry over; Segment Mesh + Fit Surface report fitted radii and deviation | `Part.Shape.makeShapeFromMesh` + `makeSolid`: faceted only, no recognition | n/a |
 | Scripted modelling | JSON command list = the design's timeline; `run --param`, `eval`, `expect`, `--results`; Python API; MCP | JSON scripts with `expect` checks; MCP; macros | Python API (very capable, but FreeCAD's own scripting model, not JSON) | Python add-ins in GUI only |
 | Compare bodies | `inspect.compare` (regions, volumes, faces), `inspect.interference`, `compare_picture` | `point_cloud_deviation`, `interference`, `diff --geometry` between designs | none built in | n/a |
 | Export | STL (chord-controlled), STEP AP242, 3MF, OBJ, .sc | STL, STEP, BRep, 3MF, .mitcad | STEP, STL | n/a |
@@ -219,10 +220,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         # Mitcad's AppImage bundles Qt 6 and OCCT but takes these from the system (ldd of 0.88.0)
         libgl1 libegl1 libglx0 libopengl0 libglib2.0-0 libwayland-client0 libwayland-cursor0 \
         libx11-xcb1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
-        # software GPU: Mesa llvmpipe (OpenGL) and lavapipe (Vulkan)
+        # software GPU: Mesa llvmpipe (OpenGL) and lavapipe (Vulkan, used by `solidcraft-cli snapshot`)
         libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers \
-        # Mitcad ships only the xcb and wayland Qt platform plugins, so it needs an X server
-        xvfb \
     && rm -rf /var/lib/apt/lists/*
 
 # SolidCraft CLI: one binary (needs only libc), checked against the release's SHA256SUMS.txt
@@ -234,14 +233,14 @@ RUN set -eux; cd /tmp; \
     tar -xzf "$tgz"; install -m755 solidcraft-cli-*/solidcraft-cli /usr/local/bin/solidcraft-cli; \
     rm -rf /tmp/solidcraft-cli-* /tmp/SHA256SUMS.txt
 
-# Mitcad CLI: the AppImage is extracted (containers have no FUSE) and wrapped in xvfb-run
+# Mitcad CLI: the AppImage is extracted (containers have no FUSE). mitcad-cli links Qt6Gui but
+# runs without any display (verified: import, run, info, export with DISPLAY unset), so no xvfb.
 RUN set -eux; cd /tmp; \
     curl -fsSL -o mitcad.AppImage \
         https://github.com/mitcad/Mitcad/releases/download/v${MITCAD_VERSION}/Mitcad-${MITCAD_VERSION}-x86_64.AppImage; \
     chmod +x mitcad.AppImage; cd /opt; /tmp/mitcad.AppImage --appimage-extract >/dev/null; \
     mv squashfs-root mitcad; rm /tmp/mitcad.AppImage; \
-    printf '#!/bin/sh\nexec xvfb-run -a /opt/mitcad/usr/bin/mitcad-cli "$@"\n' > /usr/local/bin/mitcad-cli; \
-    chmod +x /usr/local/bin/mitcad-cli
+    ln -s /opt/mitcad/usr/bin/mitcad-cli /usr/local/bin/mitcad-cli
 
 # Gatekeeper (trimesh + manifold3d booleans), the SolidCraft Python wrapper and mr-deed itself.
 # `python -m pip` on purpose: a bare `pip` can resolve to a stale user-level shim on images that
@@ -277,19 +276,20 @@ WORKDIR /work
 
 The container must then run as that same user, since `--user` packages live in its home.
 
-Verification status of this file (the agent container has no Docker daemon, so the image itself
-was not built):
+Verification status: the maintainer built an image from this file (with the per-user pip variant
+below) and the agent container was recreated from it on 2026-12-13, so every tool was then run
+there:
 
-- SolidCraft layer: the archive, the `SHA256SUMS.txt` line format and the extracted binary were
-  checked here; the binary links only libc, libm and libgcc, so it runs on any glibc base image.
-- apt layer: every package name was checked against Debian bookworm.
-- Mitcad layer: the AppImage extracts without FUSE (done here); the library list is the union of
-  `not found` entries from `ldd` over the bundle's binaries, libraries and the xcb platform plugin.
-  Whether `mitcad-cli` needs a display at all is unknown (it links Qt6Gui and the bundle has no
-  `offscreen` plugin), hence the `xvfb-run` wrapper, which is harmless if it does not.
-- `python:3.11-slim-bookworm` keeps the image small; the AppImage adds about 1 GB extracted, so a
-  SolidCraft-only variant (drop the Mitcad `RUN` and `xvfb`) is the right default for milestones
-  1 to 3.
+- SolidCraft layer: `solidcraft-cli` 0.63.0 and the `solidcraft` wrapper resolve to the pinned
+  binary; `eval`, `run` with `mesh.convert`, `.sc`/STEP export and `snapshot` all work, the latter
+  on Mesa's software Vulkan (`renderer: gpu-software`).
+- Mitcad layer: `mitcad-cli` 0.88.0 runs with no display at all: `import`, `info --json`, `run`
+  with an `add_feature` step, `export` to STL/STEP and `import-solidcraft`. An earlier draft
+  wrapped it in `xvfb-run`; that was unnecessary and broke on a missing `xauth`.
+- apt layer: the library list is the union of `not found` entries from `ldd` over the extracted
+  bundle, and every package name exists in Debian bookworm.
+- The AppImage adds about 1 GB extracted, so a SolidCraft-only variant (drop the Mitcad `RUN`) is
+  the right default for milestones 1 to 3.
 
 ### Suggested milestones
 
@@ -301,8 +301,10 @@ was not built):
    two or three models. This answers the open question (a) above with numbers.
 3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
    and fillet bands; decide thresholds and the "give up" rule from the data.
-4. **Mitcad backend** behind the same yaml/tool contract, built from the sample image above; the
-   first task is to confirm `mitcad-cli import`, `run` (`mesh_convert`) and `info --json` work there.
+4. **Mitcad backend** behind the same yaml/tool contract, in the image above. `import`, `run`
+   (`add_feature` / `mesh_convert`, `expect`), `info --json` and `export` are confirmed working
+   headless; what remains is the script vocabulary for the system prompt (Mitcad's own
+   `add_feature` definitions, documented in its `commands.md`).
 
 ## Appendix: spike scripts
 
