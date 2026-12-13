@@ -4,6 +4,8 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 
 def test_startup_banner_survives_non_utf8_stdout(tmp_path):
     """Importing the CLI package must not crash when stdout can't encode the startup banner (e.g. Windows cp1252)."""
@@ -40,6 +42,35 @@ def test_library_import_does_not_touch_the_environment(tmp_path):
 
     assert _import_and_print_env(tmp_path, "mr_deed", "MRDEED_TEST_DOTENV_PROBE", {}) == "None"
     assert _import_and_print_env(tmp_path, "mr_deed.agents.default", "MRDEED_TEST_DOTENV_PROBE", {}) == "None"
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        "mr_deed.models.litellm_model",
+        "mr_deed.models.litellm_textbased_model",
+        "mr_deed.models.litellm_response_model",
+    ],
+)
+def test_litellm_backed_model_import_does_not_load_dotenv(tmp_path, module):
+    """litellm loads a cwd `.env` at import time; importing mr-deed's litellm-backed models must prevent that."""
+    (tmp_path / ".env").write_text("MRDEED_TEST_DOTENV_PROBE=from-local-dotenv\nOPENAI_API_KEY=from-local-dotenv\n")
+    env = {
+        k: v for k, v in os.environ.items() if k not in ("LITELLM_MODE", "MRDEED_TEST_DOTENV_PROBE", "OPENAI_API_KEY")
+    }
+    script = f"import {module}, os; print([os.environ.get(k) for k in ('MRDEED_TEST_DOTENV_PROBE', 'OPENAI_API_KEY', 'LITELLM_MODE')])"
+    result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, env=env, cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "[None, None, 'PRODUCTION']"
+
+
+def test_explicit_litellm_mode_is_respected(tmp_path):
+    """Hosts that opt into litellm's DEV mode keep its dotenv loading."""
+    (tmp_path / ".env").write_text("MRDEED_TEST_DOTENV_PROBE=from-local-dotenv\n")
+    probe = {"LITELLM_MODE": "DEV"}
+    assert _import_and_print_env(tmp_path, "mr_deed.models.litellm_model", "MRDEED_TEST_DOTENV_PROBE", probe) == (
+        "from-local-dotenv"
+    )
 
 
 def test_cli_package_loads_global_config_and_local_env_file(tmp_path):
