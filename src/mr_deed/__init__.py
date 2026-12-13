@@ -11,7 +11,7 @@ Importing this package has no side effects on `os.environ`, stdout or the file s
 points (`mr_deed.run`) create the global config directory, load the config file and print the banner.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 import os
 from collections.abc import Callable, Sequence
