@@ -96,7 +96,7 @@ Takeaways:
 
 | | SolidCraft | Mitcad | FreeCAD | Fusion 360 |
 |---|---|---|---|---|
-| Headless on Linux | `solidcraft-cli` (tar.gz, deb, AppImage, `pip install solidcraft`); verified here | `mitcad-cli` inside a 404 MB AppImage; needs Qt + OpenGL libs (`libGLX.so.0` missing in this container, no root to add it) | `freecadcmd` (apt/conda) | none; Windows/macOS GUI or cloud Automation API |
+| Headless on Linux | `solidcraft-cli` (tar.gz, deb, AppImage, `pip install solidcraft`); verified here | `mitcad-cli` inside a 404 MB AppImage; needs system OpenGL/glib libs and an X server (only xcb/wayland Qt plugins bundled); see the sample Dockerfile; not runnable in this container (no root) | `freecadcmd` (apt/conda) | none; Windows/macOS GUI or cloud Automation API |
 | Mesh import → solid | `mesh.convert` standard (faceted, keeps planes/cylinders) or reconstruct (buggy) | `mesh_convert` faceted (≤500 k tris) or analytic (single straight extrusion only, ≤50 k tris); Segment Mesh + Fit Surface report fitted radii and deviation | `Part.Shape.makeShapeFromMesh` + `makeSolid`: faceted only, no recognition | n/a |
 | Scripted modelling | JSON command list = the design's timeline; `run --param`, `eval`, `expect`, `--results`; Python API; MCP | JSON scripts with `expect` checks; MCP; macros | Python API (very capable, but FreeCAD's own scripting model, not JSON) | Python add-ins in GUI only |
 | Compare bodies | `inspect.compare` (regions, volumes, faces), `inspect.interference`, `compare_picture` | `point_cloud_deviation`, `interference`, `diff --geometry` between designs | none built in | n/a |
@@ -118,28 +118,39 @@ Takeaways:
 
 Keep **Mitcad** as the second backend behind the same workflow: its reverse-engineering tools
 (Segment Mesh, Fit Surface, Mesh Section) give better fitted-feature reports than SolidCraft's
-`body_topology`, and its analytic conversion is honest about its scope. It needs a Docker image
-with Qt/OpenGL runtime libraries, so it is a follow-up, not the first milestone. Treat
+`body_topology`, and its analytic conversion is honest about its scope. It needs the Docker image
+below (OpenGL/glib libraries and an X server), so it is a follow-up, not the first milestone. Treat
 **FreeCAD** as an output consumer only. Drop **Fusion 360**: no Linux build and no local headless
 mode, so it cannot run inside a mr-deed environment at all.
 
 ## 3. Workflow advice
 
-Revised from the ten steps in the issue. Deterministic steps are plain shell/Python; LLM steps are
-the agent's own turns. Everything runs through the agent's `bash` tool except the gatekeeper, which
-is a host `Tool` so its verdict cannot be faked.
+Revised from the ten steps in the issue. Three kinds of step, coloured in the chart: **grey** steps
+are deterministic CLI/shell work the agent runs through `bash`; **orange** steps are the LLM's own
+reasoning turns; **green** steps are host `Tool`s that run in the mr-deed process, outside the
+environment, so their verdict cannot be faked by the model.
 
 ```mermaid
 flowchart TD
     A[0 Preflight: eval STL, closed? units, bbox, triangles] -->|open mesh| A2[repair or fail fast]
     A --> B[1 Reference B-rep: mesh.convert standard; model.faces / body_topology; snapshots]
     B --> C[2 LLM: feature list with dimensions in source frame]
-    C --> D[3 LLM: rebuild.json with parameters.add + features; run --save --out STL/STEP]
-    D --> E[4 Gatekeeper tool: IoU, two-sided deviation, regions]
-    E -->|pass| F[6 Submit: target.sc, rebuild.json, target.step, report]
+    C --> D[3 LLM: write rebuild.json with parameters.add + features]
+    D --> D2[3b solidcraft run --save --out STL/STEP]
+    D2 --> E[4 Gatekeeper tool: IoU, two-sided deviation, regions]
+    E -->|pass| F[6 Submit tool: refuses unless the last gatekeeper call passed]
     E -->|fail| G[5 LLM: map regions to features via inspect.compare faces_b; timeline.edit or edit script]
-    G --> D
+    G --> D2
+
+    classDef det fill:#e0e0e0,stroke:#616161,color:#212121
+    classDef llm fill:#ffe0b2,stroke:#ef6c00,color:#212121
+    classDef tool fill:#c8e6c9,stroke:#2e7d32,color:#212121
+    class A,A2,B,D2 det
+    class C,D,G llm
+    class E,F tool
 ```
+
+Legend: grey = deterministic (`bash` in the environment), orange = LLM turn, green = host tool.
 
 0. **Preflight (deterministic).** `solidcraft eval source.stl`: require `closed: true`, record
    volume, bbox and triangle count. If open, try `mesh.convert {repair: true}` or a `trimesh`
@@ -179,8 +190,82 @@ flowchart TD
   raised because `run` on a large mesh can take tens of seconds.
 - `agents/utils/cad_gatekeeper.py` (or a `Tool` defined in the run script): ~40 lines of
   `trimesh`/`manifold3d`.
-- Environment: `LocalEnvironment` with `pip install solidcraft`, or `DockerEnvironment` with a
-  pinned image; a Mitcad variant is a second yaml plus an image, not new Python.
+- Environment: `LocalEnvironment` with `pip install solidcraft`, or `DockerEnvironment` with the
+  image below; a Mitcad variant is a second yaml, not new Python.
+
+### Sample Docker image
+
+One image with both CAD backends, the gatekeeper libraries and mr-deed, for `DockerEnvironment`
+(`environment: {type: docker, image: mr-deed-cad}`) or for running the whole agent inside it.
+
+```dockerfile
+# Headless CAD toolchain for the 3d-model copier (issue #19):
+# SolidCraft CLI, Mitcad CLI, the mesh gatekeeper libraries and mr-deed.
+FROM python:3.11-slim-bookworm
+
+ARG SOLIDCRAFT_VERSION=0.63.0
+ARG MITCAD_VERSION=0.88.0
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    # software OpenGL for Mitcad renders; `solidcraft-cli snapshot` picks Mesa's lavapipe (Vulkan) itself
+    LIBGL_ALWAYS_SOFTWARE=1 \
+    MITCAD_NO_UPDATE_CHECK=1 \
+    # the pip wrapper `solidcraft` must use the pinned CLI below, never download one at run time
+    SOLIDCRAFT_CLI=/usr/local/bin/solidcraft-cli \
+    SOLIDCRAFT_NO_DOWNLOAD=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl git \
+        # Mitcad's AppImage bundles Qt 6 and OCCT but takes these from the system (ldd of 0.88.0)
+        libgl1 libegl1 libglx0 libopengl0 libglib2.0-0 libwayland-client0 libwayland-cursor0 \
+        libx11-xcb1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
+        # software GPU: Mesa llvmpipe (OpenGL) and lavapipe (Vulkan)
+        libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers \
+        # Mitcad ships only the xcb and wayland Qt platform plugins, so it needs an X server
+        xvfb \
+    && rm -rf /var/lib/apt/lists/*
+
+# SolidCraft CLI: one binary (needs only libc), checked against the release's SHA256SUMS.txt
+RUN set -eux; cd /tmp; \
+    base=https://github.com/tangency-labs/solidcraft/releases/download/v${SOLIDCRAFT_VERSION}; \
+    tgz=solidcraft-cli-${SOLIDCRAFT_VERSION}-linux-x86_64.tar.gz; \
+    curl -fsSLO "$base/$tgz"; curl -fsSLO "$base/SHA256SUMS.txt"; \
+    grep " $tgz\$" SHA256SUMS.txt | sha256sum -c -; \
+    tar -xzf "$tgz"; install -m755 solidcraft-cli-*/solidcraft-cli /usr/local/bin/solidcraft-cli; \
+    rm -rf /tmp/solidcraft-cli-* /tmp/SHA256SUMS.txt
+
+# Mitcad CLI: the AppImage is extracted (containers have no FUSE) and wrapped in xvfb-run
+RUN set -eux; cd /tmp; \
+    curl -fsSL -o mitcad.AppImage \
+        https://github.com/mitcad/Mitcad/releases/download/v${MITCAD_VERSION}/Mitcad-${MITCAD_VERSION}-x86_64.AppImage; \
+    chmod +x mitcad.AppImage; cd /opt; /tmp/mitcad.AppImage --appimage-extract >/dev/null; \
+    mv squashfs-root mitcad; rm /tmp/mitcad.AppImage; \
+    printf '#!/bin/sh\nexec xvfb-run -a /opt/mitcad/usr/bin/mitcad-cli "$@"\n' > /usr/local/bin/mitcad-cli; \
+    chmod +x /usr/local/bin/mitcad-cli
+
+# Gatekeeper (trimesh + manifold3d booleans), the SolidCraft Python wrapper and mr-deed itself
+RUN pip install --no-cache-dir \
+        "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree \
+        mr-deed
+
+WORKDIR /work
+RUN solidcraft-cli --version && mitcad-cli --version \
+    && python -c "import trimesh, manifold3d, mr_deed"
+```
+
+Verification status of this file (the agent container has no Docker daemon, so the image itself
+was not built):
+
+- SolidCraft layer: the archive, the `SHA256SUMS.txt` line format and the extracted binary were
+  checked here; the binary links only libc, libm and libgcc, so it runs on any glibc base image.
+- apt layer: every package name was checked against Debian bookworm.
+- Mitcad layer: the AppImage extracts without FUSE (done here); the library list is the union of
+  `not found` entries from `ldd` over the bundle's binaries, libraries and the xcb platform plugin.
+  Whether `mitcad-cli` needs a display at all is unknown (it links Qt6Gui and the bundle has no
+  `offscreen` plugin), hence the `xvfb-run` wrapper, which is harmless if it does not.
+- `python:3.11-slim-bookworm` keeps the image small; the AppImage adds about 1 GB extracted, so a
+  SolidCraft-only variant (drop the Mitcad `RUN` and `xvfb`) is the right default for milestones
+  1 to 3.
 
 ### Suggested milestones
 
@@ -192,8 +277,8 @@ flowchart TD
    two or three models. This answers the open question (a) above with numbers.
 3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
    and fillet bands; decide thresholds and the "give up" rule from the data.
-4. **Mitcad backend** behind the same yaml/tool contract, once a Docker image with its runtime
-   libraries exists.
+4. **Mitcad backend** behind the same yaml/tool contract, built from the sample image above; the
+   first task is to confirm `mitcad-cli import`, `run` (`mesh_convert`) and `info --json` work there.
 
 ## Appendix: spike scripts
 
