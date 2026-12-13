@@ -1,0 +1,84 @@
+[
+ {
+  "name": "plate_rebuild",
+  "source": "plate_with_holes.stl",
+  "candidate": "plate_with_holes_48.stl",
+  "passed": true,
+  "iou": 0.99992,
+  "deviation_max_mm": 0.0064
+ },
+ {
+  "name": "plate_identical",
+  "source": "plate_with_holes.stl",
+  "candidate": "plate_with_holes.stl",
+  "passed": true,
+  "iou": 1.0,
+  "deviation_max_mm": 0.0
+ },
+ {
+  "name": "plate_hole_shift",
+  "source": "plate_with_holes.stl",
+  "candidate": "plate_with_holes_hole_shift.stl",
+  "passed": false,
+  "iou": 0.97963,
+  "deviation_max_mm": 1.9997,
+  "regions": 4
+ },
+ {
+  "name": "plate_hole_diameter",
+  "source": "plate_with_holes.stl",
+  "candidate": "plate_with_holes_hole_diameter.stl",
+  "passed": false,
+  "iou": 0.9616,
+  "deviation_max_mm": 1.0,
+  "regions": 4
+ },
+ {
+  "name": "boss_height",
+  "source": "boss_plate.stl",
+  "candidate": "boss_plate_boss_height.stl",
+  "passed": false,
+  "iou": 0.99066,
+  "deviation_max_mm": 2.0,
+  "regions": 1
+ },
+ {
+  "name": "bushing_bore",
+  "source": "bushing.stl",
+  "candidate": "bushing_bore_diameter.stl",
+  "passed": false,
+  "iou": 0.89441,
+  "deviation_max_mm": 1.0,
+  "regions": 1
+ },
+ {
+  "name": "stepped_block_rebuild",
+  "source": "stepped_block.stl",
+  "candidate": "stepped_block_48.stl",
+  "passed": true,
+  "iou": 1.0,
+  "deviation_max_mm": 0.0
+ },
+ {
+  "name": "spike_solidcraft_export",
+  "source": "spike_source.stl",
+  "candidate": "spike_solidcraft.stl",
+  "passed": true,
+  "iou": 0.99961,
+  "deviation_max_mm": 0.0452
+ },
+ {
+  "name": "spike_mitcad_export",
+  "source": "spike_source.stl",
+  "candidate": "spike_mitcad.stl",
+  "passed": true,
+  "iou": 1.0,
+  "deviation_max_mm": 0.0
+ },
+ {
+  "name": "open_mesh",
+  "source": "plate_with_holes.stl",
+  "candidate": "open_box_missing_face.stl",
+  "error": "not a closed mesh"
+ }
+]

@@ -299,7 +299,9 @@ there:
    where the repository's testing rules (pytest, no mocks) apply cleanly.
    *Done:* `mr_deed.utils.cad_gatekeeper` (`compare`, `gatekeeper_tool`), the twelve parts with
    sixteen faults in `mr_deed.run.benchmarks.utils.cad_parts`, `mini-extra cad-compare`, and the
-   `cad` extra (`pip install 'mr-deed[cad]'`).
+   `cad` extra (`pip install 'mr-deed[cad]'`). The gatekeeper's own regression models live in
+   `tests/test_data/cad_compare` (synthetic pairs plus real SolidCraft and Mitcad exports with
+   recorded verdicts); `make_models.py` there says how to add the pair that exposed a bug.
 2. **Agent end to end on the synthetic set.** Pass rate at threshold, steps and cost per part, on
    two or three models. This answers the open question (a) above with numbers.
 3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
