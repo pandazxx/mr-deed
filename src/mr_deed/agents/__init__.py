@@ -9,6 +9,7 @@ _AGENT_MAPPING = {
     "default": "mr_deed.agents.default.DefaultAgent",
     "interactive": "mr_deed.agents.interactive.InteractiveAgent",
     "hermes": "mr_deed.agents.extra.hermes.HermesAgent",
+    "cad_copier": "mr_deed.agents.extra.cad_copier.CadCopierAgent",
 }
 
 

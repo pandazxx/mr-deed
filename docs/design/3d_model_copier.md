@@ -304,6 +304,12 @@ there:
    recorded verdicts); `make_models.py` there says how to add the pair that exposed a bug.
 2. **Agent end to end on the synthetic set.** Pass rate at threshold, steps and cost per part, on
    two or three models. This answers the open question (a) above with numbers.
+   *Built:* `mini-extra cad-copier --stl part.stl` (run script `run/extra/cad_copier.py`, agent
+   `agents/extra/cad_copier.py` whose submission is refused until `compare_models` passed, config
+   `config/extra/cad_copier.yaml` with the workflow above and the SolidCraft script vocabulary) and
+   `mini-extra cad-copier-bench` (every synthetic part, `results.json` with pass, steps and cost).
+   The prescribed commands were walked by hand against SolidCraft 0.63; the measurement itself
+   needs a model API key and is still open.
 3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
    and fillet bands; decide thresholds and the "give up" rule from the data.
 4. **Mitcad backend** behind the same yaml/tool contract, in the image above. `import`, `run`

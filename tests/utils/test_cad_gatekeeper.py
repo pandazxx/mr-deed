@@ -56,3 +56,14 @@ def test_open_mesh_is_refused(tmp_path):
     mesh.export(tmp_path / "open.stl")
     with pytest.raises(ValueError, match="not a closed mesh"):
         load_mesh(tmp_path / "open.stl")
+
+
+def test_only_the_largest_regions_are_reported(tmp_path):
+    """A fine tessellation leaves dozens of slivers; the agent should see the few regions that matter."""
+    part = PARTS[0]
+    report = compare(
+        write(part, tmp_path, "source"),
+        write(part, tmp_path, "candidate", **part.faults["hole_diameter"].overrides),
+        GatekeeperConfig(max_regions=1),
+    )
+    assert (len(report["regions"]), report["regions_omitted"]) == (1, 3)

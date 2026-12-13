@@ -1,0 +1,69 @@
+"""cad-copier: rebuild an STL file as an editable parametric SolidCraft design (issue #19, milestone 2).
+
+The agent drives `solidcraft-cli` through bash (config/extra/cad_copier.yaml gives it the workflow and the
+script vocabulary) and must pass the `compare_models` gatekeeper tool before it may submit; see
+docs/design/3d_model_copier.md.
+"""
+
+import os
+from pathlib import Path
+
+import typer
+
+from mr_deed.agents import get_agent
+from mr_deed.config import builtin_config_dir, get_config_from_spec
+from mr_deed.environments import get_environment
+from mr_deed.models import get_model
+from mr_deed.utils.cad_gatekeeper import GatekeeperConfig, gatekeeper_tool
+from mr_deed.utils.serialize import UNSET, recursive_merge
+
+DEFAULT_CONFIG_FILE = builtin_config_dir / "extra" / "cad_copier.yaml"
+
+app = typer.Typer(add_completion=False)
+
+
+@app.command()
+def main(
+    stl: Path = typer.Option(..., "--stl", help="The STL file to reproduce", prompt=True),
+    out_dir: Path = typer.Option(
+        Path("cad_copier_out"), "-o", "--out-dir", help="Where the design, scripts, exports and trajectory go"
+    ),
+    model_name: str = typer.Option(
+        os.getenv("MRDEED_MODEL_NAME"), "-m", "--model", help="Model name (defaults to MRDEED_MODEL_NAME env var)"
+    ),
+    config_spec: list[str] = typer.Option(
+        [str(DEFAULT_CONFIG_FILE)], "-c", "--config", help="Path to config files, filenames, or key-value pairs"
+    ),
+    cost_limit: float | None = typer.Option(None, "-l", "--cost-limit", help="Cost limit. Set to 0 to disable."),
+    iou_min: float = typer.Option(GatekeeperConfig.iou_min, help="Volumetric IoU the candidate must reach"),
+    max_deviation_mm: float = typer.Option(
+        GatekeeperConfig.max_deviation_mm, help="Largest allowed surface deviation in mm"
+    ),
+):
+    """Returns the agent (its last message holds exit_status and submission)."""
+    stl, out_dir = stl.resolve(), out_dir.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    config = recursive_merge(
+        *[get_config_from_spec(spec) for spec in config_spec],
+        {
+            "agent": {
+                "cost_limit": cost_limit if cost_limit is not None else UNSET,
+                "output_path": out_dir / "cad_copier.traj.json",
+            },
+            "model": {"model_name": model_name or UNSET},
+        },
+    )
+    gate = gatekeeper_tool(stl, GatekeeperConfig(iou_min=iou_min, max_deviation_mm=max_deviation_mm))
+    agent = get_agent(
+        get_model(config=config.get("model", {})),
+        get_environment(config.get("environment", {}), default_type="local"),
+        config.get("agent", {}) | {"tools": [gate]},
+        default_type="cad_copier",
+    )
+    result = agent.run(str(stl), stl=str(stl), out_dir=str(out_dir), iou_min=iou_min, max_deviation_mm=max_deviation_mm)
+    print(result.get("submission") or f"(no submission; exit_status={result.get('exit_status')})")
+    return agent
+
+
+if __name__ == "__main__":
+    app()
