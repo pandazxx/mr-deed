@@ -3078,7 +3078,12 @@ there:</p>
 <li><strong>Gatekeeper + synthetic benchmark (no LLM).</strong> Generate 10–20 prismatic parts with <code>trimesh</code>
    (plates with hole patterns, bosses, slots, steps, a revolved shaft), with known-wrong variants.
    Test that the gatekeeper passes exact rebuilds and localizes every injected error. This is
-   where the repository's testing rules (pytest, no mocks) apply cleanly.</li>
+   where the repository's testing rules (pytest, no mocks) apply cleanly.
+   <em>Done:</em> <code>mr_deed.utils.cad_gatekeeper</code> (<code>compare</code>, <code>gatekeeper_tool</code>), the twelve parts with
+   sixteen faults in <code>mr_deed.run.benchmarks.utils.cad_parts</code>, <code>mini-extra cad-compare</code>, and the
+   <code>cad</code> extra (<code>pip install 'mr-deed[cad]'</code>). The gatekeeper's own regression models live in
+   <code>tests/test_data/cad_compare</code> (synthetic pairs plus real SolidCraft and Mitcad exports with
+   recorded verdicts); <code>make_models.py</code> there says how to add the pair that exposed a bug.</li>
 <li><strong>Agent end to end on the synthetic set.</strong> Pass rate at threshold, steps and cost per part, on
    two or three models. This answers the open question (a) above with numbers.</li>
 <li><strong>Real meshes.</strong> A handful of Thingiverse-style mechanical parts; expect repair-step failures
