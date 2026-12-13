@@ -243,15 +243,24 @@ RUN set -eux; cd /tmp; \
     printf '#!/bin/sh\nexec xvfb-run -a /opt/mitcad/usr/bin/mitcad-cli "$@"\n' > /usr/local/bin/mitcad-cli; \
     chmod +x /usr/local/bin/mitcad-cli
 
-# Gatekeeper (trimesh + manifold3d booleans), the SolidCraft Python wrapper and mr-deed itself
-RUN pip install --no-cache-dir \
+# Gatekeeper (trimesh + manifold3d booleans), the SolidCraft Python wrapper and mr-deed itself.
+# `python -m pip` on purpose: a bare `pip` can resolve to a stale user-level shim on images that
+# put ~/.local/bin on PATH. mr-deed is not on PyPI, so it comes from the GitHub tag.
+ARG MRDEED_REF=v0.2.0
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir \
         "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree \
-        mr-deed
+        "git+https://github.com/pandazxx/mr-deed.git@${MRDEED_REF}"
 
 WORKDIR /work
 RUN solidcraft-cli --version && mitcad-cli --version \
     && python -c "import trimesh, manifold3d, mr_deed"
 ```
+
+If the image is built on a base that already has a non-root user (as the first build attempt did,
+with `USER appuser`), keep the `pip` layer above the `USER` line so the packages land in the
+system site-packages, and expect `~/.local/bin` entries of that user to shadow `pip` and
+`solidcraft`; `python -m pip` and the absolute `/usr/local/bin/solidcraft-cli` avoid both.
 
 Verification status of this file (the agent container has no Docker daemon, so the image itself
 was not built):
