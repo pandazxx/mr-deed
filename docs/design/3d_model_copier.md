@@ -257,10 +257,25 @@ RUN solidcraft-cli --version && mitcad-cli --version \
     && python -c "import trimesh, manifold3d, mr_deed"
 ```
 
-If the image is built on a base that already has a non-root user (as the first build attempt did,
-with `USER appuser`), keep the `pip` layer above the `USER` line so the packages land in the
-system site-packages, and expect `~/.local/bin` entries of that user to shadow `pip` and
-`solidcraft`; `python -m pip` and the absolute `/usr/local/bin/solidcraft-cli` avoid both.
+On a base image whose pip is installed for a non-root user (a `~/.local` pip shim on the PATH),
+pick one user for the whole Python layer and stay with it. Running that layer as root while the
+shim belongs to another user fails with `cannot import name 'cli' from 'pip._internal.cli.main'`:
+root's interpreter sees the shim but not that user's site-packages. Either install as root into
+the system site-packages (the Dockerfile above, `python -m pip`, works from any user), or switch
+first and install into the user's home, which is what such a base image expects:
+
+```dockerfile
+# apt, SolidCraft and Mitcad layers as above (root)
+RUN mkdir -p /work && chown appuser:appuser /work
+USER appuser
+ENV PATH=/home/appuser/.local/bin:$PATH
+RUN python -m pip install --no-cache-dir --user \
+        "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree \
+        "git+https://github.com/pandazxx/mr-deed.git@${MRDEED_REF}"
+WORKDIR /work
+```
+
+The container must then run as that same user, since `--user` packages live in its home.
 
 Verification status of this file (the agent container has no Docker daemon, so the image itself
 was not built):
