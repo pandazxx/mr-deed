@@ -1,0 +1,366 @@
+# 3d-model copier: feasibility study (issue #19)
+
+!!! abstract "Verdict"
+
+    * **Feasible** for prismatic and turned mechanical parts (plates, brackets, housings, shafts:
+      anything a human would model with sketch + extrude/revolve + holes + fillets). The whole
+      headless chain was exercised in the agent container on 2026-12-13 (results below).
+    * **Not feasible** for organic or scanned free-form meshes. The gatekeeper would never pass, so
+      the agent must detect this early and give up with a clear message.
+    * **Recommended backend: SolidCraft**, driven through `solidcraft-cli` JSON scripts from the
+      agent's `bash` tool. Mitcad is a credible second backend behind the same workflow; FreeCAD is
+      a consumer of the output (via STEP), not a modelling backend; Fusion 360 should be dropped.
+    * **One correction to the issue's plan:** step 2 ("turn the mesh into model") must not be the
+      deliverable, nor the source of truth for the comparison. SolidCraft's analytic mesh
+      reconstruction produced a wrong solid on a trivial plate (see spike). The LLM-written
+      parametric rebuild *is* the product; the faceted conversion is only a reference for feature
+      extraction and in-CAD comparison.
+    * Terminology: the issue says "mr-deed model". In this codebase a `Model` is a language-model
+      interface; what #19 needs is a **run script + agent config + one host tool** (the gatekeeper).
+
+## 1. Feasibility
+
+### What the problem is
+
+Recovering an editable CAD program from a triangle mesh is "mesh-to-CAD reverse engineering". The
+current research systems all use the loop the issue sketches: generate a CAD program, execute it in
+a real kernel, measure volumetric IoU / Chamfer distance against the target, edit, repeat:
+
+- CADFit (ICML 2026) builds the program from parametric operations (extrude, revolve, fillet,
+  chamfer, booleans), validates every step in a CAD kernel and prunes by IoU.
+- StepCAD (arXiv 2610.03799) uses a state-conditioned policy plus IoU-guided tree search over
+  local program edits.
+- CADReasoner (CVPR 2026) is a vision-language model that iteratively rewrites a CadQuery program
+  from the geometric discrepancy; its invalid-program rate fell from 16.2 % to 3.1 % over five
+  iterations on the MCB dataset.
+
+Those systems use trained policies; mr-deed replaces the policy with a general-purpose LLM and a
+tool loop, which is exactly what mr-deed is for. The architecture in #19 is therefore sound. The
+risk is not the loop, it is (a) whether off-the-shelf LLMs can author correct CAD scripts for real
+parts and (b) whether the kernel-side tooling is good enough headless. The spike addresses (b)
+and gives a cheap way to measure (a).
+
+### Spike: the full chain, headless, in this container
+
+Test part: a 60 × 40 × 8 mm plate, a Ø12 × 10 mm boss, two Ø6 through-holes (made with
+`trimesh`, exported as binary STL, 788 triangles). The "candidate" rebuild deliberately places one
+hole 2 mm off, to see whether the gatekeeper finds it.
+
+| Step | Command (abridged) | Result |
+|---|---|---|
+| Install | `pip install solidcraft` (pure-Python wrapper; first run downloads the 152 MB `solidcraft-cli` 0.63.0) | works, ~20 s |
+| Load STL | `solidcraft eval source.stl` | closed mesh body, volume 19 877.49 mm³, bbox 60×40×18, 788 mesh faces |
+| Mesh → solid, analytic | `mesh.convert {method: reconstruct, tolerance: 0.05}` | **wrong**: 7 faces, volume 33 351 mm³, bbox grown by ~6 mm in X and Y |
+| Mesh → solid, faceted | `mesh.convert {method: standard, tolerance: 0.05}` | correct: 10 faces (7 planes, 3 cylinders), volume 19 878.58 mm³ |
+| Parametric rebuild | 8-step JSON script: 4 `parameters.add`, `solid.box`, `solid.cylinder join`, 2 × `solid.hole through` | 10 faces, volume 19 878.58 mm³; `--save target.sc --out target.stl/.step` |
+| In-CAD gatekeeper | `file.insert_step target.step` + `inspect.compare {a: source, b: Target, tolerance: 0.05}` | "2 regions differ": 94.19 mm³ only in source, 94.19 mm³ only in Target, max deviation 2.003 mm, region centres at x≈53 and x≈49 (the two hole positions), `faces_b: [9]` names the offending hole face |
+| External gatekeeper | `trimesh` + `manifold3d` booleans | IoU 0.9905; the same two 94 mm³ regions with centre and bbox; two-sided max deviation 1.998 mm |
+| Editability | `solidcraft script target.sc` → 8-step script that re-evaluates to the same volume; `solidcraft eval target.sc --param hole_dia=8mm` | rebuilds with the new value (19 526.7 mm³) |
+| Mitcad, same STL | `mitcad-cli import source.stl`, then `run` with `{"cmd": "add_feature", "def": {"type": "mesh_convert", "mode": "faceted", ...}}` plus an `expect` volume check, `export --bodies F2.b0` | closed solid, 199 faces (coplanar triangles merged, cylinders stay 64 facets), volume 19 877.49 mm³, IoU 1.0 against the source; `mode: analytic` refuses the part ("not a constant-section prism") instead of guessing |
+| Cross-tool | Mitcad `import-solidcraft converted.sc` (history import) and `import converted.step`; FreeCAD imports the STEP | both imports give the right body; the `.sc` import warns that Mitcad 0.88 reads SolidCraft formats up to 63 and the file is format 90, so unknown features would become placeholders |
+
+Takeaways:
+
+- Everything the workflow needs exists headless in SolidCraft today: import, measurement, scripted
+  modelling with named parameters, body comparison with localized regions, STL/STEP/.sc export,
+  and a lossless design ↔ script round trip.
+- SolidCraft's `inspect.compare` already does steps 7 and 8 of the issue (detect difference,
+  localize it to faces of the candidate). When the comparison body came from the broken analytic
+  conversion, the kernel boolean failed (SMLib tolerance tests) and the region volumes were
+  "sampled" instead of exact, so the external mesh-based gatekeeper should be the **authority**
+  and the in-CAD compare the **hint source**.
+- The IoU ceiling is set by tessellation: the exact rebuild versus the source STL gives 0.9905
+  against a theoretical 0.9906 for the shifted hole, i.e. the chord error of `--quality fine` costs
+  about 1e-4. A pass threshold around IoU ≥ 0.995 and max deviation ≤ 0.1 mm (configurable) is
+  realistic for small parts; scale the deviation tolerance with the part's bounding box.
+
+### What limits feasibility
+
+- **Feature recognition quality.** Faceted conversion kept the cylinders of a clean synthetic
+  mesh; real STLs (slicer exports, Thingiverse) have coarser chords, fillets as facet bands and
+  sometimes non-manifold edges. SolidCraft refuses open/non-manifold meshes unless
+  `repair: true`; Mitcad has Repair Mesh with hole filling. Expect a preflight repair step and some
+  parts that still fail there.
+- **The reconstruct bug.** The analytic mode must be treated as untrusted until the upstream issue
+  is fixed; the workflow below never depends on it.
+- **Pose.** An STL has no datum. The agent rebuilds in the source frame; the gatekeeper must not
+  silently re-align, or it will hide a translated feature. Offer rigid alignment only as an explicit
+  option.
+- **Cost.** SolidCraft's own measurements (docs/python-api.md, Nov 2026) put a small modelling task
+  at 13–17 ¢ on Sonnet/Opus 5.5 via plain MCP, 3–6 ¢ via a scripted API. A copier run is several
+  such tasks plus the repair loop, so a `cost_limit` of a few dollars per part is the right order
+  of magnitude; the run script should expose it.
+- **Fast-moving dependency.** SolidCraft 0.63.0 was released on 2026-12-13; Mitcad 0.88.0 on
+  2026-12-12. Pin the CLI version in the Docker image and in `pyproject.toml`.
+
+## 2. CAD tool advice
+
+| | SolidCraft | Mitcad | FreeCAD | Fusion 360 |
+|---|---|---|---|---|
+| Headless on Linux | `solidcraft-cli` (tar.gz, deb, AppImage, `pip install solidcraft`); verified here | `mitcad-cli` inside a 404 MB AppImage; needs system OpenGL/glib libs but no display; verified in the image built from the sample Dockerfile | `freecadcmd` (apt/conda) | none; Windows/macOS GUI or cloud Automation API |
+| Mesh import → solid | `mesh.convert` standard (faceted, keeps planes/cylinders) or reconstruct (buggy) | `mesh_convert` faceted (≤500 k tris; exact, but no cylinder recognition: 199 faces on the test part) or analytic (single straight extrusion only, ≤50 k tris; refused the stepped test part); the converter is adapted from SolidCraft's, so the reconstruct caveat may carry over; Segment Mesh + Fit Surface report fitted radii and deviation | `Part.Shape.makeShapeFromMesh` + `makeSolid`: faceted only, no recognition | n/a |
+| Scripted modelling | JSON command list = the design's timeline; `run --param`, `eval`, `expect`, `--results`; Python API; MCP | JSON scripts with `expect` checks; MCP; macros | Python API (very capable, but FreeCAD's own scripting model, not JSON) | Python add-ins in GUI only |
+| Compare bodies | `inspect.compare` (regions, volumes, faces), `inspect.interference`, `compare_picture` | `point_cloud_deviation`, `interference`, `diff --geometry` between designs | none built in | n/a |
+| Export | STL (chord-controlled), STEP AP242, 3MF, OBJ, .sc | STL, STEP, BRep, 3MF, .mitcad | STEP, STL | n/a |
+| Opens the others' output | FreeCAD `.FCStd` (in) | SolidCraft `.sc` **with history**, FreeCAD `.FCStd` with history, `.f3d` | STEP (no history) | — |
+| Licence | MIT / Apache-2.0 | MIT (Qt, OCCT LGPL) | LGPL | proprietary |
+
+**Recommendation.** Build on **SolidCraft** first:
+
+1. The JSON script is simultaneously the thing the LLM writes, the thing `run` executes, the
+   thing `script` regenerates from a saved design, and the artifact a human can diff. No glue
+   format is needed.
+2. One artifact (`target.sc`) satisfies two of the issue's three targets: SolidCraft natively and
+   Mitcad with history; a STEP export covers FreeCAD.
+3. Installation is a `pip install` with no system packages, so it fits the existing
+   `LocalEnvironment` and `DockerEnvironment` without a custom image.
+4. Measurement and comparison tooling is the richest of the four, and it is already designed for
+   agents (`expect`, `delta`, `dry_run`, structured MCP results).
+
+Keep **Mitcad** as the second backend behind the same workflow: its reverse-engineering tools
+(Segment Mesh, Fit Surface, Mesh Section) give better fitted-feature reports than SolidCraft's
+`body_topology`, and its analytic conversion is honest about its scope. It needs the Docker image
+below (OpenGL/glib libraries and an X server), so it is a follow-up, not the first milestone. Treat
+**FreeCAD** as an output consumer only. Drop **Fusion 360**: no Linux build and no local headless
+mode, so it cannot run inside a mr-deed environment at all.
+
+## 3. Workflow advice
+
+Revised from the ten steps in the issue. Three kinds of step, coloured in the chart: **grey** steps
+are deterministic CLI/shell work the agent runs through `bash`; **orange** steps are the LLM's own
+reasoning turns; **green** steps are host `Tool`s that run in the mr-deed process, outside the
+environment, so their verdict cannot be faked by the model.
+
+```mermaid
+flowchart TD
+    A[0 Preflight: eval STL, closed? units, bbox, triangles] -->|open mesh| A2[repair or fail fast]
+    A --> B[1 Reference B-rep: mesh.convert standard; model.faces / body_topology; snapshots]
+    B --> C[2 LLM: feature list with dimensions in source frame]
+    C --> D[3 LLM: write rebuild.json with parameters.add + features]
+    D --> D2[3b solidcraft run --save --out STL/STEP]
+    D2 --> E[4 Gatekeeper tool: IoU, two-sided deviation, regions]
+    E -->|pass| F[6 Submit tool: refuses unless the last gatekeeper call passed]
+    E -->|fail| G[5 LLM: map regions to features via inspect.compare faces_b; timeline.edit or edit script]
+    G --> D2
+
+    classDef det fill:#e0e0e0,stroke:#616161,color:#212121
+    classDef llm fill:#ffe0b2,stroke:#ef6c00,color:#212121
+    classDef tool fill:#c8e6c9,stroke:#2e7d32,color:#212121
+    class A,A2,B,D2 det
+    class C,D,G llm
+    class E,F tool
+```
+
+Legend: grey = deterministic (`bash` in the environment), orange = LLM turn, green = host tool.
+
+0. **Preflight (deterministic).** `solidcraft eval source.stl`: require `closed: true`, record
+   volume, bbox and triangle count. If open, try `mesh.convert {repair: true}` or a `trimesh`
+   repair once, otherwise exit with a clear "mesh not closed" status. Too many triangles → reduce
+   with `mesh.reduce` for the reference only, never for the gatekeeper.
+1. **Reference B-rep (deterministic).** `mesh.convert {method: standard}` on the imported body,
+   then `model.faces` (or MCP `body_topology faces=cylinders`): every plane normal, every cylinder
+   axis, origin and radius, areas and centroids. This replaces "extract key features [LLM]" with
+   kernel-measured features; the LLM only has to interpret them. Add `snapshot` images from a few
+   views for multimodal models, and `mesh.section_stack` profiles for revolved or stepped parts.
+2. **Feature plan (LLM).** A short list: base body, additive features, subtractive features,
+   each with dimensions and positions in the source frame and a named parameter.
+3. **Rebuild (LLM writes, CLI executes).** One JSON script, `parameters.add` first, then features,
+   run with `--results` so each step's created/changed bodies come back, and `--save target.sc
+   --out target.stl --quality fine` plus a STEP export. Encourage `expect` per stage (volume,
+   bbox) so an obviously wrong step fails inside the kernel rather than at the gatekeeper.
+4. **Gatekeeper (host tool, deterministic).** Inputs: source STL, candidate STL. Outputs: IoU via
+   manifold booleans, two-sided max/mean surface deviation, and the connected components of
+   `source − candidate` and `candidate − source` with volume, centre and bbox. Verdict against
+   configurable thresholds. Implemented with `trimesh` + `manifold3d` as an optional extra
+   (`mr-deed[cad]`); no CAD kernel involved, so it is independent of the backend and cannot be
+   bypassed by a backend bug.
+5. **Repair loop (LLM).** For each failing region, ask SolidCraft's `inspect.compare` which
+   candidate faces hold it (`faces_b`), map those to timeline features, and fix with
+   `timeline.edit` on the saved design or by editing the script and re-running. Bounded by the
+   usual `step_limit` / `cost_limit`.
+6. **Submit.** The submission handler refuses `COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` unless the
+   last gatekeeper call passed (the same nudge mechanism as `empty_submission`), and the
+   deliverable is the saved design, the script, the STEP and the gatekeeper report.
+
+### How it maps onto mr-deed
+
+- `run/extra/cad_copier.py`: typer entry point taking `--stl`, `--out-dir`, thresholds and the
+  usual model/cost options; builds the `DefaultAgent` with one host tool.
+- `config/extra/cad_copier.yaml`: system prompt with the SolidCraft script vocabulary (the commands
+  above, units are mm, Z up), the workflow, and the submission protocol; `environment.timeout`
+  raised because `run` on a large mesh can take tens of seconds.
+- `agents/utils/cad_gatekeeper.py` (or a `Tool` defined in the run script): ~40 lines of
+  `trimesh`/`manifold3d`.
+- Environment: `LocalEnvironment` with `pip install solidcraft`, or `DockerEnvironment` with the
+  image below; a Mitcad variant is a second yaml, not new Python.
+
+### Sample Docker image
+
+One image with both CAD backends, the gatekeeper libraries and mr-deed, for `DockerEnvironment`
+(`environment: {type: docker, image: mr-deed-cad}`) or for running the whole agent inside it.
+
+```dockerfile
+# Headless CAD toolchain for the 3d-model copier (issue #19):
+# SolidCraft CLI, Mitcad CLI, the mesh gatekeeper libraries and mr-deed.
+FROM python:3.11-slim-bookworm
+
+ARG SOLIDCRAFT_VERSION=0.63.0
+ARG MITCAD_VERSION=0.88.0
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    # software OpenGL for Mitcad renders; `solidcraft-cli snapshot` picks Mesa's lavapipe (Vulkan) itself
+    LIBGL_ALWAYS_SOFTWARE=1 \
+    MITCAD_NO_UPDATE_CHECK=1 \
+    # the pip wrapper `solidcraft` must use the pinned CLI below, never download one at run time
+    SOLIDCRAFT_CLI=/usr/local/bin/solidcraft-cli \
+    SOLIDCRAFT_NO_DOWNLOAD=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl git \
+        # Mitcad's AppImage bundles Qt 6 and OCCT but takes these from the system (ldd of 0.88.0)
+        libgl1 libegl1 libglx0 libopengl0 libglib2.0-0 libwayland-client0 libwayland-cursor0 \
+        libx11-xcb1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
+        # software GPU: Mesa llvmpipe (OpenGL) and lavapipe (Vulkan, used by `solidcraft-cli snapshot`)
+        libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers \
+    && rm -rf /var/lib/apt/lists/*
+
+# SolidCraft CLI: one binary (needs only libc), checked against the release's SHA256SUMS.txt
+RUN set -eux; cd /tmp; \
+    base=https://github.com/tangency-labs/solidcraft/releases/download/v${SOLIDCRAFT_VERSION}; \
+    tgz=solidcraft-cli-${SOLIDCRAFT_VERSION}-linux-x86_64.tar.gz; \
+    curl -fsSLO "$base/$tgz"; curl -fsSLO "$base/SHA256SUMS.txt"; \
+    grep " $tgz\$" SHA256SUMS.txt | sha256sum -c -; \
+    tar -xzf "$tgz"; install -m755 solidcraft-cli-*/solidcraft-cli /usr/local/bin/solidcraft-cli; \
+    rm -rf /tmp/solidcraft-cli-* /tmp/SHA256SUMS.txt
+
+# Mitcad CLI: the AppImage is extracted (containers have no FUSE). mitcad-cli links Qt6Gui but
+# runs without any display (verified: import, run, info, export with DISPLAY unset), so no xvfb.
+RUN set -eux; cd /tmp; \
+    curl -fsSL -o mitcad.AppImage \
+        https://github.com/mitcad/Mitcad/releases/download/v${MITCAD_VERSION}/Mitcad-${MITCAD_VERSION}-x86_64.AppImage; \
+    chmod +x mitcad.AppImage; cd /opt; /tmp/mitcad.AppImage --appimage-extract >/dev/null; \
+    mv squashfs-root mitcad; rm /tmp/mitcad.AppImage; \
+    ln -s /opt/mitcad/usr/bin/mitcad-cli /usr/local/bin/mitcad-cli
+
+# Gatekeeper (trimesh + manifold3d booleans), the SolidCraft Python wrapper and mr-deed itself.
+# `python -m pip` on purpose: a bare `pip` can resolve to a stale user-level shim on images that
+# put ~/.local/bin on PATH. mr-deed is not on PyPI, so it comes from the GitHub tag.
+ARG MRDEED_REF=v0.2.0
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir \
+        "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree \
+        "git+https://github.com/pandazxx/mr-deed.git@${MRDEED_REF}"
+
+WORKDIR /work
+RUN solidcraft-cli --version && mitcad-cli --version \
+    && python -c "import trimesh, manifold3d, mr_deed"
+```
+
+On a base image whose pip is installed for a non-root user (a `~/.local` pip shim on the PATH),
+pick one user for the whole Python layer and stay with it. Running that layer as root while the
+shim belongs to another user fails with `cannot import name 'cli' from 'pip._internal.cli.main'`:
+root's interpreter sees the shim but not that user's site-packages. Either install as root into
+the system site-packages (the Dockerfile above, `python -m pip`, works from any user), or switch
+first and install into the user's home, which is what such a base image expects:
+
+```dockerfile
+# apt, SolidCraft and Mitcad layers as above (root)
+RUN mkdir -p /work && chown appuser:appuser /work
+USER appuser
+ENV PATH=/home/appuser/.local/bin:$PATH
+RUN python -m pip install --no-cache-dir --user \
+        "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree \
+        "git+https://github.com/pandazxx/mr-deed.git@${MRDEED_REF}"
+WORKDIR /work
+```
+
+The container must then run as that same user, since `--user` packages live in its home.
+
+Verification status: the maintainer built an image from this file (with the per-user pip variant
+below) and the agent container was recreated from it on 2026-12-13, so every tool was then run
+there:
+
+- SolidCraft layer: `solidcraft-cli` 0.63.0 and the `solidcraft` wrapper resolve to the pinned
+  binary; `eval`, `run` with `mesh.convert`, `.sc`/STEP export and `snapshot` all work, the latter
+  on Mesa's software Vulkan (`renderer: gpu-software`).
+- Mitcad layer: `mitcad-cli` 0.88.0 runs with no display at all: `import`, `info --json`, `run`
+  with an `add_feature` step, `export` to STL/STEP and `import-solidcraft`. An earlier draft
+  wrapped it in `xvfb-run`; that was unnecessary and broke on a missing `xauth`.
+- apt layer: the library list is the union of `not found` entries from `ldd` over the extracted
+  bundle, and every package name exists in Debian bookworm.
+- The AppImage adds about 1 GB extracted, so a SolidCraft-only variant (drop the Mitcad `RUN`) is
+  the right default for milestones 1 to 3.
+
+### Suggested milestones
+
+1. **Gatekeeper + synthetic benchmark (no LLM).** Generate 10–20 prismatic parts with `trimesh`
+   (plates with hole patterns, bosses, slots, steps, a revolved shaft), with known-wrong variants.
+   Test that the gatekeeper passes exact rebuilds and localizes every injected error. This is
+   where the repository's testing rules (pytest, no mocks) apply cleanly.
+2. **Agent end to end on the synthetic set.** Pass rate at threshold, steps and cost per part, on
+   two or three models. This answers the open question (a) above with numbers.
+3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
+   and fillet bands; decide thresholds and the "give up" rule from the data.
+4. **Mitcad backend** behind the same yaml/tool contract, in the image above. `import`, `run`
+   (`add_feature` / `mesh_convert`, `expect`), `info --json` and `export` are confirmed working
+   headless; what remains is the script vocabulary for the system prompt (Mitcad's own
+   `add_feature` definitions, documented in its `commands.md`).
+
+## Appendix: spike scripts
+
+Rebuild script (the hole at x=52 is the deliberate error; the correct value is 50):
+
+```json
+{"commands": [
+  {"command": "parameters.add", "params": {"name": "plate_len", "value": "60 mm"}},
+  {"command": "parameters.add", "params": {"name": "plate_wid", "value": "40 mm"}},
+  {"command": "parameters.add", "params": {"name": "plate_thk", "value": "8 mm"}},
+  {"command": "parameters.add", "params": {"name": "hole_dia", "value": "6 mm"}},
+  {"command": "solid.box", "params": {"body_name": "Target", "corner": [0, 0, 0], "length": "plate_len", "width": "plate_wid", "height": "plate_thk"}},
+  {"command": "solid.cylinder", "params": {"diameter": 12, "height": 10, "base": [30, 20, "plate_thk"], "operation": "join", "targets": ["Target"]}},
+  {"command": "solid.hole", "params": {"position": [10, 10, "plate_thk"], "diameter": "hole_dia", "through": true}},
+  {"command": "solid.hole", "params": {"position": [52, 30, "plate_thk"], "diameter": "hole_dia", "through": true}}
+]}
+```
+
+```sh
+solidcraft run rebuild.json --save target.sc --out target.stl --quality fine
+solidcraft run convert_std.json --in source.stl --save converted_std.sc   # mesh.convert standard
+solidcraft run compare.json --in converted_std.sc --results               # file.insert_step + inspect.compare
+```
+
+Gatekeeper core:
+
+```python
+import trimesh
+
+a, b = trimesh.load("source.stl", force="mesh"), trimesh.load("target.stl", force="mesh")
+iou = trimesh.boolean.intersection([a, b], engine="manifold").volume / trimesh.boolean.union([a, b], engine="manifold").volume
+regions = [
+    (side, part.volume, part.centroid, part.bounds)
+    for side, diff in (("only_in_source", (a, b)), ("only_in_candidate", (b, a)))
+    for part in trimesh.boolean.difference(diff, engine="manifold").split(only_watertight=False)
+    if part.volume > 1e-3
+]
+```
+
+## Sources
+
+- SolidCraft: [repository](https://github.com/tangency-labs/solidcraft),
+  [getting started / CLI](https://docs.solidcraft.io/guide/getting-started.html),
+  [MCP and tools](https://github.com/tangency-labs/solidcraft/blob/main/docs/mcp.md),
+  [capabilities (mesh.convert)](https://github.com/tangency-labs/solidcraft/blob/main/docs/capabilities.md),
+  [Python API and cost measurements](https://github.com/tangency-labs/solidcraft/blob/main/docs/python-api.md),
+  [downloads](https://solidcraft.io/download/)
+- Mitcad: [repository](https://github.com/mitcad/Mitcad),
+  [user guide (Convert Mesh, mesh tools, command line)](https://github.com/mitcad/Mitcad/blob/main/docs/user-guide.md),
+  [MCP server](https://github.com/mitcad/Mitcad/blob/main/docs/mcp.md)
+- FreeCAD: [Part ShapeFromMesh](https://wiki.freecad.org/Part_ShapeFromMesh),
+  [Mesh to Part](https://wiki.freecad.org/Mesh_to_Part),
+  [STL to BRep tool for AI agents](https://dev.to/hram/stl-to-brep-a-freecad-tool-for-ai-agents-2nik)
+- Fusion 360: [headless scripts forum thread](https://forums.autodesk.com/t5/fusion-api-and-scripts/is-there-a-way-to-run-scripts-plugins-in-f360-headless/td-p/9962552),
+  [Automation API for Fusion](https://aps.autodesk.com/blog/get-started-automation-api-fusion)
+- Research: [CADFit](https://arxiv.org/abs/2605.01171), [StepCAD](https://arxiv.org/abs/2610.03799),
+  [CADReasoner](https://arxiv.org/abs/2603.29847), [CADENA](https://arxiv.org/abs/2608.00799),
+  [P3D-Bench](https://arxiv.org/abs/2606.11152)
+- Mesh metrics: [trimesh](https://pypi.org/project/trimesh/), manifold3d booleans via `trimesh.boolean`
