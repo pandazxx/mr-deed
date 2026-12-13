@@ -9,6 +9,10 @@ import threading
 
 from mr_deed import Model
 
+# litellm loads a `.env` found from the cwd into os.environ at import time unless LITELLM_MODE is set.
+# Outside litellm's proxy, LITELLM_MODE only gates that load; the CLI loads `.env` itself (see `mr_deed.run`).
+os.environ.setdefault("LITELLM_MODE", "PRODUCTION")
+
 
 class GlobalModelStats:
     """Thread-safe process-wide model statistics with optional limits (`MRDEED_GLOBAL_COST_LIMIT`,
