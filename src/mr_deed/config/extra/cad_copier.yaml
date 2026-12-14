@@ -47,7 +47,12 @@ agent:
        Run `solidcraft-cli run rebuild.json --save target.sc --results`. A failing step stops the
        script with exit 1 and names the step; fix the script and rerun.
     4. Submit (below). If the gate refuses, read its report: the regions tell you where the material
-       differs. To see which faces of your design hold the difference, run on the reference design
+       differs, and for a part of planar faces each region's `bbox` is literally a box to fix: an
+       `only_in_source` region is material you are missing, so add `solid.box` with `corner` = bbox
+       min and length/width/height = bbox max − min, `operation: join`; an `only_in_candidate` region
+       is material you must remove, the same box with `operation: cut`. Do that before anything else;
+       the volumes in the report must add up (source = candidate + only_in_source − only_in_candidate).
+       To see which faces of your design hold the difference, run on the reference design
        `{"commands": [{"command": "file.insert_step", "params": {"path": "{{ out_dir }}/target.step"}}, {"command": "inspect.compare", "params": {"a": "<mesh body>", "b": "Target", "tolerance": 0.05}}]}`
        with `solidcraft-cli run compare.json --in reference.sc --results` (`faces_b` indexes
        `model.faces` of Target). Edit `rebuild.json` and go back to step 3.
