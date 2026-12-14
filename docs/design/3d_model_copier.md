@@ -308,8 +308,12 @@ there:
    `agents/extra/cad_copier.py` whose submission is refused until `compare_models` passed, config
    `config/extra/cad_copier.yaml` with the workflow above and the SolidCraft script vocabulary) and
    `mini-extra cad-copier-bench` (every synthetic part, `results.json` with pass, steps and cost).
-   The prescribed commands were walked by hand against SolidCraft 0.63; the measurement itself
-   needs a model API key and is still open.
+   The prescribed commands were walked by hand against SolidCraft 0.63. A first real run
+   (qwen3-coder:30b on a local Ollama, a 10 k-triangle Printables bracket, 2026-12-14) taught two
+   things: the gate must let an honest `FAILED:` report through, or the model loops on refused
+   submissions until the step limit; and the agent process plus a `mesh.convert` of a 10 k-triangle
+   mesh exceed a 1 GB container, so give the copier 2 GB or more and let it `mesh.reduce` first
+   when a run is `Killed`. Pass rates are still to be measured.
 3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
    and fillet bands; decide thresholds and the "give up" rule from the data.
 4. **Mitcad backend** behind the same yaml/tool contract, in the image above. `import`, `run`

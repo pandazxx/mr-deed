@@ -47,11 +47,9 @@ def main(
             iou_min=iou_min,
             max_deviation_mm=max_deviation_mm,
         )
-        exit_status = agent.messages[-1].get("extra", {}).get("exit_status", "")
-        # the agent cannot submit without a passing gate, so a submission is a pass
         results[part.name] = {
-            "passed": exit_status == "Submitted",
-            "exit_status": exit_status,
+            "passed": agent.passed,
+            "exit_status": agent.messages[-1].get("extra", {}).get("exit_status", ""),
             "steps": agent.n_calls,
             "cost": agent.cost,
         }

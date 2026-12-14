@@ -78,5 +78,29 @@ def test_a_bash_command_after_the_pass_invalidates_it(toolcall_config, plate):
         tools=[gatekeeper_tool(source)],
         **{**toolcall_config, "cost_limit": 10.0},  # each deterministic step costs 1.0
     )
-    assert (agent.run("copy the plate")["exit_status"], agent.n_calls) == ("Submitted", 5)
+    assert (agent.run("copy the plate")["exit_status"], agent.n_calls, agent.passed) == ("Submitted", 5, True)
     assert "Submission refused" in observations(agent)[2]
+
+
+def test_giving_up_is_accepted_without_a_pass_and_recorded_as_a_failure(toolcall_config, plate):
+    """The gate must not trap an honest failure: a submission starting with FAILED goes through, any other
+    unverified submission is still refused."""
+    source, _, bad = plate
+    give_up = "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\nFAILED: the boss never matched\nEOF"
+    agent = CadCopierAgent(
+        tc_model(
+            ("compare_models", {"candidate": bad}),
+            ("bash", {"command": SUBMIT}),
+            ("bash", {"command": give_up}),
+        ),
+        LocalEnvironment(),
+        tools=[gatekeeper_tool(source)],
+        **{**toolcall_config, "cost_limit": 10.0},
+    )
+    info = agent.run("copy the plate")
+    assert (info["exit_status"], info["submission"], agent.passed) == (
+        "Submitted",
+        "FAILED: the boss never matched\n",
+        False,
+    )
+    assert "Submission refused" in observations(agent)[1] and "FAILED" in observations(agent)[1]

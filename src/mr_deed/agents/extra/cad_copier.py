@@ -13,16 +13,20 @@ GATE_TOOL = "compare_models"
 class CadCopierConfig(AgentConfig):
     gate_failed_template: str = (
         "Submission refused: compare_models has not passed your candidate since your last bash command. "
-        "Export the candidate STL, call compare_models on it, and submit as the very next action once it reports "
-        '"passed": true.'
+        "Either export the candidate STL, call compare_models on it and submit as the very next action once it "
+        'reports "passed": true, or give up with a submission whose first line starts with FAILED.'
     )
     """Observation returned for a submission that the gatekeeper has not cleared."""
+    give_up_prefix: str = "FAILED"
+    """A submission starting with this is accepted without a passing gate and recorded as a failure."""
 
 
 class CadCopierAgent(DefaultAgent):
     def __init__(self, model, env, *, config_class: type = CadCopierConfig, **kwargs):
         super().__init__(model, env, config_class=config_class, **kwargs)
         self.gate_passed = False
+        self.passed = False
+        """Whether the run was submitted right after a passing `compare_models` call."""
 
     def execute_action(self, action: dict) -> dict:
         output = super().execute_action(action)
@@ -34,8 +38,9 @@ class CadCopierAgent(DefaultAgent):
         passed, self.gate_passed = self.gate_passed, False
         try:
             return super().execute_bash(action)
-        except Submitted:
-            if passed:
+        except Submitted as e:
+            if passed or e.messages[0]["extra"]["submission"].lstrip().startswith(self.config.give_up_prefix):
+                self.passed = passed
                 raise
             return {
                 "output": self._render_template(self.config.gate_failed_template),

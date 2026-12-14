@@ -13,7 +13,8 @@ agent:
       slivers come from tessellation and can be ignored.
       It passes at IoU >= {{ iou_min }} and deviation <= {{ max_deviation_mm }} mm. You may submit only
       as the very next action after a call that reports `"passed": true`; any other bash command in
-      between invalidates the pass.
+      between invalidates the pass. The one exception is giving up: a submission whose first line
+      starts with `FAILED` is always accepted and recorded as a failure.
 
     ## Workflow
 
@@ -25,6 +26,9 @@ agent:
        `{"commands": [{"command": "model.faces", "params": {"body": "<body>"}}]}` run as
        `solidcraft-cli run faces.json --in reference.sc --results`: every planar face with its normal
        and area, every cylindrical face with origin, axis and radius. Never use `method: reconstruct`.
+       If a `solidcraft-cli run` ends with `Killed` (out of memory), reduce the mesh first:
+       `{"command": "mesh.reduce", "params": {"body": "<mesh body>", "triangle_count": 3000}}` makes
+       the body `<mesh body> Reduced`; convert and read that one instead.
     2. Feature plan: base body, additive features, subtractive features, each with dimensions and
        positions in the source frame (do not move or re-orient the part) and a named parameter.
     3. Rebuild script `rebuild.json`: `parameters.add` first, then the features, then the exports.
@@ -75,7 +79,9 @@ agent:
     ```
 
     If the part cannot be reproduced (free-form surfaces, an open mesh, or the gate keeps failing
-    after several repairs), submit a short honest report of what was tried instead; never claim a pass.
+    after several repairs), give up with the same command, the report's first line starting with
+    `FAILED:` followed by what was tried and the last IoU; never claim a pass. Do not keep retrying
+    the same submission: a refused submission means either compare again or give up.
 
     Each response contains reasoning and exactly one tool call.
   instance_template: |
