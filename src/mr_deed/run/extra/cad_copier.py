@@ -1,8 +1,8 @@
 """cad-copier: rebuild an STL file as an editable parametric SolidCraft design (issue #19, milestone 2).
 
 The agent drives `solidcraft-cli` through bash (config/extra/cad_copier.yaml gives it the workflow and the
-script vocabulary) and must pass the `compare_models` gatekeeper tool before it may submit; see
-docs/design/3d_model_copier.md.
+script vocabulary). Every submission is checked by the host: the gatekeeper compares `<out_dir>/target.stl`
+with the source and refuses a failing candidate with its report; see docs/design/3d_model_copier.md.
 """
 
 import os
@@ -54,14 +54,28 @@ def main(
             "environment": {"cwd": str(out_dir)},
         },
     )
-    gate = gatekeeper_tool(stl, GatekeeperConfig(iou_min=iou_min, max_deviation_mm=max_deviation_mm))
+    gatekeeper = GatekeeperConfig(iou_min=iou_min, max_deviation_mm=max_deviation_mm)
+    candidate = out_dir / "target.stl"
     agent = get_agent(
         get_model(config=config.get("model", {})),
         get_environment(config.get("environment", {}), default_type="local"),
-        config.get("agent", {}) | {"tools": [gate]},
+        config.get("agent", {})
+        | {
+            "tools": [gatekeeper_tool(stl, gatekeeper)],
+            "source": stl,
+            "candidate": candidate,
+            "gatekeeper": gatekeeper,
+        },
         default_type="cad_copier",
     )
-    result = agent.run(str(stl), stl=str(stl), out_dir=str(out_dir), iou_min=iou_min, max_deviation_mm=max_deviation_mm)
+    result = agent.run(
+        str(stl),
+        stl=str(stl),
+        out_dir=str(out_dir),
+        candidate=str(candidate),
+        iou_min=iou_min,
+        max_deviation_mm=max_deviation_mm,
+    )
     print(result.get("submission") or f"(no submission; exit_status={result.get('exit_status')})")
     return agent
 

@@ -13,6 +13,7 @@ from mr_deed.utils.cad_gatekeeper import gatekeeper_tool  # noqa: E402
 from tests.agents.test_default import toolcall_config  # noqa: E402, F401  (fixture)
 
 SUBMIT = "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\ndone\nEOF"
+GIVE_UP = "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\nFAILED: the boss never matched\nEOF"
 
 
 def tc_model(*steps: tuple[str, dict]) -> DeterministicToolcallModel:
@@ -27,14 +28,26 @@ def tc_model(*steps: tuple[str, dict]) -> DeterministicToolcallModel:
 
 @pytest.fixture
 def plate(tmp_path):
-    """Source STL, a passing candidate (other tessellation) and a failing one (shifted holes)."""
+    """Source STL, the candidate path the gate reads, a passing export (other tessellation) and a failing one."""
     part = PARTS[0]
-    for name in ("good", "bad"):
+    for name in ("out", "good", "bad"):
         (tmp_path / name).mkdir()
     return (
         part.write(tmp_path),
-        str(part.write(tmp_path / "good", sections=48)),
-        str(part.write(tmp_path / "bad", **part.faults["hole_shift"].overrides)),
+        tmp_path / "out" / "target.stl",
+        part.write(tmp_path / "good", sections=48),
+        part.write(tmp_path / "bad", **part.faults["hole_shift"].overrides),
+    )
+
+
+def make_agent(source, candidate, toolcall_config, *steps):
+    return CadCopierAgent(
+        tc_model(*steps),
+        LocalEnvironment(),
+        source=source,
+        candidate=candidate,
+        tools=[gatekeeper_tool(source)],
+        **{**toolcall_config, "cost_limit": 10.0},  # each deterministic step costs 1.0
     )
 
 
@@ -42,65 +55,51 @@ def observations(agent) -> list[str]:
     return [m["content"] for m in agent.messages if m.get("role") == "tool"]
 
 
-def test_submission_waits_for_a_passing_gate(toolcall_config, plate):
-    source, good, bad = plate
-    agent = CadCopierAgent(
-        tc_model(
-            ("bash", {"command": SUBMIT}),
-            ("compare_models", {"candidate": bad}),
-            ("bash", {"command": SUBMIT}),
-            ("compare_models", {"candidate": good}),
-            ("bash", {"command": SUBMIT}),
-        ),
-        LocalEnvironment(),
-        tools=[gatekeeper_tool(source)],
-        **{**toolcall_config, "cost_limit": 10.0},  # each deterministic step costs 1.0
+def test_every_submission_is_checked_against_the_candidate_file(toolcall_config, plate):
+    """No candidate, a wrong candidate, a right candidate: the host decides, the model never has to call a tool."""
+    source, candidate, good, bad = plate
+    agent = make_agent(
+        source,
+        candidate,
+        toolcall_config,
+        ("bash", {"command": SUBMIT}),
+        ("bash", {"command": f"cp {bad} {candidate}"}),
+        ("bash", {"command": SUBMIT}),
+        ("bash", {"command": f"cp {good} {candidate}"}),
+        ("bash", {"command": SUBMIT}),
     )
     info = agent.run("copy the plate")
-    assert (info["exit_status"], info["submission"], agent.n_calls) == ("Submitted", "done\n", 5)
-    refused, failed, refused_again, passed, _ = observations(agent)
-    assert "Submission refused" in refused and "Submission refused" in refused_again
-    assert '"passed": false' in failed and "<returncode>1</returncode>" in failed
-    assert '"passed": true' in passed and "<returncode>0</returncode>" in passed
+    assert (info["exit_status"], info["submission"], agent.n_calls, agent.passed) == ("Submitted", "done\n", 5, True)
+    assert info["gate"]["passed"] and info["gate"]["iou"] > 0.995
+    missing, _, wrong, _ = observations(agent)[:4]
+    assert "Submission refused" in missing and "no candidate STL" in missing
+    assert "Submission refused" in wrong and '"passed": false' in wrong and "only_in_" in wrong
 
 
-def test_a_bash_command_after_the_pass_invalidates_it(toolcall_config, plate):
-    source, good, _ = plate
-    agent = CadCopierAgent(
-        tc_model(
-            ("compare_models", {"candidate": good}),
-            ("bash", {"command": "echo tweak"}),
-            ("bash", {"command": SUBMIT}),
-            ("compare_models", {"candidate": good}),
-            ("bash", {"command": SUBMIT}),
-        ),
-        LocalEnvironment(),
-        tools=[gatekeeper_tool(source)],
-        **{**toolcall_config, "cost_limit": 10.0},  # each deterministic step costs 1.0
-    )
-    assert (agent.run("copy the plate")["exit_status"], agent.n_calls, agent.passed) == ("Submitted", 5, True)
-    assert "Submission refused" in observations(agent)[2]
-
-
-def test_giving_up_is_accepted_without_a_pass_and_recorded_as_a_failure(toolcall_config, plate):
-    """The gate must not trap an honest failure: a submission starting with FAILED goes through, any other
-    unverified submission is still refused."""
-    source, _, bad = plate
-    give_up = "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\nFAILED: the boss never matched\nEOF"
-    agent = CadCopierAgent(
-        tc_model(
-            ("compare_models", {"candidate": bad}),
-            ("bash", {"command": SUBMIT}),
-            ("bash", {"command": give_up}),
-        ),
-        LocalEnvironment(),
-        tools=[gatekeeper_tool(source)],
-        **{**toolcall_config, "cost_limit": 10.0},
-    )
+def test_giving_up_is_accepted_and_recorded_as_a_failure(toolcall_config, plate):
+    source, candidate, _, _ = plate
+    agent = make_agent(source, candidate, toolcall_config, ("bash", {"command": GIVE_UP}))
     info = agent.run("copy the plate")
     assert (info["exit_status"], info["submission"], agent.passed) == (
         "Submitted",
         "FAILED: the boss never matched\n",
         False,
     )
-    assert "Submission refused" in observations(agent)[1] and "FAILED" in observations(agent)[1]
+    assert "gate" not in info
+
+
+def test_the_tool_previews_but_does_not_replace_the_gate(toolcall_config, plate):
+    """A passing compare_models call on some other file does not let a submission through."""
+    source, candidate, good, _ = plate
+    agent = make_agent(
+        source,
+        candidate,
+        toolcall_config,
+        ("compare_models", {"candidate": str(good)}),
+        ("bash", {"command": SUBMIT}),
+        ("bash", {"command": GIVE_UP}),
+    )
+    assert (agent.run("copy the plate")["exit_status"], agent.passed) == ("Submitted", False)
+    preview, refused, _ = observations(agent)
+    assert '"passed": true' in preview and "<returncode>0</returncode>" in preview
+    assert "no candidate STL" in refused

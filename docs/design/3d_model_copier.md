@@ -305,9 +305,13 @@ there:
 2. **Agent end to end on the synthetic set.** Pass rate at threshold, steps and cost per part, on
    two or three models. This answers the open question (a) above with numbers.
    *Built:* `mini-extra cad-copier --stl part.stl` (run script `run/extra/cad_copier.py`, agent
-   `agents/extra/cad_copier.py` whose submission is refused until `compare_models` passed, config
-   `config/extra/cad_copier.yaml` with the workflow above and the SolidCraft script vocabulary) and
-   `mini-extra cad-copier-bench` (every synthetic part, `results.json` with pass, steps and cost).
+   `agents/extra/cad_copier.py`, config `config/extra/cad_copier.yaml` with the workflow above and
+   the SolidCraft script vocabulary) and `mini-extra cad-copier-bench` (every synthetic part,
+   `results.json` with pass, steps and cost). The gate is enforced by the host on every submission:
+   the agent compares `<out_dir>/target.stl` with the source and returns a failing report as the
+   observation, so the model never has to call a tool to be judged (a local Qwen coder model never
+   did, typing `compare_models` as a shell command instead); `compare_models` stays as an optional
+   preview, and a submission starting with `FAILED` is an accepted give-up.
    The prescribed commands were walked by hand against SolidCraft 0.63. A first real run
    (qwen3-coder:30b on a local Ollama, a 10 k-triangle Printables bracket, 2026-12-14) taught two
    things: the gate must let an honest `FAILED:` report through, or the model loops on refused

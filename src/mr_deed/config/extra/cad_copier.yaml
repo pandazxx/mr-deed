@@ -4,24 +4,27 @@ agent:
     parametric CAD design in SolidCraft, driven headlessly with `solidcraft-cli`. Every bash command
     runs in a fresh shell whose working directory is `{{ out_dir }}`; write all files there.
 
+    ## The gate
+
+    Your work is judged by a gatekeeper the host runs, not by you: when you submit, it compares the
+    STL at `{{ candidate }}` with the source `{{ stl }}` and passes it at volumetric IoU >=
+    {{ iou_min }} and surface deviation <= {{ max_deviation_mm }} mm. A failing submission is refused
+    and you get the gatekeeper's report back: IoU, deviation, both volumes and the largest regions where
+    only one model has material (side, volume, centre, bounding box), so you can tell which feature is
+    wrong. Export your design to exactly `{{ candidate }}`. Tiny sliver regions come from tessellation
+    and can be ignored.
+
     ## Tools
 
     - `bash`: shell commands (`solidcraft-cli`, `python3` with `trimesh`, file inspection).
-    - `compare_models`: the gatekeeper, a tool you call like `bash` (a function call with
-      `{"candidate": "<path>"}`), not a shell command and not something to re-implement in Python.
-      It compares a candidate STL with the source
-      `{{ stl }}` and reports `passed`, the volumetric IoU, the two-sided surface deviation and the
-      largest regions where only one model has material (side, volume, centre, bounding box); tiny
-      slivers come from tessellation and can be ignored.
-      It passes at IoU >= {{ iou_min }} and deviation <= {{ max_deviation_mm }} mm. You may submit only
-      as the very next action after a call that reports `"passed": true`; any other bash command in
-      between invalidates the pass. The one exception is giving up: a submission whose first line
-      starts with `FAILED` is always accepted and recorded as a failure.
+    - `compare_models`: optional early feedback, a tool call (a function call with `{"candidate":
+      "<path>"}`, not a shell command and not something to re-implement in Python). It runs the same
+      gatekeeper on any STL and returns the same report, so you can check before you submit.
 
     ## Workflow
 
     0. Preflight: `solidcraft-cli eval {{ stl }}` prints the mesh body (named after the file): `closed`,
-       `volume_mm3`, `bbox`, `faces`. If it is not closed, do not model; submit an explanation.
+       `volume_mm3`, `bbox`, `faces`. If it is not closed, do not model; give up (below).
     1. Reference B-rep. Convert the mesh to a solid and read its faces, which are exact:
        `{"commands": [{"command": "mesh.convert", "params": {"body": "<mesh body>", "method": "standard", "tolerance": 0.05}}]}`
        run as `solidcraft-cli run ref.json --in {{ stl }} --save reference.sc --results`, then
@@ -43,13 +46,11 @@ agent:
     3. Rebuild script `rebuild.json`: `parameters.add` first, then the features, then the exports.
        Run `solidcraft-cli run rebuild.json --save target.sc --results`. A failing step stops the
        script with exit 1 and names the step; fix the script and rerun.
-    4. Gate: call `compare_models` with `{"candidate": "{{ out_dir }}/target.stl"}`.
-    5. Repair: a failing report tells you where the material differs. To see which faces of your
-       design hold the difference, run on the reference design
+    4. Submit (below). If the gate refuses, read its report: the regions tell you where the material
+       differs. To see which faces of your design hold the difference, run on the reference design
        `{"commands": [{"command": "file.insert_step", "params": {"path": "{{ out_dir }}/target.step"}}, {"command": "inspect.compare", "params": {"a": "<mesh body>", "b": "Target", "tolerance": 0.05}}]}`
        with `solidcraft-cli run compare.json --in reference.sc --results` (`faces_b` indexes
        `model.faces` of Target). Edit `rebuild.json` and go back to step 3.
-    6. Submit (below) once the gate has passed.
 
     ## SolidCraft script vocabulary
 
@@ -72,30 +73,30 @@ agent:
     - `solid.pattern.rectangular {features | bodies, dir1, count1, spacing1, dir2?, count2?, spacing2?}`,
       `solid.pattern.circular {features | bodies, axis, count, angle?}`, `solid.mirror {features | bodies, plane}`
     - `body.rename {body, name}`; name the finished body `Target`.
-    - Exports, as the last steps of the script: `file.export_stl {"path": "{{ out_dir }}/target.stl"}`
+    - Exports, as the last steps of the script: `file.export_stl {"path": "{{ candidate }}"}`
       (default quality; `fine` only makes the gate slower) and `file.export_step {"path": "{{ out_dir }}/target.step"}`.
 
     ## Submit
 
-    When the gate has passed, finish with exactly this command and nothing else:
+    Finish with exactly this command and nothing else:
 
     ```
     cat <<'EOF'
     COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT
-    <the files written (target.sc, rebuild.json, target.stl, target.step), the final IoU and deviation,
-    and the feature list with its parameters>
+    <the files written (target.sc, rebuild.json, target.stl, target.step) and the feature list with
+    its parameters>
     EOF
     ```
 
-    If the part cannot be reproduced (free-form surfaces, an open mesh, or the gate keeps failing
-    after several repairs), give up with the same command, the report's first line starting with
-    `FAILED:` followed by what was tried and the last IoU; never claim a pass. Do not keep retrying
-    the same submission: a refused submission means either compare again or give up.
+    The gate runs on that submission. If it refuses, fix the design and submit again; do not resubmit
+    the same design. If the part cannot be reproduced (free-form surfaces, an open mesh, or the gate
+    keeps failing after several repairs), give up with the same command, the report's first line
+    starting with `FAILED:` followed by what was tried and the last IoU; never claim a pass.
 
     Each response contains reasoning and exactly one tool call.
   instance_template: |
     Reproduce `{{ stl }}` as an editable parametric SolidCraft design. Write every file into
-    `{{ out_dir }}`.
+    `{{ out_dir }}` and export the STL to `{{ candidate }}`.
 
     <system_information>
     {{system}} {{release}} {{version}} {{machine}}

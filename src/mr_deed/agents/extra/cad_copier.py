@@ -1,49 +1,68 @@
-"""Agent for the 3d-model copier (docs/design/3d_model_copier.md): a `DefaultAgent` that refuses to submit
-until the `compare_models` host tool (`mr_deed.utils.cad_gatekeeper.gatekeeper_tool`) has passed the candidate.
-
-A pass is good for the very next bash command only, since any other command may change the candidate.
+"""Agent for the 3d-model copier (docs/design/3d_model_copier.md): a `DefaultAgent` whose submission is
+checked by the host. On every submission the gatekeeper (`mr_deed.utils.cad_gatekeeper.compare`) compares
+the candidate STL at a fixed path with the source; a failing report comes back as the observation, so the
+model gets exact feedback even if it never calls the `compare_models` tool itself. A submission whose first
+line starts with FAILED is an honest give-up and is accepted as a failure.
 """
+
+import json
+from pathlib import Path
+
+from jinja2 import StrictUndefined, Template
 
 from mr_deed.agents.default import AgentConfig, DefaultAgent
 from mr_deed.exceptions import Submitted
-
-GATE_TOOL = "compare_models"
+from mr_deed.utils.cad_gatekeeper import GatekeeperConfig, compare
 
 
 class CadCopierConfig(AgentConfig):
     gate_failed_template: str = (
-        "Submission refused: compare_models has not passed your candidate since your last bash command. "
-        "Either export the candidate STL, call compare_models on it and submit as the very next action once it "
-        'reports "passed": true, or give up with a submission whose first line starts with FAILED.'
+        "Submission refused: the gatekeeper does not pass {{ candidate }}.\n{{ report }}\n"
+        "Fix the design, export it to that path again and resubmit, or give up with a submission whose first "
+        "line starts with FAILED."
     )
-    """Observation returned for a submission that the gatekeeper has not cleared."""
+    """Observation returned for a submission whose candidate fails the gate; `report` is the gatekeeper's JSON."""
     give_up_prefix: str = "FAILED"
     """A submission starting with this is accepted without a passing gate and recorded as a failure."""
 
 
 class CadCopierAgent(DefaultAgent):
-    def __init__(self, model, env, *, config_class: type = CadCopierConfig, **kwargs):
+    def __init__(
+        self,
+        model,
+        env,
+        *,
+        source: Path,
+        candidate: Path,
+        gatekeeper: GatekeeperConfig = GatekeeperConfig(),
+        config_class: type = CadCopierConfig,
+        **kwargs,
+    ):
+        """`source` is the STL to reproduce and `candidate` the path the model must export its STL to."""
         super().__init__(model, env, config_class=config_class, **kwargs)
-        self.gate_passed = False
+        self.source, self.candidate, self.gatekeeper = Path(source), Path(candidate), gatekeeper
         self.passed = False
-        """Whether the run was submitted right after a passing `compare_models` call."""
+        """Whether the submission passed the gatekeeper (a FAILED give-up does not)."""
 
-    def execute_action(self, action: dict) -> dict:
-        output = super().execute_action(action)
-        if action.get("name") == GATE_TOOL:
-            self.gate_passed = output["returncode"] == 0
-        return output
+    def gate(self) -> dict:
+        if not self.candidate.exists():
+            return {"passed": False, "error": f"no candidate STL at {self.candidate}"}
+        return compare(self.source, self.candidate, self.gatekeeper)
 
     def execute_bash(self, action: dict) -> dict:
-        passed, self.gate_passed = self.gate_passed, False
         try:
             return super().execute_bash(action)
         except Submitted as e:
-            if passed or e.messages[0]["extra"]["submission"].lstrip().startswith(self.config.give_up_prefix):
-                self.passed = passed
+            if e.messages[0]["extra"]["submission"].lstrip().startswith(self.config.give_up_prefix):
                 raise
+            report = self.gate()
+            if report["passed"]:
+                self.passed = True
+                e.messages[0]["extra"]["gate"] = report
+                raise
+            template_vars = self.get_template_vars(candidate=str(self.candidate), report=json.dumps(report, indent=1))
             return {
-                "output": self._render_template(self.config.gate_failed_template),
+                "output": Template(self.config.gate_failed_template, undefined=StrictUndefined).render(**template_vars),
                 "returncode": 1,
                 "exception_info": "",
             }
