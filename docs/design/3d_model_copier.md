@@ -324,9 +324,10 @@ there:
    (stepped block 9, hole plate 6, boss plate 13, L-bracket 28, slot plate 22, bushing 8, flanged
    shaft 8, hex nut 29, pocket block 12, bolt-circle disc 18, open box 20); the gate's difference
    regions drove every repair (L-bracket 0.49 → 1.0, slot plate 0.89 → 1.0, hex nut 0.83 → 1.0).
-   The T-slot rail failed without ever reaching the gate: six consecutive answers without a tool
-   call (`RepeatedFormatError`), a thinking-model failure mode worth a retry policy. Real meshes
-   are still to be measured (issue #25's fetcher provides them).
+   The T-slot rail failed without ever reaching the gate: six consecutive answers cut off by the
+   output token limit while still thinking (`finish_reason: length`, counted as format errors), so
+   the config now asks for 16k output tokens. Real meshes are still to be measured (issue #25's
+   fetcher provides them).
 3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
    and fillet bands; decide thresholds and the "give up" rule from the data.
 4. **Mitcad backend** behind the same yaml/tool contract, in the image above. `import`, `run`

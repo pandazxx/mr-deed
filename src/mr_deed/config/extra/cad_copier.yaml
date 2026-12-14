@@ -113,6 +113,11 @@ agent:
   cost_limit: 5.0
   # thinking models sometimes answer with reasoning only; give them more than the default 3 chances
   max_consecutive_format_errors: 6
+model:
+  model_kwargs:
+    # thinking models spend thousands of tokens before the tool call; a short limit truncates the
+    # answer (finish_reason "length") and the step counts as a format error
+    max_tokens: 16384
 environment:
   # one solidcraft-cli run on a large mesh can take tens of seconds; compare scripts longer
   timeout: 600
