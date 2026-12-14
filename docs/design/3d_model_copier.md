@@ -317,11 +317,16 @@ there:
    things: the gate must let an honest `FAILED:` report through, or the model loops on refused
    submissions until the step limit; and the agent process plus a `mesh.convert` of a 10 k-triangle
    mesh exceed a 1 GB container, so give the copier 2 GB or more and let it `mesh.reduce` first
-   when a run is `Killed`. First numbers (synthetic `stepped_block`, local Ollama, 2026-12-14):
-   `qwen3-coder:30b` failed five runs (best IoU 0.75; it also would not call the gate tool next to
-   bash, hence the host-side gate), `qwen3.6:35b` (thinking) passed in 9 steps with IoU 1.0 and a
-   two-box parametric script. A 30B coder model without thinking is below the floor for this task;
-   the full pass rate on the synthetic set and on real meshes is still to be measured.
+   when a run is `Killed`. First numbers (local Ollama, 2026-12-14): `qwen3-coder:30b` failed the
+   simplest part five times (best IoU 0.75; it also would not call the gate tool next to bash, hence
+   the host-side gate), so a 30B coder model without thinking is below the floor. `qwen3.6:35b`
+   (thinking) passed **11 of the 12 synthetic parts** at IoU 0.998 to 1.0 in 6 to 29 steps each
+   (stepped block 9, hole plate 6, boss plate 13, L-bracket 28, slot plate 22, bushing 8, flanged
+   shaft 8, hex nut 29, pocket block 12, bolt-circle disc 18, open box 20); the gate's difference
+   regions drove every repair (L-bracket 0.49 → 1.0, slot plate 0.89 → 1.0, hex nut 0.83 → 1.0).
+   The T-slot rail failed without ever reaching the gate: six consecutive answers without a tool
+   call (`RepeatedFormatError`), a thinking-model failure mode worth a retry policy. Real meshes
+   are still to be measured (issue #25's fetcher provides them).
 3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
    and fillet bands; decide thresholds and the "give up" rule from the data.
 4. **Mitcad backend** behind the same yaml/tool contract, in the image above. `import`, `run`
