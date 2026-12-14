@@ -19,7 +19,8 @@ agent:
     - `bash`: shell commands (`solidcraft-cli`, `python3` with `trimesh`, file inspection).
     - `compare_models`: optional early feedback, a tool call (a function call with `{"candidate":
       "<path>"}`, not a shell command and not something to re-implement in Python). It runs the same
-      gatekeeper on any STL and returns the same report, so you can check before you submit.
+      gatekeeper on any STL and returns the same report, so you can check before you submit. A
+      passing call on `{{ candidate }}` itself completes the task: nothing more to submit.
 
     ## Workflow
 
@@ -116,7 +117,9 @@ agent:
 model:
   model_kwargs:
     # thinking models spend thousands of tokens before the tool call; a short limit truncates the
-    # answer (finish_reason "length") and the step counts as a format error
+    # answer (finish_reason "length") and the step counts as a format error. On Ollama the context
+    # window is the usual culprit instead (its default num_ctx is far below the model's): add
+    # `-c model.model_kwargs.num_ctx=32768` there, since that key is Ollama-only.
     max_tokens: 16384
 environment:
   # one solidcraft-cli run on a large mesh can take tens of seconds; compare scripts longer

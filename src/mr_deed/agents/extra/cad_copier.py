@@ -14,6 +14,8 @@ from mr_deed.agents.default import AgentConfig, DefaultAgent
 from mr_deed.exceptions import Submitted
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig, compare
 
+GATE_TOOL = "compare_models"
+
 
 class CadCopierConfig(AgentConfig):
     gate_failed_template: str = (
@@ -48,6 +50,21 @@ class CadCopierAgent(DefaultAgent):
         if not self.candidate.exists():
             return {"passed": False, "error": f"no candidate STL at {self.candidate}"}
         return compare(self.source, self.candidate, self.gatekeeper)
+
+    def execute_action(self, action: dict) -> dict:
+        """A passing `compare_models` preview of the candidate itself completes the task: the deliverable is
+        there and verified, so the model need not spend further turns (or fail to produce) a submission."""
+        output = super().execute_action(action)
+        if action.get("name") == GATE_TOOL and output["returncode"] == 0:
+            if Path(action["arguments"]["candidate"]).resolve() == self.candidate.resolve():
+                self.passed = True
+                extra = {
+                    "exit_status": "Submitted",
+                    "submission": output["output"],
+                    "gate": json.loads(output["output"]),
+                }
+                raise Submitted({"role": "exit", "content": output["output"], "extra": extra})
+        return output
 
     def execute_bash(self, action: dict) -> dict:
         try:

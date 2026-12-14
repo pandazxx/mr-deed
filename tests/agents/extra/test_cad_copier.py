@@ -103,3 +103,20 @@ def test_the_tool_previews_but_does_not_replace_the_gate(toolcall_config, plate)
     preview, refused, _ = observations(agent)
     assert '"passed": true' in preview and "<returncode>0</returncode>" in preview
     assert "no candidate STL" in refused
+
+
+def test_a_passing_preview_of_the_candidate_completes_the_run(toolcall_config, plate):
+    """The deliverable is there and verified, so no separate submission turn is needed (a thinking model
+    once reached IoU 1.0 and then ran out of context before it could submit)."""
+    source, candidate, good, _ = plate
+    agent = make_agent(
+        source,
+        candidate,
+        toolcall_config,
+        ("bash", {"command": f"cp {good} {candidate}"}),
+        ("compare_models", {"candidate": str(candidate)}),
+        ("bash", {"command": SUBMIT}),  # never reached
+    )
+    info = agent.run("copy the plate")
+    assert (info["exit_status"], agent.passed, agent.n_calls, info["gate"]["passed"]) == ("Submitted", True, 2, True)
+    assert '"iou"' in info["submission"] and '"passed": true' in observations(agent)[-1]
