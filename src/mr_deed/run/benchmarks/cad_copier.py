@@ -1,6 +1,8 @@
-"""Run the cad-copier on the synthetic parts (`mr_deed.run.benchmarks.utils.cad_parts`) and record pass
-rate, steps and cost per part (docs/design/3d_model_copier.md, milestone 2). Each part gets its own
-directory under the output directory with the source STL, the agent's files and its trajectory."""
+"""Run the cad-copier on a set of STL files and record pass rate, steps and cost per part
+(docs/design/3d_model_copier.md, milestones 2 and 3). The set is the synthetic parts
+(`mr_deed.run.benchmarks.utils.cad_parts`), STL files given with `--stl`, or popular mechanical models
+fetched from printables.com with `--printables` (`mr_deed.run.benchmarks.utils.printables`). Each part gets
+its own directory under the output directory with the source STL, the agent's files and its trajectory."""
 
 import json
 import os
@@ -9,6 +11,7 @@ from pathlib import Path
 import typer
 
 from mr_deed.run.benchmarks.utils.cad_parts import PARTS
+from mr_deed.run.benchmarks.utils.printables import FetchConfig, fetch
 from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE
 from mr_deed.run.extra.cad_copier import main as run_copier
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig
@@ -19,7 +22,12 @@ app = typer.Typer(add_completion=False)
 @app.command()
 def main(
     out_dir: Path = typer.Option(Path("cad_copier_bench"), "-o", "--out-dir", help="One subdirectory per part"),
-    parts: list[str] = typer.Option([], "--part", help="Part names to run (default: every part)"),
+    parts: list[str] = typer.Option([], "--part", help="Synthetic part names to run (default: every part)"),
+    stl: list[Path] = typer.Option([], "--stl", help="STL files to run instead of the synthetic parts"),
+    printables: int = typer.Option(
+        0, "--printables", help="Fetch this many popular Printables mechanical models (into <out-dir>/printables)"
+    ),
+    fetch_only: bool = typer.Option(False, "--fetch-only", help="With --printables: download and stop"),
     model_name: str = typer.Option(
         os.getenv("MRDEED_MODEL_NAME"), "-m", "--model", help="Model name (defaults to MRDEED_MODEL_NAME env var)"
     ),
@@ -34,12 +42,18 @@ def main(
 ) -> dict:
     if unknown := set(parts) - {part.name for part in PARTS}:
         raise typer.BadParameter(f"Unknown parts {sorted(unknown)}; available: {[part.name for part in PARTS]}")
+    if printables:
+        fetched = fetch(out_dir / "printables", FetchConfig(count=printables))
+        stl = [*stl, *(out_dir / "printables" / model["file"] for model in fetched)]
+        if fetch_only:
+            return {}
+    jobs = {path.stem: path for path in stl} or {part.name: part for part in PARTS if not parts or part.name in parts}
     results = {}
-    for part in [part for part in PARTS if not parts or part.name in parts]:
-        part_dir = out_dir / part.name
+    for name, source in jobs.items():
+        part_dir = out_dir / name
         part_dir.mkdir(parents=True, exist_ok=True)
         agent = run_copier(
-            stl=part.write(part_dir),
+            stl=source if isinstance(source, Path) else source.write(part_dir),
             out_dir=part_dir,
             model_name=model_name,
             config_spec=config_spec,
@@ -47,7 +61,7 @@ def main(
             iou_min=iou_min,
             max_deviation_mm=max_deviation_mm,
         )
-        results[part.name] = {
+        results[name] = {
             "passed": agent.passed,
             "best_iou": agent.best_iou,
             "exit_status": agent.messages[-1].get("extra", {}).get("exit_status", ""),

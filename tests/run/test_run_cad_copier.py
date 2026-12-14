@@ -73,6 +73,9 @@ def test_benchmark_records_pass_rate_steps_and_cost(tmp_path):
     results = bench(
         out_dir=tmp_path / "bench",
         parts=[part.name],
+        stl=[],
+        printables=0,
+        fetch_only=False,
         model_name="test-model",
         config_spec=[str(DEFAULT_CONFIG_FILE), model_config(tmp_path)],
         cost_limit=10.0,
@@ -87,4 +90,34 @@ def test_benchmark_records_pass_rate_steps_and_cost(tmp_path):
 
 def test_benchmark_refuses_unknown_parts(tmp_path):
     with pytest.raises(typer.BadParameter, match="no_such_part"):
-        bench(out_dir=tmp_path, parts=["no_such_part"], model_name="test-model", config_spec=[], cost_limit=None)
+        bench(
+            out_dir=tmp_path,
+            parts=["no_such_part"],
+            stl=[],
+            printables=0,
+            fetch_only=False,
+            model_name="test-model",
+            config_spec=[],
+            cost_limit=None,
+        )
+
+
+def test_benchmark_runs_on_given_stl_files(tmp_path):
+    """`--stl` replaces the synthetic parts: results are keyed by file stem and the files are used in place."""
+    part = PARTS[0]
+    source = part.write(tmp_path)
+    export_candidate(part, tmp_path / "bench" / source.stem)
+    results = bench(
+        out_dir=tmp_path / "bench",
+        parts=[],
+        stl=[source],
+        printables=0,
+        fetch_only=False,
+        model_name="test-model",
+        config_spec=[str(DEFAULT_CONFIG_FILE), model_config(tmp_path)],
+        cost_limit=10.0,
+        iou_min=0.995,
+        max_deviation_mm=0.1,
+    )
+    assert list(results) == [source.stem] and results[source.stem]["passed"]
+    assert (tmp_path / "bench" / source.stem / "cad_copier.traj.json").exists()
