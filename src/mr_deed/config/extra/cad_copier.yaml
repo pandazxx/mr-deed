@@ -50,8 +50,11 @@ agent:
        differs, and for a part of planar faces each region's `bbox` is literally a box to fix: an
        `only_in_source` region is material you are missing, so add `solid.box` with `corner` = bbox
        min and length/width/height = bbox max − min, `operation: join`; an `only_in_candidate` region
-       is material you must remove, the same box with `operation: cut`. Do that before anything else;
-       the volumes in the report must add up (source = candidate + only_in_source − only_in_candidate).
+       is material you must remove, the same box with `operation: cut`. A region whose bbox is square
+       in two axes and whose faces are cylindrical is a round feature instead: `solid.cylinder` with
+       `base` = the centre of the bbox at its lowest z (`base` is the bottom centre, never a corner),
+       `diameter` = the bbox side, `height` = the bbox z extent. Do that before anything else; the
+       volumes in the report must add up (source = candidate + only_in_source − only_in_candidate).
        To see which faces of your design hold the difference, run on the reference design
        `{"commands": [{"command": "file.insert_step", "params": {"path": "{{ out_dir }}/target.step"}}, {"command": "inspect.compare", "params": {"a": "<mesh body>", "b": "Target", "tolerance": 0.05}}]}`
        with `solidcraft-cli run compare.json --in reference.sc --results` (`faces_b` indexes
@@ -108,6 +111,8 @@ agent:
     </system_information>
   step_limit: 60
   cost_limit: 5.0
+  # thinking models sometimes answer with reasoning only; give them more than the default 3 chances
+  max_consecutive_format_errors: 6
 environment:
   # one solidcraft-cli run on a large mesh can take tens of seconds; compare scripts longer
   timeout: 600
