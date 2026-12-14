@@ -51,6 +51,7 @@ def main(
                 "output_path": out_dir / "cad_copier.traj.json",
             },
             "model": {"model_name": model_name or UNSET},
+            "environment": {"cwd": str(out_dir)},
         },
     )
     gate = gatekeeper_tool(stl, GatekeeperConfig(iou_min=iou_min, max_deviation_mm=max_deviation_mm))
