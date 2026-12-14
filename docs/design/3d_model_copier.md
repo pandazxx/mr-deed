@@ -320,16 +320,16 @@ there:
    when a run is `Killed`. First numbers (local Ollama, 2026-12-14): `qwen3-coder:30b` failed the
    simplest part five times (best IoU 0.75; it also would not call the gate tool next to bash, hence
    the host-side gate), so a 30B coder model without thinking is below the floor. `qwen3.6:35b`
-   (thinking) passed **11 of the 12 synthetic parts** at IoU 0.998 to 1.0 in 6 to 29 steps each
-   (stepped block 9, hole plate 6, boss plate 13, L-bracket 28, slot plate 22, bushing 8, flanged
-   shaft 8, hex nut 29, pocket block 12, bolt-circle disc 18, open box 20); the gate's difference
-   regions drove every repair (L-bracket 0.49 → 1.0, slot plate 0.89 → 1.0, hex nut 0.83 → 1.0).
-   The T-slot rail reached IoU 1.0 in a `compare_models` preview but never managed the submission
-   turn: every later answer was cut off (`finish_reason: length` after a few hundred tokens), which
-   is Ollama's default context window filling up with the face list and scripts, not the output
-   limit. Two consequences: a passing preview of the candidate now completes the run by itself, and
-   Ollama runs need `-c model.model_kwargs.num_ctx=32768`. Real meshes are still to be measured
-   (issue #25's fetcher provides them).
+   (thinking) passed **all 12 synthetic parts** at IoU 0.998 to 1.0 in 6 to 29 steps each (stepped
+   block 9, hole plate 6, boss plate 13, L-bracket 28, slot plate 22, bushing 8, flanged shaft 8, hex
+   nut 29, pocket block 12, bolt-circle disc 18, open box 20, T-slot rail 27); the gate's difference
+   regions drove every repair (L-bracket 0.49 → 1.0, slot plate 0.89 → 1.0, hex nut 0.83 → 1.0,
+   T-slot 0.93 → 1.0). The T-slot rail first failed in a way worth knowing: it reached IoU 1.0 in a
+   `compare_models` preview but every later answer was cut off (`finish_reason: length` after a few
+   hundred tokens), which is Ollama's default context window filling up with the face list and
+   scripts, not the output limit. Two consequences: a passing preview of the candidate now completes
+   the run by itself, and Ollama runs need `-c model.model_kwargs.num_ctx=32768`. Real meshes are
+   still to be measured (issue #25's fetcher provides them).
 3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
    and fillet bands; decide thresholds and the "give up" rule from the data.
 4. **Mitcad backend** behind the same yaml/tool contract, in the image above. `import`, `run`
