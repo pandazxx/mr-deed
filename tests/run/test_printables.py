@@ -1,0 +1,74 @@
+"""The Printables fetcher: the URL and filter rules on recorded API items (offline), and one real fetch
+(slow, skipped when the API is unreachable)."""
+
+import socket
+
+import pytest
+
+pytest.importorskip("trimesh")
+
+from mr_deed.run.benchmarks.utils.printables import (  # noqa: E402
+    FetchConfig,
+    candidate_files,
+    fetch,
+    slugify,
+    stl_url,
+)
+
+# Recorded from the API on 2026-12-14: an upload with the old `/stls/` layout (fetchable) and a newer one
+# whose preview lives elsewhere (not fetchable), plus a non-STL file.
+OLD_LAYOUT = {
+    "id": "2754312",
+    "name": "socket wrench 10mm.stl",
+    "fileSize": 201984,
+    "filePreviewPath": "media/prints/653654/stls/5154035_7eb29a0a-26d2-4da6-9bd3-12e0cab1dffc_ce019d3d-696f-4aa7-9bab-3728fff742ae/socket-wrench-10mm_preview.png",
+}
+NEW_LAYOUT = {
+    "id": "9",
+    "name": "Broom Holder.stl",
+    "fileSize": 150000,
+    "filePreviewPath": "media/prints/84b57d25-2e53-4089-9b85-6eb1b4d60454/previews/7dc12af6.png",
+}
+SCAD = {"id": "1381126", "name": "butt_hinge_3.8.scad", "fileSize": 66659, "filePreviewPath": ""}
+ITEM = {"stls": [SCAD, NEW_LAYOUT, {**OLD_LAYOUT, "fileSize": 9_000_000}, OLD_LAYOUT]}
+
+
+def test_stl_url_sits_beside_the_preview_image():
+    assert stl_url(OLD_LAYOUT) == (
+        "https://files.printables.com/media/prints/653654/stls/"
+        "5154035_7eb29a0a-26d2-4da6-9bd3-12e0cab1dffc_ce019d3d-696f-4aa7-9bab-3728fff742ae/socket-wrench-10mm.stl"
+    )
+    assert (stl_url(NEW_LAYOUT), stl_url(SCAD)) == ("", "")
+    # the preview carries Printables' own slug, which need not match a slug of the file name
+    renamed = {**OLD_LAYOUT, "name": "608 Bearing - loose.stl"}
+    assert stl_url(renamed).endswith("/socket-wrench-10mm.stl")
+    assert slugify("M10 washer.stl"[:-4]) == "m10-washer" and slugify(" Ümlaut  (v2).STL"[:-4]) == "mlaut-v2"
+
+
+def test_candidate_files_keep_fetchable_stls_under_the_size_limit():
+    assert candidate_files(ITEM, 4_000_000) == [OLD_LAYOUT]
+    assert candidate_files(ITEM, 100_000) == []
+
+
+def reachable() -> bool:
+    try:
+        socket.create_connection(("api.printables.com", 443), timeout=5).close()
+        return True
+    except OSError:
+        return False
+
+
+@pytest.mark.slow
+def test_fetch_downloads_closed_cc_models_with_attribution(tmp_path):
+    if not reachable():
+        pytest.skip("api.printables.com unreachable")
+    kept = fetch(tmp_path, FetchConfig(count=1, max_file_bytes=300_000))
+    assert len(kept) == 1
+    (model,) = kept
+    assert model["license"].startswith("Creative Commons") and model["author"] and model["url"].startswith("https://")
+    assert (model["closed"], (tmp_path / model["file"]).exists(), (tmp_path / "manifest.json").exists()) == (
+        True,
+        True,
+        True,
+    )
+    assert model["faces"] > 0 and model["volume_mm3"] > 0

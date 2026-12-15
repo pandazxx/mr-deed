@@ -332,6 +332,21 @@ there:
    still to be measured (issue #25's fetcher provides them).
 3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
    and fillet bands; decide thresholds and the "give up" rule from the data.
+   *Built (issue #25):* `mini-extra cad-copier-bench --printables N` fetches the N most-liked
+   closed STLs of Printables' Mechanical Parts category (`run/benchmarks/utils/printables.py`:
+   public GraphQL listing, files from Printables' file host next to their preview image, size
+   checked against the API, Creative Commons licences only, `manifest.json` with author, URL and
+   licence) and runs the copier on them; `--fetch-only` downloads without running, `--stl FILE...`
+   runs on any STL files. MakerWorld offers no anonymous API (empty search, 403 pages), so it is
+   not a source. Printables' own `getDownloadLink` mutation requires a Turnstile-verified session,
+   so the fetcher does not count downloads for authors; attribution lives in the manifest.
+   *First measurement (2026-12-15, qwen3.6:35b, 4 GB container, 64k context):* 0 of 5 passed at
+   IoU 0.995; best IoU over 60 steps each: 608 bearing 0.88 (a turned part), corner bracket 0.68,
+   socket wrench 0.60, vise block 0.53, arm mount 0.24. Getting there took three infrastructure fixes that
+   synthetic parts never needed (the face summary, the observation cap, the bounded conversation
+   view); with them the loop runs cleanly and the remaining limit is the model's geometric
+   reasoning on rounded, compound parts. Read real-part results as `best_iou`, and consider a
+   real-part threshold such as 0.95 for pass rates.
 4. **Mitcad backend** behind the same yaml/tool contract, in the image above. `import`, `run`
    (`add_feature` / `mesh_convert`, `expect`), `info --json` and `export` are confirmed working
    headless; what remains is the script vocabulary for the system prompt (Mitcad's own
