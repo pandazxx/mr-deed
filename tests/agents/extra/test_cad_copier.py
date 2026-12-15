@@ -5,6 +5,7 @@ import pytest
 pytest.importorskip("trimesh")
 pytest.importorskip("manifold3d")
 
+from mr_deed import Tool  # noqa: E402
 from mr_deed.agents.extra.cad_copier import CadCopierAgent  # noqa: E402
 from mr_deed.environments.local import LocalEnvironment  # noqa: E402
 from mr_deed.models.test_models import DeterministicToolcallModel, make_toolcall_output  # noqa: E402
@@ -162,3 +163,19 @@ def test_older_observations_are_shortened_only_in_the_models_view(toolcall_confi
     assert all("older output shortened" in c for c in seen[:3])
     assert all(len(c) > 1500 for c in observations(agent)[:4])  # the trajectory keeps them whole
     assert 0.9 < agent.best_iou < 0.995  # the shifted holes: partial credit, no pass
+
+
+def test_snapshot_observations_are_not_cut(toolcall_config, plate):
+    """A picture is one long base64 string; cutting it would leave the model a broken tag and no image."""
+    source, candidate, _, _ = plate
+    picture = Tool("snapshot_models", "fake", {"type": "object", "properties": {}}, lambda a: {"output": "x" * 50000})
+    agent = CadCopierAgent(
+        tc_model(("snapshot_models", {}), ("bash", {"command": GIVE_UP})),
+        LocalEnvironment(),
+        source=source,
+        candidate=candidate,
+        tools=[gatekeeper_tool(source), picture],
+        **{**toolcall_config, "cost_limit": 10.0},
+    )
+    agent.run("copy the plate")
+    assert len(observations(agent)[0]) > 50000 and "characters omitted" not in observations(agent)[0]

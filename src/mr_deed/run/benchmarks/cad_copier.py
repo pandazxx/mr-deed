@@ -39,6 +39,7 @@ def main(
     max_deviation_mm: float = typer.Option(
         GatekeeperConfig.max_deviation_mm, help="Largest allowed surface deviation in mm"
     ),
+    snapshots: bool = typer.Option(True, help="Offer the snapshot_models tool (needs a vision-capable model)"),
 ) -> dict:
     if unknown := set(parts) - {part.name for part in PARTS}:
         raise typer.BadParameter(f"Unknown parts {sorted(unknown)}; available: {[part.name for part in PARTS]}")
@@ -60,6 +61,7 @@ def main(
             cost_limit=cost_limit,
             iou_min=iou_min,
             max_deviation_mm=max_deviation_mm,
+            snapshots=snapshots,
         )
         results[name] = {
             "passed": agent.passed,

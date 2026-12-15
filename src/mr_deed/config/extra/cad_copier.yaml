@@ -21,6 +21,13 @@ agent:
       "<path>"}`, not a shell command and not something to re-implement in Python). It runs the same
       gatekeeper on any STL and returns the same report, so you can check before you submit. A
       passing call on `{{ candidate }}` itself completes the task: nothing more to submit.
+    {%- if snapshots %}
+    - `snapshot_models`: pictures. `{"views": ["iso", "top", "front"]}` renders the source part from
+      those views; `{"candidate": true, "views": ["iso"]}` also renders your current candidate, for a
+      side-by-side look. The face summary cannot tell a countersink from a boss or a gusset from a
+      rib; a picture can. Pictures cost context: call it once after the face summary and once or
+      twice after failed gates, with few views.
+    {%- endif %}
 
     ## Workflow
 
@@ -41,6 +48,9 @@ agent:
        the body `<mesh body> Reduced`; convert and read that one instead.
     2. Feature plan: base body, additive features, subtractive features, each with dimensions and
        positions in the source frame (do not move or re-orient the part) and a named parameter.
+       {%- if snapshots %} Look at the part first: `snapshot_models` with the iso, top and front
+       views, and name what you see (plates, ribs, gussets, holes and whether they are countersunk,
+       slots, rounds) before reading numbers off the summary.{%- endif %}
        Read the plan off `model.faces`, not off the bounding box: every planar face gives its
        `centroid`, `plane_normal` and `area`, so the faces with normal +Z are the top surfaces at
        their heights, the faces with normal +X the right-hand ends at their x, and so on; a part made
@@ -57,7 +67,8 @@ agent:
        Run `solidcraft-cli run rebuild.json --save target.sc --results`. A failing step stops the
        script with exit 1 and names the step; fix the script and rerun.
     4. Submit (below). If the gate refuses, read its report: the regions tell you where the material
-       differs, and for a part of planar faces each region's `bbox` is literally a box to fix: an
+       differs{%- if snapshots %} (and `snapshot_models` with `candidate: true` shows you both shapes
+       from the same view){%- endif %}, and for a part of planar faces each region's `bbox` is literally a box to fix: an
        `only_in_source` region is material you are missing, so add `solid.box` with `corner` = bbox
        min and length/width/height = bbox max − min, `operation: join`; an `only_in_candidate` region
        is material you must remove, the same box with `operation: cut`. A region whose bbox is square

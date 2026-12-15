@@ -18,6 +18,7 @@ from mr_deed.exceptions import Submitted
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig, compare
 
 GATE_TOOL = "compare_models"
+SNAPSHOT_TOOL = "snapshot_models"
 
 
 class CadCopierConfig(AgentConfig):
@@ -84,7 +85,8 @@ class CadCopierAgent(DefaultAgent):
         """A passing `compare_models` preview of the candidate itself completes the task: the deliverable is
         there and verified, so the model need not spend further turns (or fail to produce) a submission."""
         output = super().execute_action(action)
-        if len(text := output["output"]) > (limit := self.config.max_observation_chars):
+        limit = self.config.max_observation_chars
+        if action.get("name") != SNAPSHOT_TOOL and len(text := output["output"]) > limit:  # pictures are not text
             output["output"] = (
                 f"{text[: limit * 3 // 4]}\n[... {len(text) - limit} characters omitted: write long results to a "
                 f"file and inspect them with python3 or `mini-extra cad-faces` ...]\n{text[-limit // 4 :]}"

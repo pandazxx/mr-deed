@@ -311,7 +311,12 @@ there:
    the agent compares `<out_dir>/target.stl` with the source and returns a failing report as the
    observation, so the model never has to call a tool to be judged (a local Qwen coder model never
    did, typing `compare_models` as a shell command instead); `compare_models` stays as an optional
-   preview, and a submission starting with `FAILED` is an accepted give-up.
+   preview, and a submission starting with `FAILED` is an accepted give-up. `snapshot_models`
+   (`utils/cad_snapshots.py`) renders the source and the candidate from standard views with
+   SolidCraft's headless snapshot and returns the pictures as image content for vision-capable
+   models (`--no-snapshots` for text-only ones); asked what it saw, `qwen3.6:35b` called the
+   Printables bracket "a corner bracket with two flanges meeting at an angle, each with a countersunk
+   hole", which no face summary conveys.
    The prescribed commands were walked by hand against SolidCraft 0.63. A first real run
    (qwen3-coder:30b on a local Ollama, a 10 k-triangle Printables bracket, 2026-12-14) taught two
    things: the gate must let an honest `FAILED:` report through, or the model loops on refused
