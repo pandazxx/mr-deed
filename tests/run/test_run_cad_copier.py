@@ -54,6 +54,7 @@ def test_run_script_rebuilds_and_submits(tmp_path):
         iou_min=0.995,
         max_deviation_mm=0.1,
         snapshots=False,
+        check_design=False,
     )
     exit_record = agent.messages[-1]["extra"]
     assert (exit_record["exit_status"], exit_record["submission"], agent.passed) == (
@@ -83,6 +84,7 @@ def test_benchmark_records_pass_rate_steps_and_cost(tmp_path):
         iou_min=0.995,
         max_deviation_mm=0.1,
         snapshots=False,
+        check_design=False,
     )
     assert json.loads((tmp_path / "bench" / "results.json").read_text()) == results
     assert results[part.name].pop("best_iou") > 0.995
@@ -102,6 +104,7 @@ def test_benchmark_refuses_unknown_parts(tmp_path):
             config_spec=[],
             cost_limit=None,
             snapshots=False,
+            check_design=False,
         )
 
 
@@ -122,6 +125,7 @@ def test_benchmark_runs_on_given_stl_files(tmp_path):
         iou_min=0.995,
         max_deviation_mm=0.1,
         snapshots=False,
+        check_design=False,
     )
     assert list(results) == [source.stem] and results[source.stem]["passed"]
     assert (tmp_path / "bench" / source.stem / "cad_copier.traj.json").exists()

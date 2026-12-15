@@ -1,4 +1,5 @@
 import json
+import shutil
 
 import pytest
 
@@ -232,3 +233,93 @@ def test_bash_steps_without_a_gate_check_get_a_nudge_that_a_check_resets(toolcal
     seen = observations(agent)
     assert ["steps without a gate check" in o for o in seen[:6]] == [False, True, True, False, False, True]
     assert "2 steps without a gate check" in seen[1] and str(candidate) in seen[1]
+
+
+def test_a_candidate_from_a_missing_or_mesh_design_is_refused(toolcall_config, plate):
+    """Re-exporting the converted source compares perfectly; the design check tells a copy from a rebuild."""
+    source, candidate, good, _ = plate
+    agent = make_agent(
+        source,
+        candidate,
+        toolcall_config,
+        ("bash", {"command": f"cp {good} {candidate}"}),
+        ("bash", {"command": SUBMIT}),
+        ("bash", {"command": GIVE_UP}),
+    )
+    agent.design = candidate.with_suffix(".sc")
+    info = agent.run("copy the plate")
+    assert (info["submission"].startswith("FAILED"), agent.passed, agent.best_iou) == (True, False, 0.0)
+    assert "no design at" in observations(agent)[1]
+
+
+@pytest.mark.skipif(shutil.which("solidcraft-cli") is None, reason="needs solidcraft-cli")
+def test_the_design_check_passes_a_parametric_rebuild_and_refuses_a_conversion(toolcall_config, plate, tmp_path):
+    import subprocess
+
+    source, candidate, _, _ = plate
+    (tmp_path / "rebuild.json").write_text(
+        json.dumps(
+            {
+                "commands": [
+                    {
+                        "command": "solid.box",
+                        "params": {"length": 60, "width": 40, "height": 8, "corner": [0, 0, 0], "body_name": "Target"},
+                    },
+                    *(
+                        {"command": "solid.hole", "params": {"position": [x, y, 8], "diameter": 6}}
+                        for x in (8, 52)
+                        for y in (8, 32)
+                    ),
+                    {"command": "file.export_stl", "params": {"path": str(candidate)}},
+                ]
+            }
+        )
+    )
+    subprocess.run(
+        [
+            "solidcraft-cli",
+            "run",
+            str(tmp_path / "rebuild.json"),
+            "--save",
+            str(tmp_path / "out" / "target.sc"),
+            "--quiet",
+        ],
+        check=True,
+    )
+    (tmp_path / "convert.json").write_text(
+        json.dumps(
+            {
+                "commands": [
+                    {"command": "mesh.convert", "params": {"body": source.stem, "method": "standard"}},
+                    {"command": "file.export_stl", "params": {"path": str(tmp_path / "copy.stl")}},
+                ]
+            }
+        )
+    )
+    subprocess.run(
+        [
+            "solidcraft-cli",
+            "run",
+            str(tmp_path / "convert.json"),
+            "--in",
+            str(source),
+            "--save",
+            str(tmp_path / "copy.sc"),
+            "--quiet",
+        ],
+        check=True,
+    )
+    agent = make_agent(source, candidate, toolcall_config, ("bash", {"command": SUBMIT}))
+    agent.design = tmp_path / "out" / "target.sc"
+    assert (agent.run("copy")["exit_status"], agent.passed) == ("Submitted", True)
+    cheat = make_agent(
+        source,
+        tmp_path / "copy.stl",
+        toolcall_config,
+        ("compare_models", {"candidate": str(tmp_path / "copy.stl")}),
+        ("bash", {"command": GIVE_UP}),
+    )
+    cheat.design = tmp_path / "copy.sc"
+    cheat.run("copy")
+    assert "not a parametric rebuild" in observations(cheat)[0] and "MeshConvertFeature" in observations(cheat)[0]
+    assert (cheat.passed, cheat.best_iou) == (False, 0.0)

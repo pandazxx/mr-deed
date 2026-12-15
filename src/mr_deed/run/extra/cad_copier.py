@@ -44,6 +44,9 @@ def main(
     snapshots: bool = typer.Option(
         True, help="Offer the snapshot_models tool (rendered views as images; needs a vision-capable model)"
     ),
+    check_design: bool = typer.Option(
+        True, help="Refuse candidates whose design holds mesh features (the imported source or its conversion)"
+    ),
 ):
     """Returns the agent (its last message holds exit_status and submission)."""
     stl, out_dir = stl.resolve(), out_dir.resolve()
@@ -73,6 +76,7 @@ def main(
             "tools": tools,
             "source": stl,
             "candidate": candidate,
+            "design": out_dir / "target.sc" if check_design else None,
             "gatekeeper": gatekeeper,
         },
         default_type="cad_copier",

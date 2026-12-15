@@ -21,6 +21,9 @@ agent:
       "<path>"}`, not a shell command and not something to re-implement in Python). It runs the same
       gatekeeper on any STL and returns the same report, so you can check before you submit. A
       passing call on `{{ candidate }}` itself completes the task: nothing more to submit.
+    - The gate also reads `{{ out_dir }}/target.sc`, the design your script saved: it must consist of
+      your own features (box, cylinder, hole, sketch, extrude, ...). A design that holds the imported
+      mesh or its `mesh.convert` is refused however well it compares: that is a copy, not a rebuild.
     {%- if snapshots %}
     - `snapshot_models`: pictures. `{"views": ["iso", "top", "front"]}` renders the source part from
       those views; `{"candidate": true, "views": ["iso"]}` also renders your current candidate, for a
