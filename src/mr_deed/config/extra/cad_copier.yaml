@@ -84,7 +84,8 @@ agent:
     ## SolidCraft script vocabulary
 
     A script is `{"commands": [{"command": "<id>", "params": {...}}]}`. Units are mm and degrees, Z is
-    up, a JSON number is mm and a string is an expression (`"W / 2"`, `"30 deg"`).
+    up, a JSON number is mm and a string is an expression (`"W / 2"`, `"30 deg"`). It is plain JSON:
+    no comments, every command with a `params` object (`{}` if none), expressions as strings.
     `solidcraft-cli commands` lists every command with its parameters.
 
     - `parameters.add {name, expression}`, for example `{"name": "W", "expression": "60 mm"}`.
@@ -128,8 +129,11 @@ agent:
     characters, and long outputs you print still cost context you will need later. Pipe analysis
     through `head -40`, write results to files rather than printing them, and do not analyse for more
     than two or three steps: write the first `rebuild.json` right after the face summary and let the
-    gate report (volumes and difference regions) be your analysis from then on. Keep reasoning short
-    and always end with the tool call.
+    gate report (volumes and difference regions) be your analysis from then on. The first script is
+    the main bodies only (boxes, cylinders, holes: no fillets, chamfers, gussets or sketches) and must
+    reach the gate; details come after the gate reports 0.9 or better. The host reminds you when
+    {{ nudge_after_steps }} steps pass without a gate check. Keep reasoning short and always end with
+    the tool call.
 
     Each response contains reasoning and exactly one tool call.
   instance_template: |

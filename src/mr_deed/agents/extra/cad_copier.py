@@ -37,6 +37,13 @@ class CadCopierConfig(AgentConfig):
     """Observations older than this many are shortened to `elided_observation_chars` in the model's view (the
     trajectory keeps them whole), so a long repair loop does not fill the context window."""
     elided_observation_chars: int = 400
+    nudge_after_steps: int = 6
+    """Bash steps without a gate check (a `compare_models` call or a submission) after which every observation
+    ends with a reminder to build and check: on real parts the model otherwise analyses for dozens of steps."""
+    nudge_template: str = (
+        "[{{ steps }} steps without a gate check: stop analysing, write rebuild.json with the main bodies only, "
+        "run it and call compare_models on {{ candidate }} now]"
+    )
 
 
 class CadCopierAgent(DefaultAgent):
@@ -58,6 +65,7 @@ class CadCopierAgent(DefaultAgent):
         """Whether the submission passed the gatekeeper (a FAILED give-up does not)."""
         self.best_iou = 0.0
         """The best IoU any gate report showed, for partial credit in benchmarks."""
+        self.steps_since_gate = 0
 
     def gate(self) -> dict:
         if not self.candidate.exists():
@@ -66,6 +74,7 @@ class CadCopierAgent(DefaultAgent):
 
     def _noted(self, report: dict) -> dict:
         self.best_iou = max(self.best_iou, report.get("iou", 0.0))
+        self.steps_since_gate = 0
         return report
 
     def conversation(self) -> list[dict]:
@@ -110,6 +119,13 @@ class CadCopierAgent(DefaultAgent):
                 self.passed = True
                 extra = {"exit_status": "Submitted", "submission": output["output"], "gate": report}
                 raise Submitted({"role": "exit", "content": output["output"], "extra": extra})
+        if action.get("name", "bash") == "bash":
+            self.steps_since_gate += 1
+            if self.steps_since_gate >= self.config.nudge_after_steps:
+                nudge = Template(self.config.nudge_template, undefined=StrictUndefined).render(
+                    **self.get_template_vars(steps=self.steps_since_gate, candidate=str(self.candidate))
+                )
+                output["output"] = f"{output['output']}\n{nudge}"
         return output
 
     def execute_bash(self, action: dict) -> dict:

@@ -221,3 +221,14 @@ def test_the_models_view_drops_reasoning_and_shortens_old_commands_and_pictures(
     )
     assert json.loads(old_call["tool_calls"][0]["function"]["arguments"])["command"].endswith("...[shortened]")
     assert tools_seen[-1]["content"] and "shortened" not in tools_seen[-1]["content"]
+
+
+def test_bash_steps_without_a_gate_check_get_a_nudge_that_a_check_resets(toolcall_config, plate):
+    source, candidate, _, bad = plate
+    steps = [("bash", {"command": "echo analysing"})] * 3 + [("compare_models", {"candidate": str(bad)})]
+    steps += [("bash", {"command": "echo analysing"})] * 2 + [("bash", {"command": GIVE_UP})]
+    agent = make_agent(source, candidate, {**toolcall_config, "nudge_after_steps": 2}, *steps)
+    agent.run("copy the plate")
+    seen = observations(agent)
+    assert ["steps without a gate check" in o for o in seen[:6]] == [False, True, True, False, False, True]
+    assert "2 steps without a gate check" in seen[1] and str(candidate) in seen[1]
