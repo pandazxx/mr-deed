@@ -120,3 +120,17 @@ def test_a_passing_preview_of_the_candidate_completes_the_run(toolcall_config, p
     info = agent.run("copy the plate")
     assert (info["exit_status"], agent.passed, agent.n_calls, info["gate"]["passed"]) == ("Submitted", True, 2, True)
     assert '"iou"' in info["submission"] and '"passed": true' in observations(agent)[-1]
+
+
+def test_long_observations_are_cut_but_keep_head_and_tail(toolcall_config, plate):
+    source, candidate, _, _ = plate
+    agent = make_agent(
+        source,
+        candidate,
+        toolcall_config,
+        ("bash", {"command": "python3 -c \"print('x' * 50000); print('THE END')\""}),
+        ("bash", {"command": GIVE_UP}),
+    )
+    agent.run("copy the plate")
+    long, _ = observations(agent)
+    assert len(long) < 21000 and "characters omitted" in long and "THE END" in long

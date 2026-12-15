@@ -30,8 +30,12 @@ agent:
        `{"commands": [{"command": "mesh.convert", "params": {"body": "<mesh body>", "method": "standard", "tolerance": 0.05}}]}`
        run as `solidcraft-cli run ref.json --in {{ stl }} --save reference.sc --results`, then
        `{"commands": [{"command": "model.faces", "params": {"body": "<body>"}}]}` run as
-       `solidcraft-cli run faces.json --in reference.sc --results`: every planar face with its normal
-       and area, every cylindrical face with origin, axis and radius. Never use `method: reconstruct`.
+       `solidcraft-cli run faces.json --in reference.sc --results --json-out faces_out.json` followed by
+       `mini-extra cad-faces faces_out.json`. Never print the raw face list: a real part has thousands
+       of tiny faces (any output over {{ max_observation_chars }} characters is cut anyway). The
+       summary groups planar faces by normal and plane offset with their area and the extents of
+       their centroids, lists cylinders by axis, radius and position, and says how much area sits in
+       small faces (fillets, chamfers, facetted rounds). Never use `method: reconstruct`.
        If a `solidcraft-cli run` ends with `Killed` (out of memory), reduce the mesh first:
        `{"command": "mesh.reduce", "params": {"body": "<mesh body>", "triangle_count": 3000}}` makes
        the body `<mesh body> Reduced`; convert and read that one instead.
@@ -43,7 +47,12 @@ agent:
        only of planar faces is a few `solid.box` steps with `operation: join` (or `cut` for pockets)
        whose corners and sizes come straight from those centroids and areas. Cylindrical faces give
        `cylinder.origin`, `axis` and `radius`: a hole or a boss. Check your plan's total volume
-       against the source volume from step 0 before writing the script.
+       against the source volume from step 0 before writing the script. On a real part, model the
+       large faces first and treat the small-face share as rounds: a facetted hole or boss shows up
+       as a ring of small planes around one axis (the summary's extents tell you its centre and
+       size), and fillets as thin bands along edges (`solid.fillet` last, if the gate's remaining
+       regions are thin shells on edges). A part with much area in free-form faces may never reach
+       the thresholds: after two repairs that do not raise the IoU, give up with the best result.
     3. Rebuild script `rebuild.json`: `parameters.add` first, then the features, then the exports.
        Run `solidcraft-cli run rebuild.json --save target.sc --results`. A failing step stops the
        script with exit 1 and names the step; fix the script and rerun.

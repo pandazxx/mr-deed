@@ -26,6 +26,9 @@ class CadCopierConfig(AgentConfig):
     """Observation returned for a submission whose candidate fails the gate; `report` is the gatekeeper's JSON."""
     give_up_prefix: str = "FAILED"
     """A submission starting with this is accepted without a passing gate and recorded as a failure."""
+    max_observation_chars: int = 20000
+    """Longer outputs are cut (head and tail kept): a real part's face list is megabytes and would end the
+    conversation's context in one step."""
 
 
 class CadCopierAgent(DefaultAgent):
@@ -55,6 +58,11 @@ class CadCopierAgent(DefaultAgent):
         """A passing `compare_models` preview of the candidate itself completes the task: the deliverable is
         there and verified, so the model need not spend further turns (or fail to produce) a submission."""
         output = super().execute_action(action)
+        if len(text := output["output"]) > (limit := self.config.max_observation_chars):
+            output["output"] = (
+                f"{text[: limit * 3 // 4]}\n[... {len(text) - limit} characters omitted: write long results to a "
+                f"file and inspect them with python3 or `mini-extra cad-faces` ...]\n{text[-limit // 4 :]}"
+            )
         if action.get("name") == GATE_TOOL and output["returncode"] == 0:
             if Path(action["arguments"]["candidate"]).resolve() == self.candidate.resolve():
                 self.passed = True

@@ -417,6 +417,7 @@ def test_mini_e_help():
         ("swebench", ["swebench"]),
         ("swebench-single", ["swebench-single"]),
         ("cad-compare", ["cad-compare"]),
+        ("cad-faces", ["cad-faces"]),
         ("cad-copier", ["cad-copier"]),
         ("cad-copier-bench", ["cad-copier-bench"]),
     ],
