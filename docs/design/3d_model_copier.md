@@ -316,7 +316,15 @@ there:
    SolidCraft's headless snapshot and returns the pictures as image content for vision-capable
    models (`--no-snapshots` for text-only ones); asked what it saw, `qwen3.6:35b` called the
    Printables bracket "a corner bracket with two flanges meeting at an angle, each with a countersunk
-   hole", which no face summary conveys.
+   hole", which no face summary conveys. Pictures alone did not help (the model analysed for 40 of
+   60 steps and reached the gate once); three host-side measures made them usable: the model's view
+   drops earlier reasoning and shortens old pictures and commands (context peak 16–37 k tokens
+   instead of 62 k), a nudge after six bash steps without a gate check (3–5 gate iterations per
+   part instead of one), and a design check that refuses a candidate exported from the imported
+   mesh or its conversion (one run "passed" at IoU 1.0 that way). With all three, best IoU on the
+   five Printables parts, pictures versus text-only: bearing 0.78 vs 0.88, bracket 0.69 vs 0.68,
+   socket wrench 0.85 vs 0.60 (13 cylinder features), vise block 0.60 vs 0.53, arm mount 0.42 vs
+   0.24: mean 0.67 vs 0.59, one run each, with run-to-run variance of the same order.
    The prescribed commands were walked by hand against SolidCraft 0.63. A first real run
    (qwen3-coder:30b on a local Ollama, a 10 k-triangle Printables bracket, 2026-12-14) taught two
    things: the gate must let an honest `FAILED:` report through, or the model loops on refused
