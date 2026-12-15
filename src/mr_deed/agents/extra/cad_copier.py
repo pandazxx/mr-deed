@@ -26,7 +26,7 @@ class CadCopierConfig(AgentConfig):
     """Observation returned for a submission whose candidate fails the gate; `report` is the gatekeeper's JSON."""
     give_up_prefix: str = "FAILED"
     """A submission starting with this is accepted without a passing gate and recorded as a failure."""
-    max_observation_chars: int = 20000
+    max_observation_chars: int = 8000
     """Longer outputs are cut (head and tail kept): a real part's face list is megabytes and would end the
     conversation's context in one step."""
 

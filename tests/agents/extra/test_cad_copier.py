@@ -133,4 +133,4 @@ def test_long_observations_are_cut_but_keep_head_and_tail(toolcall_config, plate
     )
     agent.run("copy the plate")
     long, _ = observations(agent)
-    assert len(long) < 21000 and "characters omitted" in long and "THE END" in long
+    assert len(long) < 9000 and "characters omitted" in long and "THE END" in long
