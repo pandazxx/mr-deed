@@ -49,6 +49,7 @@ def main(
         )
         results[part.name] = {
             "passed": agent.passed,
+            "best_iou": agent.best_iou,
             "exit_status": agent.messages[-1].get("extra", {}).get("exit_status", ""),
             "steps": agent.n_calls,
             "cost": agent.cost,

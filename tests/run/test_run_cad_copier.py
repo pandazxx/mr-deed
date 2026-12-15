@@ -79,8 +79,9 @@ def test_benchmark_records_pass_rate_steps_and_cost(tmp_path):
         iou_min=0.995,
         max_deviation_mm=0.1,
     )
-    assert results == {part.name: {"passed": True, "exit_status": "Submitted", "steps": 1, "cost": 1.0}}
     assert json.loads((tmp_path / "bench" / "results.json").read_text()) == results
+    assert results[part.name].pop("best_iou") > 0.995
+    assert results == {part.name: {"passed": True, "exit_status": "Submitted", "steps": 1, "cost": 1.0}}
     assert (tmp_path / "bench" / part.name / f"{part.name}.stl").exists()
 
 

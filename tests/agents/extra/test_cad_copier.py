@@ -134,3 +134,31 @@ def test_long_observations_are_cut_but_keep_head_and_tail(toolcall_config, plate
     agent.run("copy the plate")
     long, _ = observations(agent)
     assert len(long) < 9000 and "characters omitted" in long and "THE END" in long
+
+
+class _RecordingToolcallModel(DeterministicToolcallModel):
+    def query(self, messages, **kwargs):
+        self.last_messages = [dict(m) for m in messages]
+        return super().query(messages, **kwargs)
+
+
+def test_older_observations_are_shortened_only_in_the_models_view(toolcall_config, plate):
+    source, candidate, _, bad = plate
+    steps = [("bash", {"command": "python3 -c \"print('o' * 1500)\""})] * 4 + [
+        ("compare_models", {"candidate": str(bad)}),
+        ("bash", {"command": GIVE_UP}),
+    ]
+    agent = CadCopierAgent(
+        _RecordingToolcallModel(outputs=tc_model(*steps).config.outputs),
+        LocalEnvironment(),
+        source=source,
+        candidate=candidate,
+        tools=[gatekeeper_tool(source)],
+        **{**toolcall_config, "cost_limit": 10.0, "recent_observations": 2},
+    )
+    agent.run("copy the plate")
+    seen = [m["content"] for m in agent.model.last_messages if m.get("role") == "tool"]
+    assert [len(c) < 500 for c in seen] == [True, True, True, False, False]
+    assert all("older output shortened" in c for c in seen[:3])
+    assert all(len(c) > 1500 for c in observations(agent)[:4])  # the trajectory keeps them whole
+    assert 0.9 < agent.best_iou < 0.995  # the shifted holes: partial credit, no pass
