@@ -179,3 +179,45 @@ def test_snapshot_observations_are_not_cut(toolcall_config, plate):
     )
     agent.run("copy the plate")
     assert len(observations(agent)[0]) > 50000 and "characters omitted" not in observations(agent)[0]
+
+
+def test_the_models_view_drops_reasoning_and_shortens_old_commands_and_pictures(toolcall_config, plate):
+    """Earlier reasoning is never re-sent; before the recent window, long bash commands become their first
+    lines (still valid JSON arguments) and picture observations become a stub."""
+    from mr_deed.models.utils.openai_multimodal import DEFAULT_MULTIMODAL_REGEX
+    from mr_deed.utils.cad_snapshots import IMAGE_TAG
+
+    source, candidate, _, _ = plate
+    picture = Tool(
+        "snapshot_models", "fake", {"type": "object", "properties": {}}, lambda a: {"output": IMAGE_TAG.format("AAAA")}
+    )
+    long_command = "echo " + "y" * 2000
+    outputs = tc_model(
+        ("snapshot_models", {}),
+        ("bash", {"command": long_command}),
+        ("bash", {"command": "echo short"}),
+        ("bash", {"command": "echo short"}),
+        ("bash", {"command": GIVE_UP}),
+    ).config.outputs
+    for output in outputs:
+        output["reasoning_content"] = "thinking " * 50
+    agent = CadCopierAgent(
+        _RecordingToolcallModel(outputs=outputs, multimodal_regex=DEFAULT_MULTIMODAL_REGEX),
+        LocalEnvironment(),
+        source=source,
+        candidate=candidate,
+        tools=[gatekeeper_tool(source), picture],
+        **{**toolcall_config, "cost_limit": 10.0, "recent_observations": 2},
+    )
+    agent.run("copy the plate")
+    view = agent.model.last_messages
+    assert all("reasoning_content" not in m for m in view) and any("reasoning_content" in m for m in agent.messages)
+    tools_seen = [m for m in view if m.get("role") == "tool"]
+    assert tools_seen[0]["content"].startswith("[picture]") and isinstance(agent.messages[3]["content"], list)
+    old_call = next(
+        m
+        for m in view
+        if m.get("role") == "assistant" and long_command[:50] in m["tool_calls"][0]["function"]["arguments"]
+    )
+    assert json.loads(old_call["tool_calls"][0]["function"]["arguments"])["command"].endswith("...[shortened]")
+    assert tools_seen[-1]["content"] and "shortened" not in tools_seen[-1]["content"]

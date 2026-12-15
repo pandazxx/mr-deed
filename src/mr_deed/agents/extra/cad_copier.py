@@ -69,17 +69,30 @@ class CadCopierAgent(DefaultAgent):
         return report
 
     def conversation(self) -> list[dict]:
-        messages = super().conversation()
-        observations = [i for i, m in enumerate(messages[2:], 2) if m.get("role") in ("tool", "user")]
-        for i in observations[: -self.config.recent_observations or None]:
-            if (
-                isinstance(content := messages[i].get("content"), str)
-                and len(content) > self.config.elided_observation_chars
-            ):
-                messages[i] = messages[i] | {
-                    "content": f"{content[: self.config.elided_observation_chars]}\n[... older output shortened ...]"
-                }
+        """The model's view: no earlier reasoning (it is re-sent otherwise and dominates a thinking model's
+        context), and all but the recent turns shortened: observations (pictures included) to a stub, the
+        bash commands of older tool calls to their first lines."""
+        messages = [{k: v for k, v in m.items() if k != "reasoning_content"} for m in super().conversation()]
+        turns = [i for i, m in enumerate(messages[2:], 2) if m.get("role") in ("tool", "user")]
+        recent = self.config.recent_observations
+        first_recent = turns[-recent] if len(turns) >= recent else 2  # fewer turns than the window: nothing is old
+        cut = self.config.elided_observation_chars
+        for i, m in enumerate(messages[2:first_recent], 2):
+            if m.get("role") in ("tool", "user"):
+                text = m["content"] if isinstance(m.get("content"), str) else "[picture]"
+                if len(text) > cut or text == "[picture]":
+                    messages[i] = m | {"content": f"{text[:cut]}\n[... older output shortened ...]"}
+            elif m.get("role") == "assistant" and m.get("tool_calls"):
+                messages[i] = m | {"tool_calls": [self._shortened(call, cut) for call in m["tool_calls"]]}
         return messages
+
+    @staticmethod
+    def _shortened(call: dict, cut: int) -> dict:
+        arguments = json.loads(call["function"]["arguments"] or "{}")
+        if len(command := arguments.get("command", "")) <= cut:
+            return call
+        shortened = json.dumps(arguments | {"command": f"{command[:cut]} ...[shortened]"})
+        return call | {"function": call["function"] | {"arguments": shortened}}
 
     def execute_action(self, action: dict) -> dict:
         """A passing `compare_models` preview of the candidate itself completes the task: the deliverable is
