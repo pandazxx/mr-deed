@@ -1,0 +1,6 @@
+# A model served by Ollama, e.g. `ollama_chat/qwen3.8:27b`. The server comes from OLLAMA_API_BASE
+# (default http://localhost:11434) or `model.model_kwargs.api_base=http://<host>:11434`.
+model:
+  cost_tracking: ignore_errors  # no litellm prices for local models: they report $0
+  model_kwargs:
+    num_ctx: 32768  # Ollama's default context is far below what a copier run needs

@@ -8,6 +8,7 @@ default. MakerWorld has no anonymous API (its search answers empty and model pag
 is not a source here.
 """
 
+import hashlib
 import json
 import re
 import time
@@ -136,10 +137,35 @@ def fetch(out_dir: Path, config: FetchConfig = FetchConfig()) -> list[dict]:
                 path.unlink()
                 skipped.append(record | {"reason": "mesh not closed", "source_file": files[0]["name"]})
                 continue
-            kept.append(record | {"file": path.name, "source_file": files[0]["name"]} | info)
+            kept.append(
+                record
+                | {"file": path.name, "source_file": files[0]["name"], "stl_url": stl_url(files[0])}
+                | {"bytes": files[0]["fileSize"], "sha256": sha256(path)}
+                | info
+            )
         cursor = page["cursor"]
         if not page["items"] or not cursor:
             break
     (out_dir / "manifest.json").write_text(json.dumps(kept, indent=2))
     (out_dir / "skipped.json").write_text(json.dumps(skipped, indent=2))
     return kept
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def fetch_listed(manifest: Path, out_dir: Path) -> list[Path]:
+    """The STLs a manifest lists (`fetch` writes one; config/extra/cad_copier_real_parts.json is the copier's
+    fixed real-part set), downloaded into `out_dir` unless already there, each checked against its sha256 so
+    every run scores the same files."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for record in json.loads(manifest.read_text()):
+        path = out_dir / record["file"]
+        if not path.exists() and (problem := download(record["stl_url"], path, record["bytes"])):
+            raise RuntimeError(problem)
+        if sha256(path) != record["sha256"]:
+            raise ValueError(f"{path} does not match the sha256 in {manifest}; delete it to download it again")
+        paths.append(path)
+    return paths

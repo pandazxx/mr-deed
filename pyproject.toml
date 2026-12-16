@@ -54,6 +54,7 @@ full = [
     "mr-deed[modal]",
     "mr-deed[contree]",
     "mr-deed[cad]",
+    "mr-deed[gepa]",
 ]
 
 modal = [
@@ -84,6 +85,11 @@ cad = [
     "numpy",
     "scipy",
     "rtree",
+]
+
+gepa = [
+    "mr-deed[cad]",
+    "gepa>=0.1.4",  # reflective prompt evolution for the copier's modelling hints (cad-copier-gepa)
 ]
 
 contree = [

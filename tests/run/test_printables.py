@@ -1,16 +1,20 @@
 """The Printables fetcher: the URL and filter rules on recorded API items (offline), and one real fetch
 (slow, skipped when the API is unreachable)."""
 
+import json
 import socket
 
 import pytest
 
 pytest.importorskip("trimesh")
 
+from mr_deed.run.benchmarks.cad_copier import REAL_PARTS  # noqa: E402
 from mr_deed.run.benchmarks.utils.printables import (  # noqa: E402
     FetchConfig,
     candidate_files,
     fetch,
+    fetch_listed,
+    sha256,
     slugify,
     stl_url,
 )
@@ -72,3 +76,30 @@ def test_fetch_downloads_closed_cc_models_with_attribution(tmp_path):
         True,
     )
     assert model["faces"] > 0 and model["volume_mm3"] > 0
+
+
+def test_fetch_listed_checks_files_against_their_sha256(tmp_path):
+    (tmp_path / "a.stl").write_bytes(b"solid a")
+    record = {
+        "file": "a.stl",
+        "stl_url": "https://unused.invalid/a.stl",
+        "bytes": 7,
+        "sha256": sha256(tmp_path / "a.stl"),
+    }
+    (tmp_path / "manifest.json").write_text(json.dumps([record]))
+    assert fetch_listed(tmp_path / "manifest.json", tmp_path) == [tmp_path / "a.stl"]
+    (tmp_path / "a.stl").write_bytes(b"solid b")
+    with pytest.raises(ValueError, match="does not match the sha256"):
+        fetch_listed(tmp_path / "manifest.json", tmp_path)
+
+
+@pytest.mark.slow
+def test_the_real_part_set_downloads_as_recorded(tmp_path):
+    if not reachable():
+        pytest.skip("api.printables.com unreachable")
+    smallest = min(json.loads(REAL_PARTS.read_text()), key=lambda record: record["bytes"])
+    (tmp_path / "manifest.json").write_text(json.dumps([smallest]))
+    (path,) = fetch_listed(tmp_path / "manifest.json", tmp_path / "parts")
+    assert (
+        path.stat().st_size == smallest["bytes"] and smallest["closed"] and smallest["license"].startswith("Creative")
+    )

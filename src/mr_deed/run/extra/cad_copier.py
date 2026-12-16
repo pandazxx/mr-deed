@@ -20,6 +20,7 @@ from mr_deed.utils.cad_snapshots import snapshot_tool
 from mr_deed.utils.serialize import UNSET, recursive_merge
 
 DEFAULT_CONFIG_FILE = builtin_config_dir / "extra" / "cad_copier.yaml"
+DEFAULT_SKILLS_FILE = builtin_config_dir / "extra" / "cad_copier_skills.md"
 
 app = typer.Typer(add_completion=False)
 
@@ -46,6 +47,9 @@ def main(
     ),
     check_design: bool = typer.Option(
         True, help="Refuse candidates whose design holds mesh features (the imported source or its conversion)"
+    ),
+    skills: Path = typer.Option(
+        DEFAULT_SKILLS_FILE, help="Modelling hints rendered into the system prompt (`{{ skills }}`; see issue #29)"
     ),
 ):
     """Returns the agent (its last message holds exit_status and submission)."""
@@ -89,6 +93,7 @@ def main(
         iou_min=iou_min,
         max_deviation_mm=max_deviation_mm,
         snapshots=snapshots,
+        skills=skills.read_text().strip(),
     )
     print(result.get("submission") or f"(no submission; exit_status={result.get('exit_status')})")
     return agent

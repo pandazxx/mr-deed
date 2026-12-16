@@ -1,0 +1,284 @@
+"""cad-copier-gepa: optimize the copier's modelling hints with GEPA (issue #29).
+
+The candidate is the `{{ skills }}` block of the copier's system prompt (config/extra/cad_copier_skills.md is
+the seed); the workflow, the host contract and every other template variable stay fixed. Each rollout runs
+the copier on one part with the candidate and scores its best IoU plus a bonus for a pass. The reflection
+model reads, per rollout, what the trajectory says went wrong: the last gate report, design-check refusals,
+nudges, steps, pictures and the give-up text. Training parts are synthetic parts with random dimensions;
+validation adds held-out shapes and, with `--real-val`, the fixed real-part set (two runs each, since one
+real run is as noisy as the gains). Everything lands in `--out-dir`: `gepa/` is GEPA's resumable state,
+`rollouts/` one directory per copier run, `best_skills.md` and `summary.json` the result.
+"""
+
+import json
+import logging
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from statistics import mean
+
+import gepa
+import litellm
+import typer
+from gepa import EvaluationBatch
+
+from mr_deed.config import get_config_from_spec
+from mr_deed.models import GLOBAL_MODEL_STATS
+from mr_deed.models.litellm_model import LitellmModel
+from mr_deed.models.utils.retry import retry
+from mr_deed.run.benchmarks.cad_copier import REAL_PARTS, summary
+from mr_deed.run.benchmarks.utils.cad_parts import PARTS, Part, random_set
+from mr_deed.run.benchmarks.utils.printables import fetch_listed
+from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE, DEFAULT_SKILLS_FILE
+from mr_deed.run.extra.cad_copier import main as run_copier
+from mr_deed.utils.cad_gatekeeper import GatekeeperConfig
+from mr_deed.utils.serialize import recursive_merge
+
+logger = logging.getLogger("cad_copier_gepa")
+
+SKILLS = "skills"
+PASS_BONUS = 0.25
+"""Added to the best IoU of a passing run, so a pass always beats the best failing IoU."""
+
+
+@dataclass
+class Task:
+    name: str
+    stl: Path | None = None
+    """A real part; otherwise `part` with `overrides` is written as the source."""
+    part: Part | None = None
+    overrides: dict = field(default_factory=dict)
+    runs: int = 1
+    """Runs averaged into the score: real parts are noisy."""
+
+    def describe(self) -> str:
+        return f"real part {self.name}" if self.stl else f"synthetic {self.part.name} with dimensions {self.overrides}"
+
+
+def score(passed: bool, best_iou: float) -> float:
+    return best_iou + PASS_BONUS * passed
+
+
+def text(message: dict) -> str:
+    content = message.get("content") or ""
+    return content if isinstance(content, str) else "".join(part.get("text", "") for part in content)
+
+
+def gate_reports(messages: list[dict]) -> list[dict]:
+    """Every gatekeeper report in a trajectory: `compare_models` results, refused submissions and the report of
+    a passing submission (kept on the exit message)."""
+    reports = []
+    for message in messages:
+        if message.get("role") == "tool" and (start := text(message).find('{\n "passed"')) >= 0:
+            reports.append(json.JSONDecoder().raw_decode(text(message)[start:])[0])
+        if message.get("role") == "exit" and "gate" in message.get("extra", {}):
+            reports.append(message["extra"]["gate"])
+    return reports
+
+
+def feedback(trajectory: dict, chars: int = 3000) -> str:
+    """What a rollout tells the reflection model, cut to `chars`."""
+    messages, info = trajectory["messages"], trajectory["info"]
+    calls = [call["function"]["name"] for m in messages for call in m.get("tool_calls") or []]
+    observations = [text(m) for m in messages if m.get("role") in ("tool", "user")]
+    reports = gate_reports(messages)
+    last = reports[-1] if reports else {}
+    lines = [
+        f"exit status: {info.get('exit_status')}; passed: {bool(last.get('passed'))}; "
+        f"best IoU: {max((r.get('iou', 0.0) for r in reports), default=0.0)}",
+        f"steps: {info['model_stats']['api_calls']} of {info['config']['agent'].get('step_limit')}; "
+        f"gate checks: {len(reports)}; pictures taken: {calls.count('snapshot_models')}",
+        f"nudges (too many steps without a gate check): {sum('without a gate check' in o for o in observations)}",
+        f"design-check refusals (not a parametric rebuild): {sum('not a parametric rebuild' in o for o in observations)}",
+    ]
+    if last:
+        compact = {k: last[k] for k in ("iou", "deviation", "volume_mm3", "error") if k in last}
+        lines.append(f"last gate report: {json.dumps(compact)}")
+        lines += [f"  region: {json.dumps(region)}" for region in last.get("regions", [])[:4]]
+    else:
+        lines.append("the gate was never reached: no candidate STL was checked")
+    if (submission := (info.get("submission") or "").strip()).startswith("FAILED"):
+        lines.append(f"give-up text: {' '.join(submission.split())[:600]}")
+    return "\n".join(lines)[:chars]
+
+
+@dataclass
+class CadCopierAdapter:
+    """GEPA adapter around the copier. `copier` holds the run script's options except the part and skills."""
+
+    out_dir: Path
+    copier: dict
+    feedback_chars: int = 3000
+    task_cost: float = 0.0
+    propose_new_texts = None
+    """GEPA's default proposer: the reflection model rewrites the block from the reflective dataset."""
+
+    def evaluate(self, batch: list[Task], candidate: dict[str, str], capture_traces: bool = False) -> EvaluationBatch:
+        runs = [[self.rollout(task, candidate[SKILLS]) for _ in range(task.runs)] for task in batch]
+        return EvaluationBatch(
+            outputs=runs,
+            scores=[mean(run["score"] for run in task_runs) for task_runs in runs],
+            trajectories=runs if capture_traces else None,
+        )
+
+    def rollout(self, task: Task, skills: str) -> dict:
+        rollouts = self.out_dir / "rollouts"
+        rollout_dir = rollouts / f"{len(list(rollouts.glob('*'))) if rollouts.exists() else 0:05d}_{task.name}"
+        rollout_dir.mkdir(parents=True)
+        (rollout_dir / "skills.md").write_text(skills)
+        agent = run_copier(
+            stl=task.stl or task.part.write(rollout_dir, **task.overrides),
+            out_dir=rollout_dir,
+            skills=rollout_dir / "skills.md",
+            **self.copier,
+        )
+        self.task_cost += agent.cost
+        return {"task": task.describe(), "dir": str(rollout_dir), "score": score(agent.passed, agent.best_iou)} | (
+            summary(agent)
+        )
+
+    def make_reflective_dataset(
+        self, candidate: dict[str, str], eval_batch: EvaluationBatch, components_to_update: list[str]
+    ) -> dict[str, list[dict]]:
+        records = []
+        for task_runs in eval_batch.trajectories:
+            for run in task_runs:
+                trajectory = json.loads((Path(run["dir"]) / "cad_copier.traj.json").read_text())
+                records.append(
+                    {
+                        "Inputs": f"Rebuild the {run['task']} as a parametric SolidCraft design",
+                        "Generated Outputs": (trajectory["info"].get("submission") or "(no submission)")[:600],
+                        "Feedback": f"score {run['score']:.3f} (best IoU, +{PASS_BONUS} for a pass)\n"
+                        + feedback(trajectory, self.feedback_chars),
+                    }
+                )
+        return {component: records for component in components_to_update}
+
+
+class ReflectionLM(LitellmModel):
+    """GEPA's `reflection_lm`: plain text in and out (no bash tool), with LitellmModel's config, retries and cost
+    tracking, so a provider is configured the same way for the copier and the reflection."""
+
+    cost = 0.0
+
+    def __call__(self, prompt: str | list[dict]) -> str:
+        messages = [{"role": "user", "content": prompt}] if isinstance(prompt, str) else prompt
+        for attempt in retry(logger=logger, abort_exceptions=self.abort_exceptions):
+            with attempt:
+                response = litellm.completion(
+                    model=self.config.model_name, messages=messages, **self.config.model_kwargs
+                )
+        cost = self._calculate_cost(response)["cost"]
+        GLOBAL_MODEL_STATS.add(cost)
+        self.cost += cost
+        return response.choices[0].message.content
+
+
+def datasets(seed: int, n_train: int, n_val: int, hold_out: list[str], real_dir: Path | None) -> tuple[list, list]:
+    """Training: random dimensions of every shape but the held-out ones. Validation: other random dimensions of
+    every shape, and the real parts (two runs each) when `real_dir` is given."""
+    train_parts = [part for part in PARTS if part.name not in hold_out]
+    train = [Task(name, part=part, overrides=o) for name, part, o in random_set(seed, n_train, train_parts)]
+    val = [Task(name, part=part, overrides=o) for name, part, o in random_set(seed + 1, n_val, PARTS)]
+    if real_dir:
+        val += [Task(path.stem, stl=path, runs=2) for path in fetch_listed(REAL_PARTS, real_dir)]
+    return train, val
+
+
+def model_record(name: str, model_config: dict) -> dict:
+    """Which model and provider produced the numbers; never the API key."""
+    kwargs = model_config.get("model_kwargs", {})
+    return {"model": name, "provider": name.partition("/")[0]} | (
+        {"api_base": kwargs["api_base"]} if "api_base" in kwargs else {}
+    )
+
+
+app = typer.Typer(add_completion=False)
+
+
+@app.command()
+def main(
+    out_dir: Path = typer.Option(Path("cad_copier_gepa"), "-o", "--out-dir", help="State, rollouts and result"),
+    task_model: str = typer.Option(
+        os.getenv("MRDEED_GEPA_TASK_MODEL") or os.getenv("MRDEED_MODEL_NAME"),
+        "--task-model",
+        help="Model that runs the copier, e.g. ollama_chat/qwen3.8:27b, openai/<name>, anthropic/claude-sonnet-5-5",
+    ),
+    task_config: list[str] = typer.Option(
+        [], "--task-config", help="Config files or key=value pairs for the task model (e.g. gepa_models/ollama)"
+    ),
+    reflection_model: str = typer.Option(
+        os.getenv("MRDEED_GEPA_REFLECTION_MODEL"), "--reflection-model", help="Model that rewrites the block"
+    ),
+    reflection_config: list[str] = typer.Option(
+        [], "--reflection-config", help="Config files or key=value pairs for the reflection model"
+    ),
+    max_rollouts: int = typer.Option(150, help="Budget: part evaluations (GEPA metric calls)"),
+    max_cost: float = typer.Option(0.0, help="Stop when the tracked spend of both models reaches this (0: no limit)"),
+    n_train: int = typer.Option(20, "--train", help="Training parts"),
+    n_val: int = typer.Option(6, "--val", help="Synthetic validation parts"),
+    hold_out: list[str] = typer.Option(["open_box", "t_slot_rail"], help="Shapes only in validation"),
+    real_val: bool = typer.Option(False, help="Add the fixed real-part set to validation (two runs each)"),
+    seed: int = typer.Option(0),
+    step_limit: int = typer.Option(30, help="Copier step limit per rollout"),
+    minibatch: int = typer.Option(3, help="Rollouts the reflection model sees per proposal"),
+    seed_skills: Path = typer.Option(DEFAULT_SKILLS_FILE, help="The starting block"),
+    snapshots: bool = typer.Option(True, help="Offer pictures (needs a vision-capable task model)"),
+) -> dict:
+    if not task_model or not reflection_model:
+        raise typer.BadParameter("Both --task-model and --reflection-model are needed (no fallback between them)")
+    if unknown := set(hold_out) - {part.name for part in PARTS}:
+        raise typer.BadParameter(f"Unknown parts {sorted(unknown)}")
+    task_spec = [str(DEFAULT_CONFIG_FILE), *task_config, f"agent.step_limit={step_limit}"]
+    reflection_settings = recursive_merge(*[get_config_from_spec(spec) for spec in reflection_config]).get("model", {})
+    reflection = ReflectionLM(**(reflection_settings | {"model_name": reflection_model}))
+    adapter = CadCopierAdapter(
+        out_dir,
+        {
+            "model_name": task_model,
+            "config_spec": task_spec,
+            "cost_limit": None,
+            "iou_min": GatekeeperConfig.iou_min,
+            "max_deviation_mm": GatekeeperConfig.max_deviation_mm,
+            "snapshots": snapshots,
+            "check_design": True,
+        },
+    )
+    train, val = datasets(seed, n_train, n_val, hold_out, out_dir / "real_parts" if real_val else None)
+    result = gepa.optimize(
+        seed_candidate={SKILLS: seed_skills.read_text().strip()},
+        trainset=train,
+        valset=val,
+        adapter=adapter,
+        reflection_lm=reflection,
+        max_metric_calls=max_rollouts,
+        stop_callbacks=[lambda state: 0 < max_cost <= adapter.task_cost + reflection.cost],
+        perfect_score=1 + PASS_BONUS,
+        reflection_minibatch_size=minibatch,
+        run_dir=str(out_dir / "gepa"),
+        seed=seed,
+    )
+    (out_dir / "best_skills.md").write_text(result.best_candidate[SKILLS] + "\n")
+    task_settings = recursive_merge(*[get_config_from_spec(spec) for spec in task_spec]).get("model", {})
+    record = {
+        "task_model": model_record(task_model, task_settings),
+        "reflection_model": model_record(reflection_model, reflection_settings),
+        "cost": {"task": adapter.task_cost, "reflection": reflection.cost},
+        "rollouts": result.total_metric_calls,
+        "seed": seed,
+        "train": [task.describe() for task in train],
+        "val": [task.describe() for task in val],
+        "best_idx": result.best_idx,
+        "val_scores": result.val_aggregate_scores,
+        "candidates": [candidate[SKILLS] for candidate in result.candidates],
+    }
+    (out_dir / "summary.json").write_text(json.dumps(record, indent=2))
+    print(
+        f"best val score {result.val_aggregate_scores[result.best_idx]:.3f} (seed: {result.val_aggregate_scores[0]:.3f})"
+    )
+    print(f"best block: {out_dir / 'best_skills.md'}")
+    return record
+
+
+if __name__ == "__main__":
+    app()

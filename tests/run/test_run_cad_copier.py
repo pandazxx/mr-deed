@@ -13,8 +13,8 @@ pytest.importorskip("manifold3d")
 
 from mr_deed.models.test_models import make_toolcall_output  # noqa: E402
 from mr_deed.run.benchmarks.cad_copier import main as bench  # noqa: E402
-from mr_deed.run.benchmarks.utils.cad_parts import PARTS  # noqa: E402
-from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE, main  # noqa: E402
+from mr_deed.run.benchmarks.utils.cad_parts import PARTS, random_set, topology  # noqa: E402
+from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE, DEFAULT_SKILLS_FILE, main  # noqa: E402
 
 SUBMIT = "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\nrebuilt as target.sc\nEOF"
 
@@ -55,6 +55,7 @@ def test_run_script_rebuilds_and_submits(tmp_path):
         max_deviation_mm=0.1,
         snapshots=False,
         check_design=False,
+        skills=DEFAULT_SKILLS_FILE,
     )
     exit_record = agent.messages[-1]["extra"]
     assert (exit_record["exit_status"], exit_record["submission"], agent.passed) == (
@@ -65,6 +66,7 @@ def test_run_script_rebuilds_and_submits(tmp_path):
     assert exit_record["gate"]["iou"] > 0.995
     system, instance = (m["content"] for m in agent.messages[:2])
     assert str(tmp_path / "out" / "target.stl") in system and "compare_models" in system and "0.995" in system
+    assert f"## Modelling hints\n\n{DEFAULT_SKILLS_FILE.read_text().strip()}\n\n## SolidCraft" in system
     assert str(part.write(tmp_path)) in instance
     assert json.loads((tmp_path / "out" / "cad_copier.traj.json").read_text())["info"]["exit_status"] == "Submitted"
 
@@ -78,6 +80,9 @@ def test_benchmark_records_pass_rate_steps_and_cost(tmp_path):
         stl=[],
         printables=0,
         fetch_only=False,
+        real=False,
+        random=0,
+        seed=0,
         model_name="test-model",
         config_spec=[str(DEFAULT_CONFIG_FILE), model_config(tmp_path)],
         cost_limit=10.0,
@@ -85,6 +90,7 @@ def test_benchmark_records_pass_rate_steps_and_cost(tmp_path):
         max_deviation_mm=0.1,
         snapshots=False,
         check_design=False,
+        skills=DEFAULT_SKILLS_FILE,
     )
     assert json.loads((tmp_path / "bench" / "results.json").read_text()) == results
     assert results[part.name].pop("best_iou") > 0.995
@@ -100,11 +106,15 @@ def test_benchmark_refuses_unknown_parts(tmp_path):
             stl=[],
             printables=0,
             fetch_only=False,
+            real=False,
+            random=0,
+            seed=0,
             model_name="test-model",
             config_spec=[],
             cost_limit=None,
             snapshots=False,
             check_design=False,
+            skills=DEFAULT_SKILLS_FILE,
         )
 
 
@@ -119,6 +129,9 @@ def test_benchmark_runs_on_given_stl_files(tmp_path):
         stl=[source],
         printables=0,
         fetch_only=False,
+        real=False,
+        random=0,
+        seed=0,
         model_name="test-model",
         config_spec=[str(DEFAULT_CONFIG_FILE), model_config(tmp_path)],
         cost_limit=10.0,
@@ -126,6 +139,49 @@ def test_benchmark_runs_on_given_stl_files(tmp_path):
         max_deviation_mm=0.1,
         snapshots=False,
         check_design=False,
+        skills=DEFAULT_SKILLS_FILE,
     )
     assert list(results) == [source.stem] and results[source.stem]["passed"]
     assert (tmp_path / "bench" / source.stem / "cad_copier.traj.json").exists()
+
+
+def test_random_sets_are_seeded_and_keep_each_shape_intact():
+    instances = random_set(3, 2 * len(PARTS))
+    assert [(name, o) for name, _, o in instances] == [(name, o) for name, _, o in random_set(3, 2 * len(PARTS))]
+    assert [o for *_, o in instances] != [o for *_, o in random_set(4, 2 * len(PARTS))]
+    assert [part for _, part, _ in instances] == PARTS + PARTS
+    for _, part, overrides in instances:
+        assert topology(part.mesh(**overrides)) == topology(part.mesh()) and overrides != part.defaults
+        assert all(value % 0.5 == 0 for value in overrides.values())
+
+
+def test_benchmark_runs_random_dimensions_with_given_skills(tmp_path):
+    """`--random` writes each sampled part as the source and records its dimensions; `--skills` reaches the prompt."""
+    instances = random_set(7, 2, [PARTS[0]])
+    for name, part, overrides in instances:
+        (tmp_path / "bench" / name).mkdir(parents=True)
+        part.mesh(48, **overrides).export(tmp_path / "bench" / name / "target.stl")
+    (tmp_path / "skills.md").write_text("- hint under test\n")
+    results = bench(
+        out_dir=tmp_path / "bench",
+        parts=[PARTS[0].name],
+        stl=[],
+        printables=0,
+        fetch_only=False,
+        real=False,
+        random=2,
+        seed=7,
+        model_name="test-model",
+        config_spec=[str(DEFAULT_CONFIG_FILE), model_config(tmp_path)],
+        cost_limit=10.0,
+        iou_min=0.995,
+        max_deviation_mm=0.1,
+        snapshots=False,
+        check_design=False,
+        skills=tmp_path / "skills.md",
+    )
+    assert {name: (r["passed"], r["dimensions"]) for name, r in results.items()} == {
+        name: (True, overrides) for name, _, overrides in instances
+    }
+    trajectory = json.loads((tmp_path / "bench" / instances[0][0] / "cad_copier.traj.json").read_text())
+    assert "## Modelling hints\n\n- hint under test\n\n" in trajectory["messages"][0]["content"]

@@ -373,6 +373,44 @@ there:
    headless; what remains is the script vocabulary for the system prompt (Mitcad's own
    `add_feature` definitions, documented in its `commands.md`).
 
+5. **Prompt optimization with GEPA (issue #29).** Learn the modelling hints from trajectories
+   instead of rewriting them by hand.
+   *Built:* the hints are now their own block, `config/extra/cad_copier_skills.md`, rendered into
+   the system prompt at `{{ skills }}` under "Modelling hints"; the workflow, the host contract and
+   the script vocabulary stay in the yaml and are not optimized. `cad-copier` and
+   `cad-copier-bench` take `--skills FILE`. `cad-copier-bench --random N --seed S` runs synthetic
+   parts with random dimensions (`cad_parts.sample`: one overall scale and a ±15 % jitter per
+   dimension, rounded to 0.5 mm, redrawn when the topology changes), and `--real` runs the fixed
+   real-part set `config/extra/cad_copier_real_parts.json` (the five Printables parts above, each
+   with its STL URL and sha256, so every run scores the same files).
+   `mini-extra cad-copier-gepa` (`run/benchmarks/cad_copier_gepa.py`, `pip install 'mr-deed[gepa]'`)
+   wraps the copier in a `GEPAAdapter`: a rollout scores best IoU + 0.25 for a pass, and the
+   reflection model gets per rollout the last gate report with its regions, design-check refusals,
+   nudges, steps, pictures and the give-up text. Training is random synthetic parts minus the
+   held-out shapes (`--hold-out`, default open box and T-slot rail); validation is other random
+   parts of every shape plus, with `--real-val`, the real set at two runs each. The task model and
+   the reflection model are set independently, each a litellm name plus config files or
+   `key=value` pairs (`--task-config`, `--reflection-config`), with presets for the three provider
+   kinds:
+
+   ```bash
+   mini-extra cad-copier-gepa -o gepa_run \
+     --task-model ollama_chat/qwen3.8:27b --task-config gepa_models/ollama \
+     --reflection-model anthropic/claude-sonnet-5-5 --reflection-config gepa_models/claude \
+     --max-rollouts 150 --max-cost 20
+   # an OpenAI-compatible server (vLLM, llama.cpp, LM Studio, Ollama's /v1) for either model:
+   #   --reflection-model openai/<served-name> --reflection-config gepa_models/openai_compatible \
+   #   --reflection-config model.model_kwargs.api_base=http://<host>:<port>/v1
+   ```
+
+   `gepa_run/gepa` is GEPA's state (rerunning the same command resumes; a file `gepa.stop` there
+   stops it gracefully), `gepa_run/rollouts` holds one copier run per evaluation with the block it
+   used, and `best_skills.md` plus `summary.json` (models and providers, never keys; cost per model;
+   every candidate with its validation score) are the result. The reflection call is plain text
+   through litellm with the same model config as the copier, so local and custom endpoints report
+   $0 (`cost_tracking: ignore_errors` in their presets) and `--max-cost` effectively limits the
+   cloud model.
+
 ## Appendix: spike scripts
 
 Rebuild script (the hole at x=52 is the deliberate error; the correct value is 50):
