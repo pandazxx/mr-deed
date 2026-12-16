@@ -40,6 +40,26 @@ SKILLS = "skills"
 PASS_BONUS = 0.25
 """Added to the best IoU of a passing run, so a pass always beats the best failing IoU."""
 
+REFLECTION_TEMPLATE = """An LLM agent rebuilds 3D parts from STL meshes as parametric SolidCraft designs. Its system prompt
+already gives it the workflow (inspect the mesh, read a face summary from `model.faces`, write a JSON
+rebuild script, export, submit to a gatekeeper that compares the result with the source and reports IoU,
+deviation and the regions where material differs), the tool contract and the script vocabulary. One section
+of that prompt, "Modelling hints", is what you improve. It currently reads:
+```
+<curr_param>
+```
+
+Runs of the agent with these hints, each with what the trajectory shows went wrong (the agent sees only the
+mesh, never the part's name or dimensions):
+```
+<side_info>
+```
+
+Write a better "Modelling hints" section: short, concrete rules for turning face summaries and gate
+reports into the right features, generalized from these runs (no numbers of a particular part). Keep
+what works, fix what misled the agent, add what it lacked. Do not restate the workflow, the tool
+contract or the vocabulary, and stay under 40 lines. Return only the section's text within ``` blocks."""
+
 
 @dataclass
 class Task:
@@ -53,6 +73,9 @@ class Task:
 
     def describe(self) -> str:
         return f"real part {self.name}" if self.stl else f"synthetic {self.part.name} with dimensions {self.overrides}"
+
+    def shape(self) -> str:
+        return f"a real part ({self.name})" if self.stl else f"a synthetic {self.part.name.replace('_', ' ')}"
 
 
 def score(passed: bool, best_iou: float) -> float:
@@ -133,9 +156,12 @@ class CadCopierAdapter:
             **self.copier,
         )
         self.task_cost += agent.cost
-        return {"task": task.describe(), "dir": str(rollout_dir), "score": score(agent.passed, agent.best_iou)} | (
-            summary(agent)
-        )
+        return {
+            "task": task.describe(),
+            "shape": task.shape(),
+            "dir": str(rollout_dir),
+            "score": score(agent.passed, agent.best_iou),
+        } | (summary(agent))
 
     def make_reflective_dataset(
         self, candidate: dict[str, str], eval_batch: EvaluationBatch, components_to_update: list[str]
@@ -146,7 +172,7 @@ class CadCopierAdapter:
                 trajectory = json.loads((Path(run["dir"]) / "cad_copier.traj.json").read_text())
                 records.append(
                     {
-                        "Inputs": f"Rebuild the {run['task']} as a parametric SolidCraft design",
+                        "Inputs": f"the STL of {run['shape']}",
                         "Generated Outputs": (trajectory["info"].get("submission") or "(no submission)")[:600],
                         "Feedback": f"score {run['score']:.3f} (best IoU, +{PASS_BONUS} for a pass)\n"
                         + feedback(trajectory, self.feedback_chars),
@@ -255,6 +281,7 @@ def main(
         stop_callbacks=[lambda state: 0 < max_cost <= adapter.task_cost + reflection.cost],
         perfect_score=1 + PASS_BONUS,
         reflection_minibatch_size=minibatch,
+        reflection_prompt_template=REFLECTION_TEMPLATE,
         run_dir=str(out_dir / "gepa"),
         seed=seed,
     )
@@ -263,7 +290,7 @@ def main(
     record = {
         "task_model": model_record(task_model, task_settings),
         "reflection_model": model_record(reflection_model, reflection_settings),
-        "cost": {"task": adapter.task_cost, "reflection": reflection.cost},
+        "cost_this_invocation": {"task": adapter.task_cost, "reflection": reflection.cost},
         "rollouts": result.total_metric_calls,
         "seed": seed,
         "train": [task.describe() for task in train],

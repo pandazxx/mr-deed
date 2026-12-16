@@ -18,6 +18,7 @@ from mr_deed.models import get_model  # noqa: E402
 from mr_deed.models.test_models import make_toolcall_output  # noqa: E402
 from mr_deed.run.benchmarks.cad_copier_gepa import (  # noqa: E402
     PASS_BONUS,
+    REFLECTION_TEMPLATE,
     SKILLS,
     CadCopierAdapter,
     ReflectionLM,
@@ -110,7 +111,7 @@ def test_adapter_scores_rollouts_and_builds_reflective_records(tmp_path):
     system = json.loads((rollouts[0] / "cad_copier.traj.json").read_text())["messages"][0]["content"]
     assert "## Modelling hints\n\n- hint under test\n" in system and "literally a box to fix" not in system
     records = copier.make_reflective_dataset({SKILLS: "x"}, batch, [SKILLS])[SKILLS]
-    assert len(records) == 3 and "synthetic plate_with_holes with dimensions {}" in records[0]["Inputs"]
+    assert len(records) == 3 and records[0]["Inputs"] == "the STL of a synthetic plate with holes"
     assert "passed: True" in records[0]["Feedback"] and "passed: False" in records[1]["Feedback"]
     assert "give-up text: FAILED: the holes do not match" in records[1]["Feedback"]
     assert '"side": "only_in_' in records[1]["Feedback"]
@@ -133,10 +134,11 @@ def test_gepa_evolves_the_block_end_to_end(tmp_path):
         acceptance_criterion="improvement_or_equal",  # the scripted task model scores every block alike
         reflection_minibatch_size=1,
         perfect_score=1 + PASS_BONUS,
+        reflection_prompt_template=REFLECTION_TEMPLATE,
         run_dir=str(tmp_path / "gepa_out" / "gepa"),
     )
     assert result.candidates[0] == {SKILLS: "- the seed hint"} and {SKILLS: "- a rewritten hint"} in result.candidates
-    assert "- the seed hint" in prompts[0] and "give-up text: FAILED" in prompts[0]
+    assert "- the seed hint" in prompts[0] and "give-up text: FAILED" in prompts[0] and "Modelling hints" in prompts[0]
     skills = {path.read_text() for path in (tmp_path / "gepa_out" / "rollouts").glob("*/skills.md")}
     assert skills == {"- the seed hint", "- a rewritten hint"}
 

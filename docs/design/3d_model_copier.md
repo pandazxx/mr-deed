@@ -406,7 +406,7 @@ there:
    `gepa_run/gepa` is GEPA's state (rerunning the same command resumes; a file `gepa.stop` there
    stops it gracefully), `gepa_run/rollouts` holds one copier run per evaluation with the block it
    used, and `best_skills.md` plus `summary.json` (models and providers, never keys; cost per model;
-   every candidate with its validation score) are the result. The reflection call is plain text
+   every candidate with its validation score; costs are those of the last invocation) are the result. The reflection call is plain text
    through litellm with the same model config as the copier, so local and custom endpoints report
    $0 (`cost_tracking: ignore_errors` in their presets) and `--max-cost` effectively limits the
    cloud model.
