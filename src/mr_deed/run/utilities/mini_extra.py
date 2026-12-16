@@ -21,6 +21,9 @@ subcommands = [
         ["cad-compare"],
         "Compare a candidate STL against a source STL (copier gatekeeper)",
     ),
+    ("mr_deed.run.utilities.cad_faces", ["cad-faces"], "Summarize a SolidCraft model.faces result for the copier"),
+    ("mr_deed.run.extra.cad_copier", ["cad-copier"], "Rebuild an STL as a parametric SolidCraft design"),
+    ("mr_deed.run.benchmarks.cad_copier", ["cad-copier-bench"], "Run the cad-copier on the synthetic parts"),
 ]
 
 

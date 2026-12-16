@@ -304,8 +304,70 @@ there:
    recorded verdicts); `make_models.py` there says how to add the pair that exposed a bug.
 2. **Agent end to end on the synthetic set.** Pass rate at threshold, steps and cost per part, on
    two or three models. This answers the open question (a) above with numbers.
+   *Built:* `mini-extra cad-copier --stl part.stl` (run script `run/extra/cad_copier.py`, agent
+   `agents/extra/cad_copier.py`, config `config/extra/cad_copier.yaml` with the workflow above and
+   the SolidCraft script vocabulary) and `mini-extra cad-copier-bench` (every synthetic part,
+   `results.json` with pass, steps and cost). The gate is enforced by the host on every submission:
+   the agent compares `<out_dir>/target.stl` with the source and returns a failing report as the
+   observation, so the model never has to call a tool to be judged (a local Qwen coder model never
+   did, typing `compare_models` as a shell command instead); `compare_models` stays as an optional
+   preview, and a submission starting with `FAILED` is an accepted give-up. `snapshot_models`
+   (`utils/cad_snapshots.py`) renders the source and the candidate from standard views with
+   SolidCraft's headless snapshot and returns the pictures as image content for vision-capable
+   models (`--no-snapshots` for text-only ones); asked what it saw, `qwen3.6:35b` called the
+   Printables bracket "a corner bracket with two flanges meeting at an angle, each with a countersunk
+   hole", which no face summary conveys. Pictures alone did not help (the model analysed for 40 of
+   60 steps and reached the gate once); three host-side measures made them usable: the model's view
+   drops earlier reasoning and shortens old pictures and commands (context peak 16–37 k tokens
+   instead of 62 k), a nudge after six bash steps without a gate check (3–5 gate iterations per
+   part instead of one), and a design check that refuses a candidate exported from the imported
+   mesh or its conversion (one run "passed" at IoU 1.0 that way). With all three, best IoU on the
+   five Printables parts, pictures versus text-only: bearing 0.78 vs 0.88, bracket 0.69 vs 0.68,
+   socket wrench 0.85 vs 0.60 (13 cylinder features), vise block 0.60 vs 0.53, arm mount 0.42 vs
+   0.24: mean 0.67 vs 0.59, one run each, with run-to-run variance of the same order.
+   The same setup with `qwen3.8:27b` (tools, vision, thinking; faster per step): synthetic stepped
+   block and hole plate passed in 6 and 9 steps; real parts bearing 0.93, socket wrench 0.97 (an
+   honest design: outer cylinder, hexagonal socket and square drive as sketch extrusions, a bore,
+   four parameters), vise block 0.66, bracket 0.62 (gave up at step 43 with a correct diagnosis, a
+   chevron bounded by 45° faces, but never tried a sketch-and-extrude of that profile), arm mount
+   0.22: mean 0.68. Round and turned parts are now within reach of the thresholds; the remaining
+   gap is profile features that the model does not reach for, which is a prompt and vocabulary
+   question before it is a model question.
+   The prescribed commands were walked by hand against SolidCraft 0.63. A first real run
+   (qwen3-coder:30b on a local Ollama, a 10 k-triangle Printables bracket, 2026-12-14) taught two
+   things: the gate must let an honest `FAILED:` report through, or the model loops on refused
+   submissions until the step limit; and the agent process plus a `mesh.convert` of a 10 k-triangle
+   mesh exceed a 1 GB container, so give the copier 2 GB or more and let it `mesh.reduce` first
+   when a run is `Killed`. First numbers (local Ollama, 2026-12-14): `qwen3-coder:30b` failed the
+   simplest part five times (best IoU 0.75; it also would not call the gate tool next to bash, hence
+   the host-side gate), so a 30B coder model without thinking is below the floor. `qwen3.6:35b`
+   (thinking) passed **all 12 synthetic parts** at IoU 0.998 to 1.0 in 6 to 29 steps each (stepped
+   block 9, hole plate 6, boss plate 13, L-bracket 28, slot plate 22, bushing 8, flanged shaft 8, hex
+   nut 29, pocket block 12, bolt-circle disc 18, open box 20, T-slot rail 27); the gate's difference
+   regions drove every repair (L-bracket 0.49 → 1.0, slot plate 0.89 → 1.0, hex nut 0.83 → 1.0,
+   T-slot 0.93 → 1.0). The T-slot rail first failed in a way worth knowing: it reached IoU 1.0 in a
+   `compare_models` preview but every later answer was cut off (`finish_reason: length` after a few
+   hundred tokens), which is Ollama's default context window filling up with the face list and
+   scripts, not the output limit. Two consequences: a passing preview of the candidate now completes
+   the run by itself, and Ollama runs need `-c model.model_kwargs.num_ctx=32768`. Real meshes are
+   still to be measured (issue #25's fetcher provides them).
 3. **Real meshes.** A handful of Thingiverse-style mechanical parts; expect repair-step failures
    and fillet bands; decide thresholds and the "give up" rule from the data.
+   *Built (issue #25):* `mini-extra cad-copier-bench --printables N` fetches the N most-liked
+   closed STLs of Printables' Mechanical Parts category (`run/benchmarks/utils/printables.py`:
+   public GraphQL listing, files from Printables' file host next to their preview image, size
+   checked against the API, Creative Commons licences only, `manifest.json` with author, URL and
+   licence) and runs the copier on them; `--fetch-only` downloads without running, `--stl FILE...`
+   runs on any STL files. MakerWorld offers no anonymous API (empty search, 403 pages), so it is
+   not a source. Printables' own `getDownloadLink` mutation requires a Turnstile-verified session,
+   so the fetcher does not count downloads for authors; attribution lives in the manifest.
+   *First measurement (2026-12-15, qwen3.6:35b, 4 GB container, 64k context):* 0 of 5 passed at
+   IoU 0.995; best IoU over 60 steps each: 608 bearing 0.88 (a turned part), corner bracket 0.68,
+   socket wrench 0.60, vise block 0.53, arm mount 0.24. Getting there took three infrastructure fixes that
+   synthetic parts never needed (the face summary, the observation cap, the bounded conversation
+   view); with them the loop runs cleanly and the remaining limit is the model's geometric
+   reasoning on rounded, compound parts. Read real-part results as `best_iou`, and consider a
+   real-part threshold such as 0.95 for pass rates.
 4. **Mitcad backend** behind the same yaml/tool contract, in the image above. `import`, `run`
    (`add_feature` / `mesh_convert`, `expect`), `info --json` and `export` are confirmed working
    headless; what remains is the script vocabulary for the system prompt (Mitcad's own

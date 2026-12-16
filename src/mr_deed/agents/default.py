@@ -219,11 +219,15 @@ class DefaultAgent:
             )
         self.n_calls += 1
         self.total_n_calls += 1
-        # Exit records of earlier runs stay in the trajectory but are not part of the conversation
-        message = self.model.query([m for m in self.messages if m.get("role") != "exit"], tools=self.tools)
+        message = self.model.query(self.conversation(), tools=self.tools)
         self._add_cost(message.get("extra", {}).get("cost", 0.0))
         self.add_messages(message, kind="assistant")
         return message
+
+    def conversation(self) -> list[dict]:
+        """The messages the model is queried with. Exit records of earlier runs stay in the trajectory but are
+        not part of the conversation; subclasses may shorten or drop older messages here."""
+        return [m for m in self.messages if m.get("role") != "exit"]
 
     def _add_cost(self, cost: float) -> None:
         self.cost += cost

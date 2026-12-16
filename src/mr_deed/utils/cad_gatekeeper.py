@@ -26,6 +26,8 @@ class GatekeeperConfig:
     """Difference pieces smaller than this are tessellation noise and are not reported."""
     samples: int = 20000
     """Surface points sampled on each mesh for the deviation."""
+    max_regions: int = 10
+    """Only the largest regions are reported (a fine tessellation can leave dozens of slivers)."""
 
 
 def load_mesh(path: Path) -> trimesh.Trimesh:
@@ -78,13 +80,18 @@ def compare(source: Path, candidate: Path, config: GatekeeperConfig = Gatekeeper
     a, b = load_mesh(source), load_mesh(candidate)
     iou = _boolean("intersection", a, b).volume / _boolean("union", a, b).volume
     surface = deviation(a, b, config.samples)
+    all_regions = sorted(
+        regions(a, b, "only_in_source", config.min_region_volume_mm3)
+        + regions(b, a, "only_in_candidate", config.min_region_volume_mm3),
+        key=lambda region: -region["volume_mm3"],
+    )
     return {
         "passed": bool(iou >= config.iou_min and surface["max_mm"] <= config.max_deviation_mm),
         "iou": round(float(iou), 5),
         "deviation": surface,
         "volume_mm3": {"source": round(float(a.volume), 3), "candidate": round(float(b.volume), 3)},
-        "regions": regions(a, b, "only_in_source", config.min_region_volume_mm3)
-        + regions(b, a, "only_in_candidate", config.min_region_volume_mm3),
+        "regions": all_regions[: config.max_regions],
+        "regions_omitted": max(len(all_regions) - config.max_regions, 0),
     }
 
 
@@ -101,8 +108,8 @@ def gatekeeper_tool(source: Path, config: GatekeeperConfig = GatekeeperConfig())
         description=(
             f"Compare a candidate STL against the source model {source.name}. Passes when the volumetric IoU is at "
             f"least {config.iou_min} and no surface point is further than {config.max_deviation_mm} mm from the "
-            "other mesh. The report lists the regions where only one model has material (side, volume, centre, "
-            "bounding box), largest first, so you can tell which feature is wrong."
+            f"other mesh. The report lists the {config.max_regions} largest regions where only one model has "
+            "material (side, volume, centre, bounding box), so you can tell which feature is wrong."
         ),
         parameters={
             "type": "object",
