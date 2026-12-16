@@ -9,6 +9,7 @@ observation is cut to `max_observation_chars`, and all but the most recent ones 
 """
 
 import json
+import subprocess
 from pathlib import Path
 
 from jinja2 import StrictUndefined, Template
@@ -18,6 +19,7 @@ from mr_deed.exceptions import Submitted
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig, compare
 
 GATE_TOOL = "compare_models"
+SNAPSHOT_TOOL = "snapshot_models"
 
 
 class CadCopierConfig(AgentConfig):
@@ -36,6 +38,13 @@ class CadCopierConfig(AgentConfig):
     """Observations older than this many are shortened to `elided_observation_chars` in the model's view (the
     trajectory keeps them whole), so a long repair loop does not fill the context window."""
     elided_observation_chars: int = 400
+    nudge_after_steps: int = 6
+    """Bash steps without a gate check (a `compare_models` call or a submission) after which every observation
+    ends with a reminder to build and check: on real parts the model otherwise analyses for dozens of steps."""
+    nudge_template: str = (
+        "[{{ steps }} steps without a gate check: stop analysing, write rebuild.json with the main bodies only, "
+        "run it and call compare_models on {{ candidate }} now]"
+    )
 
 
 class CadCopierAgent(DefaultAgent):
@@ -47,54 +56,108 @@ class CadCopierAgent(DefaultAgent):
         source: Path,
         candidate: Path,
         gatekeeper: GatekeeperConfig = GatekeeperConfig(),
+        design: Path | None = None,
         config_class: type = CadCopierConfig,
         **kwargs,
     ):
-        """`source` is the STL to reproduce and `candidate` the path the model must export its STL to."""
+        """`source` is the STL to reproduce and `candidate` the path the model must export its STL to. With
+        `design`, the SolidCraft design the candidate is exported from, the gate also refuses candidates that
+        are not a parametric rebuild (a re-export of the imported mesh or its conversion compares perfectly)."""
         super().__init__(model, env, config_class=config_class, **kwargs)
         self.source, self.candidate, self.gatekeeper = Path(source), Path(candidate), gatekeeper
+        self.design = Path(design) if design else None
         self.passed = False
         """Whether the submission passed the gatekeeper (a FAILED give-up does not)."""
         self.best_iou = 0.0
         """The best IoU any gate report showed, for partial credit in benchmarks."""
+        self.steps_since_gate = 0
 
     def gate(self) -> dict:
         if not self.candidate.exists():
             return {"passed": False, "error": f"no candidate STL at {self.candidate}"}
+        if problem := self.design_problem():
+            return {"passed": False, "error": problem}
         return self._noted(compare(self.source, self.candidate, self.gatekeeper))
+
+    def design_problem(self) -> str:
+        """Why the design the candidate comes from is not a rebuild: '' when it is, or when none is checked."""
+        if self.design is None:
+            return ""
+        if not self.design.exists():
+            return f"no design at {self.design}: save your rebuild script's design there (`--save`)"
+        result = subprocess.run(
+            ["solidcraft-cli", "eval", str(self.design), "--allow-errors"], capture_output=True, text=True
+        )
+        if result.returncode or not result.stdout.strip():
+            return f"{self.design.name} cannot be evaluated: {result.stderr.strip()[:300]}"
+        types = [feature["type"] for feature in json.loads(result.stdout)["timeline"]]
+        if not types or any("Mesh" in kind for kind in types):
+            return (
+                f"{self.design.name} is not a parametric rebuild (features: {types or 'none'}): the candidate must "
+                "come from your own box, cylinder, hole, sketch and extrude features, never from the imported mesh "
+                "or its conversion"
+            )
+        return ""
 
     def _noted(self, report: dict) -> dict:
         self.best_iou = max(self.best_iou, report.get("iou", 0.0))
+        self.steps_since_gate = 0
         return report
 
     def conversation(self) -> list[dict]:
-        messages = super().conversation()
-        observations = [i for i, m in enumerate(messages[2:], 2) if m.get("role") in ("tool", "user")]
-        for i in observations[: -self.config.recent_observations or None]:
-            if (
-                isinstance(content := messages[i].get("content"), str)
-                and len(content) > self.config.elided_observation_chars
-            ):
-                messages[i] = messages[i] | {
-                    "content": f"{content[: self.config.elided_observation_chars]}\n[... older output shortened ...]"
-                }
+        """The model's view: no earlier reasoning (it is re-sent otherwise and dominates a thinking model's
+        context), and all but the recent turns shortened: observations (pictures included) to a stub, the
+        bash commands of older tool calls to their first lines."""
+        messages = [{k: v for k, v in m.items() if k != "reasoning_content"} for m in super().conversation()]
+        turns = [i for i, m in enumerate(messages[2:], 2) if m.get("role") in ("tool", "user")]
+        recent = self.config.recent_observations
+        first_recent = turns[-recent] if len(turns) >= recent else 2  # fewer turns than the window: nothing is old
+        cut = self.config.elided_observation_chars
+        for i, m in enumerate(messages[2:first_recent], 2):
+            if m.get("role") in ("tool", "user"):
+                text = m["content"] if isinstance(m.get("content"), str) else "[picture]"
+                if len(text) > cut or text == "[picture]":
+                    messages[i] = m | {"content": f"{text[:cut]}\n[... older output shortened ...]"}
+            elif m.get("role") == "assistant" and m.get("tool_calls"):
+                messages[i] = m | {"tool_calls": [self._shortened(call, cut) for call in m["tool_calls"]]}
         return messages
+
+    @staticmethod
+    def _shortened(call: dict, cut: int) -> dict:
+        arguments = json.loads(call["function"]["arguments"] or "{}")
+        if len(command := arguments.get("command", "")) <= cut:
+            return call
+        shortened = json.dumps(arguments | {"command": f"{command[:cut]} ...[shortened]"})
+        return call | {"function": call["function"] | {"arguments": shortened}}
 
     def execute_action(self, action: dict) -> dict:
         """A passing `compare_models` preview of the candidate itself completes the task: the deliverable is
         there and verified, so the model need not spend further turns (or fail to produce) a submission."""
         output = super().execute_action(action)
-        if len(text := output["output"]) > (limit := self.config.max_observation_chars):
+        limit = self.config.max_observation_chars
+        if action.get("name") != SNAPSHOT_TOOL and len(text := output["output"]) > limit:  # pictures are not text
             output["output"] = (
                 f"{text[: limit * 3 // 4]}\n[... {len(text) - limit} characters omitted: write long results to a "
                 f"file and inspect them with python3 or `mini-extra cad-faces` ...]\n{text[-limit // 4 :]}"
             )
         if action.get("name") == GATE_TOOL and output["returncode"] in (0, 1):
-            report = self._noted(json.loads(output["output"]))
-            if report["passed"] and Path(action["arguments"]["candidate"]).resolve() == self.candidate.resolve():
+            report = json.loads(output["output"])
+            ours = Path(action["arguments"]["candidate"]).resolve() == self.candidate.resolve()
+            if ours and (problem := self.design_problem()):
+                output["output"], output["returncode"] = f"{output['output']}\n[gate refused: {problem}]", 1
+                return output
+            self._noted(report)
+            if report["passed"] and ours:
                 self.passed = True
                 extra = {"exit_status": "Submitted", "submission": output["output"], "gate": report}
                 raise Submitted({"role": "exit", "content": output["output"], "extra": extra})
+        if action.get("name", "bash") == "bash":
+            self.steps_since_gate += 1
+            if self.steps_since_gate >= self.config.nudge_after_steps:
+                nudge = Template(self.config.nudge_template, undefined=StrictUndefined).render(
+                    **self.get_template_vars(steps=self.steps_since_gate, candidate=str(self.candidate))
+                )
+                output["output"] = f"{output['output']}\n{nudge}"
         return output
 
     def execute_bash(self, action: dict) -> dict:

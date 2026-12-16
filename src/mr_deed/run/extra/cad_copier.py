@@ -14,7 +14,9 @@ from mr_deed.agents import get_agent
 from mr_deed.config import builtin_config_dir, get_config_from_spec
 from mr_deed.environments import get_environment
 from mr_deed.models import get_model
+from mr_deed.models.utils.openai_multimodal import DEFAULT_MULTIMODAL_REGEX
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig, gatekeeper_tool
+from mr_deed.utils.cad_snapshots import snapshot_tool
 from mr_deed.utils.serialize import UNSET, recursive_merge
 
 DEFAULT_CONFIG_FILE = builtin_config_dir / "extra" / "cad_copier.yaml"
@@ -39,6 +41,12 @@ def main(
     max_deviation_mm: float = typer.Option(
         GatekeeperConfig.max_deviation_mm, help="Largest allowed surface deviation in mm"
     ),
+    snapshots: bool = typer.Option(
+        True, help="Offer the snapshot_models tool (rendered views as images; needs a vision-capable model)"
+    ),
+    check_design: bool = typer.Option(
+        True, help="Refuse candidates whose design holds mesh features (the imported source or its conversion)"
+    ),
 ):
     """Returns the agent (its last message holds exit_status and submission)."""
     stl, out_dir = stl.resolve(), out_dir.resolve()
@@ -50,20 +58,25 @@ def main(
                 "cost_limit": cost_limit if cost_limit is not None else UNSET,
                 "output_path": out_dir / "cad_copier.traj.json",
             },
-            "model": {"model_name": model_name or UNSET},
+            "model": {
+                "model_name": model_name or UNSET,
+                "multimodal_regex": DEFAULT_MULTIMODAL_REGEX if snapshots else UNSET,
+            },
             "environment": {"cwd": str(out_dir)},
         },
     )
     gatekeeper = GatekeeperConfig(iou_min=iou_min, max_deviation_mm=max_deviation_mm)
     candidate = out_dir / "target.stl"
+    tools = [gatekeeper_tool(stl, gatekeeper)] + ([snapshot_tool(stl, candidate, out_dir)] if snapshots else [])
     agent = get_agent(
         get_model(config=config.get("model", {})),
         get_environment(config.get("environment", {}), default_type="local"),
         config.get("agent", {})
         | {
-            "tools": [gatekeeper_tool(stl, gatekeeper)],
+            "tools": tools,
             "source": stl,
             "candidate": candidate,
+            "design": out_dir / "target.sc" if check_design else None,
             "gatekeeper": gatekeeper,
         },
         default_type="cad_copier",
@@ -75,6 +88,7 @@ def main(
         candidate=str(candidate),
         iou_min=iou_min,
         max_deviation_mm=max_deviation_mm,
+        snapshots=snapshots,
     )
     print(result.get("submission") or f"(no submission; exit_status={result.get('exit_status')})")
     return agent
