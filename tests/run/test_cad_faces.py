@@ -3,6 +3,7 @@ synthetic part (one planar face per triangle, as the kernel reports a converted 
 cylinder faces."""
 
 import json
+import os
 import subprocess
 
 import pytest
@@ -59,6 +60,10 @@ def test_cli_reads_the_json_out_of_a_run(tmp_path):
     plate = next(part for part in PARTS if part.name == "plate_with_holes")
     (tmp_path / "faces_out.json").write_text(json.dumps([{"body": "plate", "faces": faceted(plate.mesh())}]))
     result = subprocess.run(
-        ["mini-extra", "cad-faces", str(tmp_path / "faces_out.json")], capture_output=True, text=True, timeout=120
+        ["mini-extra", "cad-faces", str(tmp_path / "faces_out.json")],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        env=os.environ | {"MRDEED_SILENT_STARTUP": "1"},  # no banner before the summary
     )
     assert result.returncode == 0 and result.stdout.startswith("1") and "plane normal" in result.stdout
