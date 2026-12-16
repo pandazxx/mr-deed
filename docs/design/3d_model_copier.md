@@ -395,11 +395,11 @@ there:
 
    ```bash
    mini-extra cad-copier-gepa -o gepa_run \
-     --task-model ollama_chat/qwen3.8:27b --task-config gepa_models/ollama \
-     --reflection-model anthropic/claude-sonnet-5-5 --reflection-config gepa_models/claude \
+     --task-model ollama_chat/qwen3.8:27b --task-config gepa_ollama \
+     --reflection-model anthropic/claude-sonnet-5-5 --reflection-config gepa_claude \
      --max-rollouts 150 --max-cost 20
    # an OpenAI-compatible server (vLLM, llama.cpp, LM Studio, Ollama's /v1) for either model:
-   #   --reflection-model openai/<served-name> --reflection-config gepa_models/openai_compatible \
+   #   --reflection-model openai/<served-name> --reflection-config gepa_openai_compatible \
    #   --reflection-config model.model_kwargs.api_base=http://<host>:<port>/v1
    ```
 

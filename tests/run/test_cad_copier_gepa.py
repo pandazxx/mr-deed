@@ -144,9 +144,9 @@ def test_gepa_evolves_the_block_end_to_end(tmp_path):
 @pytest.mark.parametrize(
     ("preset", "name", "cost_tracking", "kwargs"),
     [
-        ("gepa_models/ollama", "ollama_chat/qwen3.6:35b", "ignore_errors", {"num_ctx": 32768}),
-        ("gepa_models/openai_compatible", "openai/local", "ignore_errors", {}),
-        ("gepa_models/claude", "anthropic/claude-sonnet-5-5", "default", {"max_tokens": 16384}),
+        ("gepa_ollama", "ollama_chat/qwen3.6:35b", "ignore_errors", {"num_ctx": 32768}),
+        ("gepa_openai_compatible", "openai/local", "ignore_errors", {}),
+        ("gepa_claude", "anthropic/claude-sonnet-5-5", "default", {"max_tokens": 16384}),
     ],
 )
 def test_provider_presets_configure_task_and_reflection_models(preset, name, cost_tracking, kwargs):

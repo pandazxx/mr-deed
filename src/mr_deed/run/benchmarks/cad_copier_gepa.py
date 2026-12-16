@@ -205,7 +205,7 @@ def main(
         help="Model that runs the copier, e.g. ollama_chat/qwen3.8:27b, openai/<name>, anthropic/claude-sonnet-5-5",
     ),
     task_config: list[str] = typer.Option(
-        [], "--task-config", help="Config files or key=value pairs for the task model (e.g. gepa_models/ollama)"
+        [], "--task-config", help="Config files or key=value pairs for the task model (e.g. gepa_ollama)"
     ),
     reflection_model: str = typer.Option(
         os.getenv("MRDEED_GEPA_REFLECTION_MODEL"), "--reflection-model", help="Model that rewrites the block"
