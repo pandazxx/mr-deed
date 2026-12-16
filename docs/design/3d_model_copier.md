@@ -325,6 +325,14 @@ there:
    five Printables parts, pictures versus text-only: bearing 0.78 vs 0.88, bracket 0.69 vs 0.68,
    socket wrench 0.85 vs 0.60 (13 cylinder features), vise block 0.60 vs 0.53, arm mount 0.42 vs
    0.24: mean 0.67 vs 0.59, one run each, with run-to-run variance of the same order.
+   The same setup with `qwen3.8:27b` (tools, vision, thinking; faster per step): synthetic stepped
+   block and hole plate passed in 6 and 9 steps; real parts bearing 0.93, socket wrench 0.97 (an
+   honest design: outer cylinder, hexagonal socket and square drive as sketch extrusions, a bore,
+   four parameters), vise block 0.66, bracket 0.62 (gave up at step 43 with a correct diagnosis, a
+   chevron bounded by 45° faces, but never tried a sketch-and-extrude of that profile), arm mount
+   0.22: mean 0.68. Round and turned parts are now within reach of the thresholds; the remaining
+   gap is profile features that the model does not reach for, which is a prompt and vocabulary
+   question before it is a model question.
    The prescribed commands were walked by hand against SolidCraft 0.63. A first real run
    (qwen3-coder:30b on a local Ollama, a 10 k-triangle Printables bracket, 2026-12-14) taught two
    things: the gate must let an honest `FAILED:` report through, or the model loops on refused
