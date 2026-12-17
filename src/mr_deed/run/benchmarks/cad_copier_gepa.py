@@ -201,11 +201,13 @@ class ReflectionLM(LitellmModel):
 
 
 def datasets(seed: int, n_train: int, n_val: int, hold_out: list[str], real_dir: Path | None) -> tuple[list, list]:
-    """Training: random dimensions of every shape but the held-out ones. Validation: other random dimensions of
-    every shape, and the real parts (two runs each) when `real_dir` is given."""
+    """Training: random dimensions of every shape but the held-out ones. Validation: other random dimensions,
+    the held-out shapes first (a small validation set still tests them), and the real parts (two runs each)
+    when `real_dir` is given."""
     train_parts = [part for part in PARTS if part.name not in hold_out]
+    val_parts = [part for part in PARTS if part.name in hold_out] + train_parts
     train = [Task(name, part=part, overrides=o) for name, part, o in random_set(seed, n_train, train_parts)]
-    val = [Task(name, part=part, overrides=o) for name, part, o in random_set(seed + 1, n_val, PARTS)]
+    val = [Task(name, part=part, overrides=o) for name, part, o in random_set(seed + 1, n_val, val_parts)]
     if real_dir:
         val += [Task(path.stem, stl=path, runs=2) for path in fetch_listed(REAL_PARTS, real_dir)]
     return train, val

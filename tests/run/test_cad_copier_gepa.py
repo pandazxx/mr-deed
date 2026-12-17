@@ -23,6 +23,7 @@ from mr_deed.run.benchmarks.cad_copier_gepa import (  # noqa: E402
     CadCopierAdapter,
     ReflectionLM,
     Task,
+    datasets,
     feedback,
     gate_reports,
     main,
@@ -164,3 +165,10 @@ def test_provider_presets_configure_task_and_reflection_models(preset, name, cos
 def test_cli_refuses_to_run_without_a_reflection_model():
     with pytest.raises(typer.BadParameter, match="reflection-model"):
         main(task_model="ollama_chat/qwen3.8:27b", reflection_model=None)
+
+
+def test_datasets_keep_held_out_shapes_out_of_training_and_in_a_small_validation_set():
+    train, val = datasets(0, 20, 3, ["open_box", "t_slot_rail"], None)
+    assert len(train) == 20 and {task.part.name for task in train}.isdisjoint({"open_box", "t_slot_rail"})
+    assert [task.part.name for task in val] == ["t_slot_rail", "open_box", "plate_with_holes"]
+    assert {task.name for task in train}.isdisjoint(task.name for task in val)
