@@ -1,0 +1,515 @@
+{
+ "issue": "https://github.com/pandazxx/mr-deed/issues/29 (D4)",
+ "date": "2026-12-17",
+ "command": "mini-extra cad-copier-gepa -o /tmp/d4_gepa --task-model ollama_chat/qwen3.5:9b --task-config gepa_ollama --reflection-model ollama_chat/qwen3.8:27b --reflection-config gepa_ollama --step-limit 30 --max-rollouts 150 --train 20 --val 6 --minibatch 3 --seed 0",
+ "task_model": {
+  "model": "ollama_chat/qwen3.5:9b",
+  "provider": "ollama_chat"
+ },
+ "reflection_model": {
+  "model": "ollama_chat/qwen3.8:27b",
+  "provider": "ollama_chat"
+ },
+ "rollouts": 156,
+ "train": [
+  "synthetic plate_with_holes with dimensions {'l': 93.5, 'w': 56.5, 't': 10.5, 'd': 8.5, 'inset': 11.0, 'dx': 0}",
+  "synthetic boss_plate with dimensions {'l': 78.0, 'w': 55.0, 't': 11.5, 'boss_d': 18.5, 'boss_h': 14.0, 'hole_d': 6.5}",
+  "synthetic l_bracket with dimensions {'l': 84.0, 'w': 50.0, 'h': 61.0, 't': 8.0, 'hole_d': 9.0}",
+  "synthetic stepped_block with dimensions {'l': 85.0, 'w': 64.0, 'h': 17.0, 'step_l': 47.5, 'step_h': 15.0}",
+  "synthetic slot_plate with dimensions {'l': 41.0, 'w': 21.5, 't': 4.5, 'slot_l': 24.0, 'slot_w': 5.5}",
+  "synthetic flanged_shaft with dimensions {'d': 27.0, 'h': 96.0, 'flange_d': 59.5, 'flange_h': 6.5}",
+  "synthetic bushing with dimensions {'d': 38.5, 'h': 29.0, 'bore_d': 22.0}",
+  "synthetic hex_nut with dimensions {'width': 8.0, 'h': 4.5, 'bore_d': 3.5}",
+  "synthetic pocket_block with dimensions {'l': 51.5, 'w': 33.5, 'h': 19.0, 'pocket_depth': 10.0, 'wall': 4.0}",
+  "synthetic bolt_circle_disc with dimensions {'d': 110.5, 't': 7.5, 'hole_d': 8.5, 'pcd': 84.5, 'n_holes': 6}",
+  "synthetic plate_with_holes with dimensions {'l': 81.0, 'w': 62.5, 't': 13.0, 'd': 9.5, 'inset': 13.5, 'dx': 0}",
+  "synthetic boss_plate with dimensions {'l': 78.0, 'w': 47.0, 't': 9.5, 'boss_d': 13.5, 'boss_h': 11.5, 'hole_d': 5.5}",
+  "synthetic l_bracket with dimensions {'l': 66.0, 'w': 42.5, 'h': 42.5, 't': 6.0, 'hole_d': 7.5}",
+  "synthetic stepped_block with dimensions {'l': 56.5, 'w': 46.5, 'h': 12.0, 'step_l': 36.5, 'step_h': 12.0}",
+  "synthetic slot_plate with dimensions {'l': 101.5, 'w': 45.5, 't': 8.5, 'slot_l': 47.5, 'slot_w': 11.0}",
+  "synthetic flanged_shaft with dimensions {'d': 31.0, 'h': 94.5, 'flange_d': 58.0, 'flange_h': 8.0}",
+  "synthetic bushing with dimensions {'d': 35.0, 'h': 24.5, 'bore_d': 21.5}",
+  "synthetic hex_nut with dimensions {'width': 21.5, 'h': 8.5, 'bore_d': 10.5}",
+  "synthetic pocket_block with dimensions {'l': 56.5, 'w': 48.0, 'h': 20.0, 'pocket_depth': 14.0, 'wall': 4.0}",
+  "synthetic bolt_circle_disc with dimensions {'d': 71.5, 't': 4.5, 'hole_d': 6.0, 'pcd': 43.5, 'n_holes': 6}"
+ ],
+ "val": [
+  "synthetic plate_with_holes with dimensions {'l': 48.5, 'w': 31.5, 't': 5.5, 'd': 4.5, 'inset': 6.0, 'dx': 0}",
+  "synthetic boss_plate with dimensions {'l': 81.5, 'w': 44.0, 't': 8.5, 'boss_d': 16.5, 'boss_h': 12.5, 'hole_d': 7.0}",
+  "synthetic l_bracket with dimensions {'l': 35.5, 'w': 25.5, 'h': 22.0, 't': 3.5, 'hole_d': 4.0}",
+  "synthetic stepped_block with dimensions {'l': 32.5, 'w': 25.5, 'h': 7.0, 'step_l': 18.0, 'step_h': 6.0}",
+  "synthetic slot_plate with dimensions {'l': 52.5, 'w': 28.0, 't': 6.0, 'slot_l': 30.5, 'slot_w': 7.5}",
+  "synthetic flanged_shaft with dimensions {'d': 15.0, 'h': 49.0, 'flange_d': 31.0, 'flange_h': 3.5}"
+ ],
+ "candidates": [
+  {
+   "index": 0,
+   "val_score": 0.6231,
+   "text": "- Read the plan off `model.faces`, not off the bounding box: every planar face gives its `centroid`,\n  `plane_normal` and `area`, so the faces with normal +Z are the top surfaces at their heights, the\n  faces with normal +X the right-hand ends at their x, and so on; a part made only of planar faces is\n  a few `solid.box` steps with `operation: join` (or `cut` for pockets) whose corners and sizes come\n  straight from those centroids and areas. Cylindrical faces give `cylinder.origin`, `axis` and\n  `radius`: a hole or a boss.\n- On a real part, model the large faces first and treat the small-face share as rounds: a facetted\n  hole or boss shows up as a ring of small planes around one axis (the summary's extents tell you its\n  centre and size), and fillets as thin bands along edges (`solid.fillet` last, if the gate's\n  remaining regions are thin shells on edges).\n- For a part of planar faces each gate region's `bbox` is literally a box to fix: an\n  `only_in_source` region is material you are missing, so add `solid.box` with `corner` = bbox min\n  and length/width/height = bbox max \u2212 min, `operation: join`; an `only_in_candidate` region is\n  material you must remove, the same box with `operation: cut`.\n- A region whose bbox is square in two axes and whose faces are cylindrical is a round feature\n  instead: `solid.cylinder` with `base` = the centre of the bbox at its lowest z (`base` is the\n  bottom centre, never a corner), `diameter` = the bbox side, `height` = the bbox z extent."
+  },
+  {
+   "index": 1,
+   "val_score": 0.4011,
+   "text": "- Submit a rough draft in your first few steps. Write one or two primitives from the\n  largest faces, `export`, `submit`. The gate report is your main feedback channel;\n  a wrong box you can cut next round beats a perfect box you never build.\n\n- Pocket vs boss, decided by z: the maximum z among all +Z faces is the top surface.\n  Any +Z face at a lower z is a pocket bottom \u2192 model that region as `operation: cut`.\n  Any +Z face above the current top is a boss \u2192 `operation: join`.\n  When a gate region is ambiguous, the face z tells you which.\n\n- First pass: large planar faces only. Ignore facet rings, thin edge bands, and\n  anything you can't resolve from one or two centroids. Cylindrical holes, bosses,\n  and fillets go in only after the gate confirms the gross shape is right.\n\n- Gate report \u2192 one targeted edit, then re-submit. Do not rewrite the whole script.\n  \u00b7 `only_in_source`  \u2192 material you are missing \u2192 `operation: join` the region's bbox.\n  \u00b7 `only_in_candidate` \u2192 material you added wrongly \u2192 `operation: cut` the same bbox.\n  Work one region per iteration; the largest-volume region first.\n\n- If the region's bbox is square in two axes and the faces are cylindrical, use\n  `solid.cylinder`: `base` = [bbox-centre-x, bbox-centre-y, bbox-min-z] (bottom\n  centre, never a corner), `diameter` = that square side, `height` = bbox z-extent.\n\n- If two successive gate checks barely move IoU and volumes are off by a large\n  factor, your operation is inverted. Flip `join`\u2194`cut` on the suspect primitive\n  before touching any dimension."
+  },
+  {
+   "index": 2,
+   "val_score": 0.1815,
+   "text": "- Commit to a rough build fast; the gate is your feedback loop, not an afterthought.\n  Read the face summary once, write a first-pass script (even one bounding box),\n  submit, and let the IoU / region report drive the next edit.  Burning most of\n  your steps re-reading without a submission wastes the run.\n\n- Derive the shape from which faces *exist* and which *don't*, not from the\n  bounding box.  A face with normal +Z is a top surface at its centroid z;\n  +X is a right end at its centroid x, etc.  The *absence* of faces matters\n  just as much: if a quadrant of the bounding box has no planar faces facing\n  into it, that quadrant is empty.  An L-shape is one box minus one box \u2014\n  the missing corner is a `cut`, not a second `join`.\n\n- Build positive volumes first, then subtract the voids.  Start with the\n  largest enclosing `solid.box` whose corners come from the face extents,\n  then `operation: cut` every absent section.  For a stepped part the upper\n  step is a smaller box joined on top; the lower step is what remains after\n  the cut.  Do not join two full-height boxes side-by-side \u2014 that fills the\n  void between them and produces a solid slab (check the gate volume ratio:\n  if candidate volume \u226b source volume you over-filled).\n\n- Cylindrical faces give `cylinder.origin`, `axis`, `radius`: that is a hole\n  (`cut`) or a boss (`join`).  In the gate report a region whose bbox is\n  square in two axes and whose faces are cylindrical is a round feature:\n  `solid.cylinder` with `base` at the bbox centre on its lowest z (bottom-\n  centre, never a corner), `diameter` = that bbox side, `height` = z-extent.\n\n- Gate regions are literal fixes.  `only_in_source` \u2192 missing material:\n  add a `solid.box` (corner = bbox min, lengths = bbox span), `join`.\n  `only_in_candidate` \u2192 extra material: same box, `cut`.  Match the region's\n  geometry \u2014 planar faces \u2192 box, cylindrical faces \u2192 cylinder.\n\n- Rounds and fillets are the last thing you add.  A ring of small planar\n  facets around one axis is a faceted cylinder: model it as one\n  `solid.cylinder`, not as N tiny boxes.  `solid.fillet` goes in only after\n  the main volumes are correct and the gate's remaining regions are thin\n  shells hugging an edge."
+  },
+  {
+   "index": 3,
+   "val_score": 0.1123,
+   "text": "- After you have read the face summary, your next action MUST be\n  write_script + submit. A bad bounding box at IoU 0.2 beats 30 steps\n  of re-reading at 0.0. If you catch yourself inspecting again, stop\n  and submit the worst reasonable guess you already have.\n\n- Count distinct face-normals around the long axis before choosing a\n  primitive.  4 at 90\u00b0 \u2192 box.  6+ evenly spaced \u2192 polygonal prism:\n  use `solid.cylinder` with diameter = across-flats span.  Do NOT\n  substitute a box for a hex or octagon \u2014 it over-fills the corners\n  and the gate flags every corner as `only_in_candidate`.  Many small\n  normals around one axis \u2192 one `solid.cylinder`.\n\n- A disc/washer = one cylinder minus a centre cylinder (`cut`).\n  A bolt circle = N small cylinders `cut` at equal angular spacing,\n  radius from the bore faces, centres from face centroids.\n  Never place a `solid.box` over a cylindrical face or a radial\n  feature pattern; the gate will report `only_in_candidate` at every\n  box corner that the source does not have.\n\n- Candidate volume > source volume means you added where the source\n  is empty.  The fix is a `cut`, not a `join`.  If the ratio exceeds\n  ~1.2\u00d7, stop adding and start subtracting.\n\n- Absence of faces is as informative as presence.  A region of the\n  bounding box with no planar faces pointing into it is void: model\n  it as a `cut`, not as a second `join` box.  Build the largest\n  enclosing positive volume first (cylinder for round parts, box only\n  for true 4-sided prisms), then `cut` every void, then `join` steps.\n\n- Gate regions are literal edits.  `only_in_source` \u2192 `join` a box or\n  cylinder matching the region's face geometry.\n  `only_in_candidate` \u2192 `cut` the same shape.\n  Planar faces \u2192 box.  Cylindrical faces \u2192 cylinder.  Do not\n  approximate a cylindrical region with a box.\n\n- Fillets and small edge rounds go in only after every gate region\n  is resolved and the volume ratio is within ~5 %."
+  },
+  {
+   "index": 4,
+   "val_score": 0.4156,
+   "text": "- HARD STOP RULE: After you have read `model.faces`, your very next\n  action is `write_script` then `submit`. No third read. No \"let me\n  look again.\" If you catch yourself inspecting a second time, stop\n  and submit the bounding-box primitive you already have. A rough\n  cylinder at IoU 0.30 beats no submission at 0.00.\n\n- Minimum viable first script is ONE primitive: a `solid.cylinder`\n  or a `solid.box` sized to the bounding box. That is a legitimate\n  submission. Do not wait for a multi-feature design to feel \"ready.\"\n\n- Picking that one primitive (a 2-second decision, not an analysis):\n  \u00b7 Four planar faces at 90\u00b0 \u2192 `solid.box`.\n  \u00b7 5+ normals wrapping one axis \u2192 `solid.cylinder`, diameter =\n    across-flats span. Never a box: every corner will be flagged\n    `only_in_candidate`.\n  \u00b7 No clear pattern \u2192 bounding-box `solid.box`. Submit. Fix later.\n\n- You already have what you need: the bounding box, the dominant\n  normal direction(s), and which regions have zero faces. That is\n  enough to write the first script. Do not enumerate every face.\n\n- Void vs. solid: a region with no inward-pointing faces is empty.\n  Model it as a `cut`, not a second joined box. Order is always:\n  largest enclosing volume \u2192 `cut` voids \u2192 `join` raised features.\n\n- Gate regions are literal edits:\n  `only_in_source`     \u2192 `join` a primitive matching those faces.\n  `only_in_candidate`  \u2192 `cut` the same shape.\n  Planar faces \u2192 box. Cylindrical faces \u2192 cylinder.\n  Never approximate a curved region with a box.\n\n- Volume sanity: candidate > ~1.2\u00d7 source volume means you added\n  where the source is empty. Stop adding; start cutting.\n\n- Fillets and small edge rounds: add only after every gate region\n  is resolved and the volume ratio is within ~5 %."
+  },
+  {
+   "index": 5,
+   "val_score": 0.027,
+   "text": "- **Submit by step 5. A bare bounding-box solid is a legal first guess.**\n  The gate's region report is the only reliable shape signal after pass one.\n  Every step spent re-reading `model.faces` instead of submitting is a step\n  you cannot recover. Budget: \u2264 5 steps to first submission, then each\n  loop is read-region \u2192 edit script \u2192 submit (\u2248 3 steps). That yields\n  6\u20137 targeted fixes in 30 steps.\n\n- **After a gate report, the mesh is secondary; the region list is your\n  to-do.** For each `only_in_source` region: insert a solid whose geometry\n  matches the region's faces (planar \u2192 box, cylindrical \u2192 cylinder),\n  corner/centre from the bbox, `operation: join`. For each\n  `only_in_candidate`: same geometry, `operation: cut`. Fix *every*\n  listed region in one pass, then re-submit. Do not re-derive the whole\n  part from the face summary again.\n\n- **Check the volume ratio before you submit.** If your outer solid's\n  volume exceeds ~2 \u00d7 the source volume read from face extents, you built\n  the envelope without cutting the internal voids. A pocket block is one\n  outer box *minus* one cut per inward-facing pocket face. An L-shape is\n  outer box minus the missing corner box. Never join two full-height\n  boxes side-by-side to fake a step \u2014 that fills the gap and the gate\n  will flag it as `only_in_candidate` in the void.\n\n- **Inward-facing planar faces bound a pocket, not a feature to add.**\n  A face whose normal points toward the part's centroid is a wall of an\n  enclosed void. The pocket bbox is the hull of its face centroids;\n  `cut` a box of that bbox. Missing this cut is the #1 cause of\n  over-filled candidates in pocket-type parts.\n\n- **A ring of small planar facets sharing one axis is a single cylinder,\n  not N boxes.** Set `base` at the ring-centre on the lowest-z face,\n  `diameter` from the ring's bbox width, `height` from its z-extent.\n  Inward normal \u2192 hole \u2192 `cut`; outward \u2192 boss \u2192 `join`.\n\n- **Fillets and rounds are the last edit, not a first instinct.** Add\n  `solid.fillet` only after every gate region is resolved and the\n  residual deviation is a thin shell hugging a single edge. Premature\n  fillets shift the solid and waste the iteration."
+  },
+  {
+   "index": 6,
+   "val_score": 0.2523,
+   "text": "- After one read of the face summary you MUST write_script and submit.\n  A 0.3 IoU gives you named regions to fix; 25 steps of re-reading\n  gives you nothing.  About to inspect again? Submit the worst\n  reasonable build you already have.\n\n- Count distinct face-normals around the long axis before choosing a\n  primitive.  4 at 90\u00b0 \u2192 box.  6+ evenly spaced \u2192 polygonal prism:\n  use `solid.cylinder` with diameter = across-flats span.  Many small\n  normals around one axis \u2192 one `solid.cylinder`.\n\n- Multiple distinct radii on the same axis = a stepped part: model\n  each segment as its own `solid.cylinder` at its own centre, then\n  `join`.  Never enclose the whole part in the largest-radius\n  cylinder \u2014 the gate flags every annular gap as `only_in_candidate`.\n\n- A disc/washer = one cylinder minus a centre cylinder (`cut`).\n  A bolt circle = N small cylinders `cut` at equal angular spacing;\n  radius from bore faces, centres from face centroids.\n\n- A bounding-box corner with no face pointing outward is rounded or\n  absent: do not fill it with a box.  Use a cylinder or `cut` the\n  corner.  Box corners always produce `only_in_candidate` when the\n  source is round.\n\n- Candidate volume > source volume \u2192 you added where the source is\n  empty.  The fix is a `cut`, not a `join`.  Ratio > ~1.15\u00d7: stop\n  adding, start subtracting immediately.\n\n- Absence of faces is as informative as presence.  A slab of the\n  bounding box with no faces pointing into it is void: model it as a\n  `cut`.  Build the largest enclosing positive volume first, then\n  `cut` every void, then `join` steps.\n\n- Gate regions are literal edits:\n    `only_in_source` \u2192 `join` a primitive matching the region's\n      face geometry (planar \u2192 box, cylindrical \u2192 cylinder).\n    `only_in_candidate` \u2192 `cut` the same shape; never approximate\n      a cylindrical region with a box.\n- Fillets and small edge rounds go in only after all gate regions are resolved and volume ratio is within ~5 %."
+  },
+  {
+   "index": 7,
+   "val_score": 0.1442,
+   "text": "- Submit a first best-guess design and iterate on the gate report; reserve at least five steps\n  for gate checks and corrections. A two-primitive design that ships beats a perfect script\n  that never does. If a design-check refuses, strip the script to fewer primitives and resubmit.\n- Let face normals, not the bounding box, define the cross-section. N planar side-faces whose\n  normals are evenly spaced around one axis form an N-gon (6 \u2192 hex, 4 \u2192 box); derive the apothem\n  from the centroid-to-axis distance, not the bbox half-width. Only when N = 4 is the section\n  a rectangle.\n- A ring of small planar faces sharing one axis, or any face flagged cylindrical, is one\n  `solid.cylinder`. Use the face summary's `axis`, `origin`, and `radius` (or the mean of the\n  small faces' distances to the axis). Never approximate a circle with joined boxes.\n- Read the plan from `model.faces`: +Z-normal faces give top heights, +X the right ends, etc.\n  Cylindrical faces give `origin`, `axis`, `radius`\u2014a boss or a hole. A part of a few planar\n  faces plus one or two cylindrical faces is a prism (or joined prisms) with a bored hole.\n- Gate regions say WHAT is wrong, not HOW to fix it. `only_in_source` \u2192 missing material;\n  `only_in_candidate` \u2192 excess. Identify the feature from the region's centre and the face\n  geometry, then add or cut the matching primitive (cylinder for round, N-gon prism for\n  polygonal). Do not join or cut a box equal to the region bbox; that over-fills every\n  non-rectangular feature.\n- Model the dominant feature first (the largest face group), then add bosses, flanges, and\n  holes as separate primitives with `operation: join` or `cut`. Apply `solid.fillet` only as\n  the final step, and only if the gate's remaining regions are thin slivers hugging edges."
+  },
+  {
+   "index": 8,
+   "val_score": 0.3041,
+   "text": "- HARD RULE: After ONE read of `model.faces`, your very next tool call is\n  `write_script` \u2192 `submit`. No second read. No picture. No \"let me look\n  again.\" A crude bounding-box solid at IoU 0.15 with three named gate\n  regions is a 100\u00d7 better position than IoU 0.0 with zero feedback.\n  The gate IS your inspection: submit, read the diff, fix.\n\n- One face-summary read is enough to pick primitives.\n  Count distinct face normals around the long axis:\n    4 at \u2248 90\u00b0          \u2192 `solid.box`\n    6 \u2013 12 evenly spaced \u2192 `solid.cylinder` (diameter = across-flats span)\n    many small normals   \u2192 `solid.cylinder`\n  Never place a box over a curved or \u2265 6-sided face; the gate flags every\n  box corner as `only_in_candidate`.\n\n- Build order: largest enclosing solid (cylinder for round parts, box only\n  for true 4-sided prisms) \u2192 `cut` every bore / recess / void \u2192 `join`\n  steps and bosses.  A region of the bounding box with no planar faces\n  pointing into it is VOID \u2014 model it as `cut`, not a second `join` box.\n\n- Candidate volume > source volume \u21d2 over-filled.  The fix is `cut`, not\n  `join`.  Ratio > ~1.2\u00d7: stop adding, start subtracting.\n\n- Gate regions are literal edits, one-to-one:\n    only_in_source    \u2192 `join` a box (planar faces) or cylinder (curved\n                        faces) matching that region's geometry.\n    only_in_candidate \u2192 `cut` the same shape.\n  Never approximate a cylindrical region with a box or vice-versa.\n\n- Disc / washer = outer cylinder `cut` inner cylinder.\n  Bolt-circle  = N small cylinders `cut` at equal angular spacing;\n  radii from bore faces, centres from face centroids.\n\n- Fillets, small edge rounds, and cosmetic details: add ONLY after every\n  gate region is resolved and the volume ratio is within ~5 %."
+  },
+  {
+   "index": 9,
+   "val_score": 0.1798,
+   "text": "HARD RULE \u2014 one pass of `model.faces`, then `write_script` \u2192 `submit`.\nNo second inspection, no picture, no re-read before the first gate report.\nA crude bounding-box at IoU 0.15 is worth 100\u00d7 more than 30 steps of\nre-reading at 0.0. If you are about to call `inspect` or `take_picture`\na second time, stop: write the simplest script you can and submit it.\n\nThe face summary IS the specification. You do not need to identify the\npart's name, purpose, or real-world use. Map each face to a primitive\nand you are done planning.\n\n- Normals \u2192 primitive:\n  4 planar faces ~90\u00b0 apart around the long axis \u2192 `solid.box`.\n  6+ planar faces evenly spaced \u2192 polygonal prism: `solid.cylinder`,\n  diameter = across-flats span. Do NOT substitute a box; the gate flags\n  every excess corner as `only_in_candidate`.\n  Many small normals around one axis, or a curved face \u2192 `solid.cylinder`.\n\n- Build order:\n  1. Largest enclosing positive volume (cylinder if round, box if 4-sided).\n  2. `cut` every void: centre bore, slots, any bounding-box sub-region\n     with no planar faces pointing into it.\n  3. `join` protruding steps or bosses.\n  Disc/washer = outer cylinder `cut` inner cylinder.\n  Bolt circle = N small cylinders `cut` at equal angular spacing;\n  radii from bore-face normals, centres from face centroids.\n\n- Volume & gate: candidate volume > ~1.2\u00d7 source \u2192 stop adding, start\n  `cut`. `only_in_candidate` \u2192 `cut` that shape. `only_in_source` \u2192\n  `join` a shape matching the region's geometry (planar \u2192 box, curved \u2192\n  cylinder). Never approximate a cylindrical region with a box.\n\n- Fillets / small rounds: only after every gate region is resolved and\n  volume ratio is within ~5 %.\n\n- Minimum-viable first submission: a single box or cylinder at the\n  bounding-box extent is a valid script. Submit it, read the gate\n  report, then add `cut` / `join` to close the gap. Always beats\n  not submitting."
+  }
+ ],
+ "held_out": {
+  "blocks": {
+   "seed": "config/extra/cad_copier_skills.md",
+   "learned": "candidate 4 = config/extra/cad_copier_skills_small_models.md"
+  },
+  "settings": "cad-copier-bench -m ollama_chat/qwen3.5:9b -c cad_copier -c gepa_ollama -c agent.step_limit=30, --random 12 --seed 100 and --real, one run each",
+  "results": {
+   "seed": {
+    "synthetic": {
+     "plate_with_holes_s100_0": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 44.0,
+       "w": 32.0,
+       "t": 6.5,
+       "d": 5.0,
+       "inset": 6.0,
+       "dx": 0
+      }
+     },
+     "boss_plate_s100_1": {
+      "passed": false,
+      "best_iou": 0.41882,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 85.0,
+       "w": 49.0,
+       "t": 11.0,
+       "boss_d": 14.5,
+       "boss_h": 16.0,
+       "hole_d": 8.0
+      }
+     },
+     "l_bracket_s100_2": {
+      "passed": false,
+      "best_iou": 0.18317,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 53.0,
+       "w": 40.5,
+       "h": 34.0,
+       "t": 4.0,
+       "hole_d": 5.0
+      }
+     },
+     "stepped_block_s100_3": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 59.0,
+       "w": 43.0,
+       "h": 8.5,
+       "step_l": 32.5,
+       "step_h": 9.5
+      }
+     },
+     "slot_plate_s100_4": {
+      "passed": false,
+      "best_iou": 0.91604,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 98.5,
+       "w": 40.5,
+       "t": 9.5,
+       "slot_l": 40.0,
+       "slot_w": 10.0
+      }
+     },
+     "flanged_shaft_s100_5": {
+      "passed": false,
+      "best_iou": 0.09012,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "d": 21.5,
+       "h": 61.0,
+       "flange_d": 36.0,
+       "flange_h": 5.5
+      }
+     },
+     "bushing_s100_6": {
+      "passed": true,
+      "best_iou": 0.99736,
+      "exit_status": "Submitted",
+      "steps": 21,
+      "cost": 0.0,
+      "dimensions": {
+       "d": 42.0,
+       "h": 30.0,
+       "bore_d": 25.0
+      }
+     },
+     "hex_nut_s100_7": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "width": 17.5,
+       "h": 10.0,
+       "bore_d": 11.5
+      }
+     },
+     "pocket_block_s100_8": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 64.5,
+       "w": 52.5,
+       "h": 24.0,
+       "pocket_depth": 13.5,
+       "wall": 5.0
+      }
+     },
+     "bolt_circle_disc_s100_9": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "d": 86.0,
+       "t": 7.5,
+       "hole_d": 7.0,
+       "pcd": 67.5,
+       "n_holes": 6
+      }
+     },
+     "t_slot_rail_s100_10": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 119.0,
+       "w": 45.5,
+       "h": 21.5,
+       "slot_w": 7.5,
+       "slot_depth": 12.0
+      }
+     },
+     "open_box_s100_11": {
+      "passed": false,
+      "best_iou": 0.31046,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 80.5,
+       "w": 65.0,
+       "h": 45.5,
+       "wall": 4.5
+      }
+     }
+    },
+    "real": {
+     "653654_socket-wrench-10mm": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0
+     },
+     "541192_608-bearing-loose": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0
+     },
+     "420879_bracket-32x16": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0
+     },
+     "53471_vice-moving-block-v20-v026": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0
+     },
+     "37231_90-turn-arm-mount": {
+      "passed": false,
+      "best_iou": 0.43124,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0
+     }
+    }
+   },
+   "learned": {
+    "synthetic": {
+     "plate_with_holes_s100_0": {
+      "passed": true,
+      "best_iou": 0.99991,
+      "exit_status": "Submitted",
+      "steps": 25,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 44.0,
+       "w": 32.0,
+       "t": 6.5,
+       "d": 5.0,
+       "inset": 6.0,
+       "dx": 0
+      }
+     },
+     "boss_plate_s100_1": {
+      "passed": false,
+      "best_iou": 0.41882,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 85.0,
+       "w": 49.0,
+       "t": 11.0,
+       "boss_d": 14.5,
+       "boss_h": 16.0,
+       "hole_d": 8.0
+      }
+     },
+     "l_bracket_s100_2": {
+      "passed": false,
+      "best_iou": 0.24033,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 53.0,
+       "w": 40.5,
+       "h": 34.0,
+       "t": 4.0,
+       "hole_d": 5.0
+      }
+     },
+     "stepped_block_s100_3": {
+      "passed": false,
+      "best_iou": 0.76295,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 59.0,
+       "w": 43.0,
+       "h": 8.5,
+       "step_l": 32.5,
+       "step_h": 9.5
+      }
+     },
+     "slot_plate_s100_4": {
+      "passed": false,
+      "best_iou": 0.88007,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 98.5,
+       "w": 40.5,
+       "t": 9.5,
+       "slot_l": 40.0,
+       "slot_w": 10.0
+      }
+     },
+     "flanged_shaft_s100_5": {
+      "passed": false,
+      "best_iou": 0.99889,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "d": 21.5,
+       "h": 61.0,
+       "flange_d": 36.0,
+       "flange_h": 5.5
+      }
+     },
+     "bushing_s100_6": {
+      "passed": true,
+      "best_iou": 0.99736,
+      "exit_status": "Submitted",
+      "steps": 21,
+      "cost": 0.0,
+      "dimensions": {
+       "d": 42.0,
+       "h": 30.0,
+       "bore_d": 25.0
+      }
+     },
+     "hex_nut_s100_7": {
+      "passed": false,
+      "best_iou": 0.1523,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "width": 17.5,
+       "h": 10.0,
+       "bore_d": 11.5
+      }
+     },
+     "pocket_block_s100_8": {
+      "passed": false,
+      "best_iou": 0.61524,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 64.5,
+       "w": 52.5,
+       "h": 24.0,
+       "pocket_depth": 13.5,
+       "wall": 5.0
+      }
+     },
+     "bolt_circle_disc_s100_9": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "d": 86.0,
+       "t": 7.5,
+       "hole_d": 7.0,
+       "pcd": 67.5,
+       "n_holes": 6
+      }
+     },
+     "t_slot_rail_s100_10": {
+      "passed": false,
+      "best_iou": 0.862,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 119.0,
+       "w": 45.5,
+       "h": 21.5,
+       "slot_w": 7.5,
+       "slot_depth": 12.0
+      }
+     },
+     "open_box_s100_11": {
+      "passed": false,
+      "best_iou": 0.31856,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0,
+      "dimensions": {
+       "l": 80.5,
+       "w": 65.0,
+       "h": 45.5,
+       "wall": 4.5
+      }
+     }
+    },
+    "real": {
+     "653654_socket-wrench-10mm": {
+      "passed": false,
+      "best_iou": 0.11294,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0
+     },
+     "541192_608-bearing-loose": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0
+     },
+     "420879_bracket-32x16": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0
+     },
+     "53471_vice-moving-block-v20-v026": {
+      "passed": false,
+      "best_iou": 0.0,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0
+     },
+     "37231_90-turn-arm-mount": {
+      "passed": false,
+      "best_iou": 0.3382,
+      "exit_status": "LimitsExceeded",
+      "steps": 30,
+      "cost": 0.0
+     }
+    }
+   }
+  }
+ }
+}
