@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import litellm
+import litellm.cost_calculator  # litellm >= 1.114 loads submodules lazily: `litellm.cost_calculator` is unset otherwise
 from pydantic import BaseModel
 
 from mr_deed import Tool
