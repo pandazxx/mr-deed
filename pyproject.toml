@@ -85,7 +85,6 @@ cad = [
     "numpy",
     "scipy",
     "rtree",
-    "networkx",  # trimesh's graph backend for repair, paths and sections, and its fallback for mesh splits
 ]
 
 gepa = [
