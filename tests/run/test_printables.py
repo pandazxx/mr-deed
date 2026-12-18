@@ -6,7 +6,7 @@ import socket
 
 import pytest
 
-pytest.importorskip("trimesh")
+trimesh = pytest.importorskip("trimesh")
 
 from mr_deed.run.benchmarks.cad_copier import REAL_PARTS  # noqa: E402
 from mr_deed.run.benchmarks.utils.printables import (  # noqa: E402
@@ -15,6 +15,7 @@ from mr_deed.run.benchmarks.utils.printables import (  # noqa: E402
     candidate_files,
     fetch,
     fetch_listed,
+    mesh_info,
     sha256,
     slugify,
     stl_url,
@@ -103,3 +104,12 @@ def test_the_real_part_set_downloads_as_recorded(tmp_path):
     assert (
         path.stat().st_size == smallest["bytes"] and smallest["closed"] and smallest["license"].startswith("Creative")
     )
+
+
+def test_mesh_info_reports_an_open_mesh_without_repairing_it(tmp_path):
+    """trimesh's split repairs open pieces by default, which needs networkx and would change the mesh."""
+    box = trimesh.creation.box((10, 10, 10))
+    box.update_faces([i != 0 for i in range(len(box.faces))])
+    box.export(tmp_path / "open.stl")
+    info = mesh_info(tmp_path / "open.stl")
+    assert (info["closed"], info["bodies"], info["faces"], info["volume_mm3"]) == (False, 1, 11, None)

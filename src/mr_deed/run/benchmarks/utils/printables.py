@@ -96,10 +96,11 @@ def download(url: str, path: Path, size: int) -> str:
 
 
 def mesh_info(path: Path) -> dict:
+    """Facts about a downloaded mesh, as it is: open meshes are reported, never repaired."""
     mesh = trimesh.load(path, force="mesh")
     return {
         "closed": bool(mesh.is_watertight),
-        "bodies": len(mesh.split(only_watertight=False, engine="scipy")),
+        "bodies": len(mesh.split(only_watertight=False, repair=False, engine="scipy")),
         "faces": len(mesh.faces),
         "volume_mm3": round(float(mesh.volume), 1) if mesh.is_watertight else None,
         "extents_mm": np.round(mesh.extents, 1).tolist(),
