@@ -248,7 +248,7 @@ RUN set -eux; cd /tmp; \
 ARG MRDEED_REF=v0.2.0
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir \
-        "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree \
+        "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree networkx \
         "git+https://github.com/pandazxx/mr-deed.git@${MRDEED_REF}"
 
 WORKDIR /work
@@ -269,7 +269,7 @@ RUN mkdir -p /work && chown appuser:appuser /work
 USER appuser
 ENV PATH=/home/appuser/.local/bin:$PATH
 RUN python -m pip install --no-cache-dir --user \
-        "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree \
+        "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree networkx \
         "git+https://github.com/pandazxx/mr-deed.git@${MRDEED_REF}"
 WORKDIR /work
 ```

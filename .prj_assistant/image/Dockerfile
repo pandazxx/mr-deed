@@ -45,5 +45,5 @@ USER appuser
 
 # Gatekeeper (trimesh + manifold3d booleans), the SolidCraft Python wrapper and mr-deed itself
 RUN pip install --no-cache-dir \
-        "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree
+        "solidcraft==${SOLIDCRAFT_VERSION}" trimesh manifold3d numpy scipy rtree networkx
         
