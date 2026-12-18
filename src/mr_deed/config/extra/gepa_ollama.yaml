@@ -3,4 +3,6 @@
 model:
   cost_tracking: ignore_errors  # no litellm prices for local models: they report $0
   model_kwargs:
-    num_ctx: 32768  # Ollama's default context is far below what a copier run needs
+    # Ollama's default context is far below what a copier run needs; on real parts the copier filled
+    # 32k tokens by step ~40, so 64k leaves room for a 60-step run
+    num_ctx: 65536

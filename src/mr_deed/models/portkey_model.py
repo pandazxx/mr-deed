@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any, Literal
 
 import litellm
-import litellm.cost_calculator  # litellm >= 1.114 loads submodules lazily: `litellm.cost_calculator` is unset otherwise
 from pydantic import BaseModel
 
 from mr_deed import Tool
@@ -198,7 +197,7 @@ class PortkeyModel:
             )
             response_for_cost_calc.usage.prompt_tokens = total_tokens - completion_tokens
         try:
-            cost = litellm.cost_calculator.completion_cost(
+            cost = litellm.completion_cost(
                 response_for_cost_calc, model=self.config.litellm_model_name_override or None
             )
             assert cost >= 0.0, f"Cost is negative: {cost}"

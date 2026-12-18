@@ -3,6 +3,7 @@ config file (`model_class`), so no SolidCraft and no patching is needed. The mod
 gate judges the STL already waiting at the candidate path."""
 
 import json
+import random
 
 import pytest
 import typer
@@ -13,7 +14,7 @@ pytest.importorskip("manifold3d")
 
 from mr_deed.models.test_models import make_toolcall_output  # noqa: E402
 from mr_deed.run.benchmarks.cad_copier import main as bench  # noqa: E402
-from mr_deed.run.benchmarks.utils.cad_parts import PARTS, random_set, topology  # noqa: E402
+from mr_deed.run.benchmarks.utils.cad_parts import PARTS, random_set, sample, topology  # noqa: E402
 from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE, DEFAULT_SKILLS_FILE, main  # noqa: E402
 
 SUBMIT = "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\nrebuilt as target.sc\nEOF"
@@ -79,6 +80,7 @@ def test_benchmark_records_pass_rate_steps_and_cost(tmp_path):
         parts=[part.name],
         stl=[],
         printables=0,
+        printables_category=[],
         fetch_only=False,
         real=False,
         random=0,
@@ -105,6 +107,7 @@ def test_benchmark_refuses_unknown_parts(tmp_path):
             parts=["no_such_part"],
             stl=[],
             printables=0,
+            printables_category=[],
             fetch_only=False,
             real=False,
             random=0,
@@ -128,6 +131,7 @@ def test_benchmark_runs_on_given_stl_files(tmp_path):
         parts=[],
         stl=[source],
         printables=0,
+        printables_category=[],
         fetch_only=False,
         real=False,
         random=0,
@@ -167,6 +171,7 @@ def test_benchmark_runs_random_dimensions_with_given_skills(tmp_path):
         parts=[PARTS[0].name],
         stl=[],
         printables=0,
+        printables_category=[],
         fetch_only=False,
         real=False,
         random=2,
@@ -185,3 +190,8 @@ def test_benchmark_runs_random_dimensions_with_given_skills(tmp_path):
     }
     trajectory = json.loads((tmp_path / "bench" / instances[0][0] / "cad_copier.traj.json").read_text())
     assert "## Modelling hints\n\n- hint under test\n\n" in trajectory["messages"][0]["content"]
+
+
+def test_sampling_gives_up_with_a_clear_error_instead_of_hanging():
+    with pytest.raises(ValueError, match="no draw of plate_with_holes kept its topology in 0 tries"):
+        sample(PARTS[0], random.Random(0), tries=0)

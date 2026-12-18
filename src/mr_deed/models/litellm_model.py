@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any, Literal
 
 import litellm
-import litellm.cost_calculator  # litellm >= 1.114 loads submodules lazily: `litellm.cost_calculator` is unset otherwise
 from pydantic import BaseModel
 
 from mr_deed import Tool
@@ -110,7 +109,7 @@ class LitellmModel:
 
     def _calculate_cost(self, response) -> dict[str, float]:
         try:
-            cost = litellm.cost_calculator.completion_cost(response, model=self.config.model_name)
+            cost = litellm.completion_cost(response, model=self.config.model_name)
             if cost <= 0.0:
                 raise ValueError(f"Cost must be > 0.0, got {cost}")
         except Exception as e:

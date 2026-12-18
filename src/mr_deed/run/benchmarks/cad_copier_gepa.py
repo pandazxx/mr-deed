@@ -4,15 +4,23 @@ The candidate is the `{{ skills }}` block of the copier's system prompt (config/
 the seed); the workflow, the host contract and every other template variable stay fixed. Each rollout runs
 the copier on one part with the candidate and scores its best IoU plus a bonus for a pass. The reflection
 model reads, per rollout, what the trajectory says went wrong: the last gate report, design-check refusals,
-nudges, steps, pictures and the give-up text. Training parts are synthetic parts with random dimensions;
-validation adds held-out shapes and, with `--real-val`, the fixed real-part set (two runs each, since one
-real run is as noisy as the gains). Everything lands in `--out-dir`: `gepa/` is GEPA's resumable state,
-`rollouts/` one directory per copier run, `best_skills.md` and `summary.json` the result.
+nudges, steps, pictures and the give-up text.
+
+The intended training set is real parts: `--real-manifest` takes manifests written by the Printables fetcher
+(`cad-copier-bench --printables N --printables-category ... --fetch-only`) and splits their models into
+training and validation (never one model on both sides; models under a NoDerivatives licence stay out of
+training). Synthetic parts with random dimensions (`--train`, `--val`) are the smoke-test configuration: the
+models that matter already pass them. `--real-val` adds the fixed five-part set to validation. Validation
+parts run twice each by default, since one run is as noisy as the gains. Everything lands in `--out-dir`:
+`gepa/` is GEPA's resumable state, `rollouts/` one directory per copier run, `best_skills.md` and
+`summary.json` the result.
 """
 
+import importlib.metadata
 import json
 import logging
 import os
+import random
 from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import mean
@@ -50,7 +58,7 @@ of that prompt, "Modelling hints", is what you improve. It currently reads:
 ```
 
 Runs of the agent with these hints, each with what the trajectory shows went wrong (the agent sees only the
-mesh, never the part's name or dimensions):
+mesh, never the part's name or dimensions, and is never evaluated on the same part again):
 ```
 <side_info>
 ```
@@ -75,7 +83,9 @@ class Task:
         return f"real part {self.name}" if self.stl else f"synthetic {self.part.name} with dimensions {self.overrides}"
 
     def shape(self) -> str:
-        return f"a real part ({self.name})" if self.stl else f"a synthetic {self.part.name.replace('_', ' ')}"
+        """What the reflection model may know of the part: never a real part's name, so learned hints cannot be
+        keyed to it."""
+        return "a real mechanical part" if self.stl else f"a synthetic {self.part.name.replace('_', ' ')}"
 
 
 def score(passed: bool, best_iou: float) -> float:
@@ -136,6 +146,11 @@ class CadCopierAdapter:
     propose_new_texts = None
     """GEPA's default proposer: the reflection model rewrites the block from the reflective dataset."""
 
+    def __post_init__(self):
+        rollouts = self.out_dir / "rollouts"
+        self.n_rollouts = len(list(rollouts.iterdir())) if rollouts.exists() else 0
+        """Numbers the rollout directories; counted once so a resumed run continues the sequence."""
+
     def evaluate(self, batch: list[Task], candidate: dict[str, str], capture_traces: bool = False) -> EvaluationBatch:
         runs = [[self.rollout(task, candidate[SKILLS]) for _ in range(task.runs)] for task in batch]
         return EvaluationBatch(
@@ -145,8 +160,8 @@ class CadCopierAdapter:
         )
 
     def rollout(self, task: Task, skills: str) -> dict:
-        rollouts = self.out_dir / "rollouts"
-        rollout_dir = rollouts / f"{len(list(rollouts.glob('*'))) if rollouts.exists() else 0:05d}_{task.name}"
+        rollout_dir = self.out_dir / "rollouts" / f"{self.n_rollouts:05d}_{task.name}"
+        self.n_rollouts += 1
         rollout_dir.mkdir(parents=True)
         (rollout_dir / "skills.md").write_text(skills)
         agent = run_copier(
@@ -157,11 +172,12 @@ class CadCopierAdapter:
         )
         self.task_cost += agent.cost
         return {
+            "name": task.name,
             "task": task.describe(),
             "shape": task.shape(),
             "dir": str(rollout_dir),
             "score": score(agent.passed, agent.best_iou),
-        } | (summary(agent))
+        } | summary(agent)
 
     def make_reflective_dataset(
         self, candidate: dict[str, str], eval_batch: EvaluationBatch, components_to_update: list[str]
@@ -170,12 +186,16 @@ class CadCopierAdapter:
         for task_runs in eval_batch.trajectories:
             for run in task_runs:
                 trajectory = json.loads((Path(run["dir"]) / "cad_copier.traj.json").read_text())
+                submission = trajectory["info"].get("submission") or "(no submission)"
+                report = f"score {run['score']:.3f} (best IoU, +{PASS_BONUS} for a pass)\n" + feedback(
+                    trajectory, self.feedback_chars
+                )
+                # the agent's own words name the source file: keep the part anonymous
                 records.append(
                     {
                         "Inputs": f"the STL of {run['shape']}",
-                        "Generated Outputs": (trajectory["info"].get("submission") or "(no submission)")[:600],
-                        "Feedback": f"score {run['score']:.3f} (best IoU, +{PASS_BONUS} for a pass)\n"
-                        + feedback(trajectory, self.feedback_chars),
+                        "Generated Outputs": submission.replace(run["name"], "the part")[:600],
+                        "Feedback": report.replace(run["name"], "the part"),
                     }
                 )
         return {component: records for component in components_to_update}
@@ -183,7 +203,8 @@ class CadCopierAdapter:
 
 class ReflectionLM(LitellmModel):
     """GEPA's `reflection_lm`: plain text in and out (no bash tool), with LitellmModel's config, retries and cost
-    tracking, so a provider is configured the same way for the copier and the reflection."""
+    tracking, so a provider is configured the same way for the copier and the reflection. It relies on
+    LitellmModel's `abort_exceptions` and `_calculate_cost`: change them together."""
 
     cost = 0.0
 
@@ -200,25 +221,49 @@ class ReflectionLM(LitellmModel):
         return response.choices[0].message.content
 
 
-def datasets(seed: int, n_train: int, n_val: int, hold_out: list[str], real_dir: Path | None) -> tuple[list, list]:
-    """Training: random dimensions of every shape but the held-out ones. Validation: other random dimensions,
-    the held-out shapes first (a small validation set still tests them), and the real parts (two runs each)
-    when `real_dir` is given."""
+def no_derivatives(record: dict) -> bool:
+    """A licence without derivatives: a learned block or a rebuilt design would be one, so such a model is
+    only ever validated on, never trained on."""
+    return "NoDerivatives" in record["license"].replace(" ", "")
+
+
+def split_real(records: list[dict], val_share: float, seed: int) -> tuple[list[dict], list[dict]]:
+    """Split manifest records by model into training and validation; NoDerivatives models go to validation."""
+    models = sorted({record["id"]: record for record in records}.values(), key=lambda record: record["id"])
+    random.Random(seed).shuffle(models)
+    trainable = [record for record in models if not no_derivatives(record)]
+    n_train = round(len(trainable) * (1 - val_share))
+    return trainable[:n_train], trainable[n_train:] + [record for record in models if no_derivatives(record)]
+
+
+def datasets(
+    seed: int,
+    n_train: int,
+    n_val: int,
+    hold_out: list[str],
+    val_runs: int = 2,
+    real: tuple[list[dict], list[dict]] = ([], []),
+    real_dir: Path = Path("real_parts"),
+) -> tuple[list, list]:
+    """Training: synthetic parts of every shape but the held-out ones, and the `real` training records.
+    Validation: other synthetic parts, the held-out shapes first (a small validation set still tests them),
+    and the `real` validation records, each run `val_runs` times."""
     train_parts = [part for part in PARTS if part.name not in hold_out]
     val_parts = [part for part in PARTS if part.name in hold_out] + train_parts
     train = [Task(name, part=part, overrides=o) for name, part, o in random_set(seed, n_train, train_parts)]
-    val = [Task(name, part=part, overrides=o) for name, part, o in random_set(seed + 1, n_val, val_parts)]
-    if real_dir:
-        val += [Task(path.stem, stl=path, runs=2) for path in fetch_listed(REAL_PARTS, real_dir)]
+    val = [
+        Task(name, part=part, overrides=o, runs=val_runs) for name, part, o in random_set(seed + 1, n_val, val_parts)
+    ]
+    if any(real):
+        train += [Task(path.stem, stl=path) for path in fetch_listed(real[0], real_dir)]
+        val += [Task(path.stem, stl=path, runs=val_runs) for path in fetch_listed(real[1], real_dir)]
     return train, val
 
 
 def model_record(name: str, model_config: dict) -> dict:
-    """Which model and provider produced the numbers; never the API key."""
-    kwargs = model_config.get("model_kwargs", {})
-    return {"model": name, "provider": name.partition("/")[0]} | (
-        {"api_base": kwargs["api_base"]} if "api_base" in kwargs else {}
-    )
+    """Which model, provider and settings (`num_ctx`, `api_base`, ...) produced the numbers; never an API key."""
+    kwargs = {k: v for k, v in model_config.get("model_kwargs", {}).items() if "key" not in k}
+    return {"model": name, "provider": name.partition("/")[0], "model_kwargs": kwargs}
 
 
 app = typer.Typer(add_completion=False)
@@ -243,10 +288,15 @@ def main(
     ),
     max_rollouts: int = typer.Option(150, help="Budget: part evaluations (GEPA metric calls)"),
     max_cost: float = typer.Option(0.0, help="Stop when the tracked spend of both models reaches this (0: no limit)"),
-    n_train: int = typer.Option(20, "--train", help="Training parts"),
-    n_val: int = typer.Option(6, "--val", help="Synthetic validation parts"),
+    n_train: int = typer.Option(20, "--train", help="Synthetic training parts (smoke tests; use 0 with real parts)"),
+    n_val: int = typer.Option(12, "--val", help="Synthetic validation parts"),
+    val_runs: int = typer.Option(2, help="Runs per validation part, averaged (one run is as noisy as the gains)"),
     hold_out: list[str] = typer.Option(["open_box", "t_slot_rail"], help="Shapes only in validation"),
-    real_val: bool = typer.Option(False, help="Add the fixed real-part set to validation (two runs each)"),
+    real_manifest: list[Path] = typer.Option(
+        [], help="Fetcher manifests of real parts, split by model into training and validation"
+    ),
+    real_val_share: float = typer.Option(0.3, help="Share of the --real-manifest models used for validation"),
+    real_val: bool = typer.Option(False, help="Add the fixed real-part set to validation"),
     seed: int = typer.Option(0),
     step_limit: int = typer.Option(30, help="Copier step limit per rollout"),
     minibatch: int = typer.Option(3, help="Rollouts the reflection model sees per proposal"),
@@ -272,7 +322,12 @@ def main(
             "check_design": True,
         },
     )
-    train, val = datasets(seed, n_train, n_val, hold_out, out_dir / "real_parts" if real_val else None)
+    records = [record for manifest in real_manifest for record in json.loads(manifest.read_text())]
+    real_train, real_validation = split_real(records, real_val_share, seed)
+    if real_val:
+        real_validation += json.loads(REAL_PARTS.read_text())
+    real = real_train, real_validation
+    train, val = datasets(seed, n_train, n_val, hold_out, val_runs, real, out_dir / "real_parts")
     result = gepa.optimize(
         seed_candidate={SKILLS: seed_skills.read_text().strip()},
         trainset=train,
@@ -290,6 +345,7 @@ def main(
     (out_dir / "best_skills.md").write_text(result.best_candidate[SKILLS] + "\n")
     task_settings = recursive_merge(*[get_config_from_spec(spec) for spec in task_spec]).get("model", {})
     record = {
+        "gepa_version": importlib.metadata.version("gepa"),
         "task_model": model_record(task_model, task_settings),
         "reflection_model": model_record(reflection_model, reflection_settings),
         "cost_this_invocation": {"task": adapter.task_cost, "reflection": reflection.cost},

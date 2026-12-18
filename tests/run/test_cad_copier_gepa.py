@@ -28,6 +28,7 @@ from mr_deed.run.benchmarks.cad_copier_gepa import (  # noqa: E402
     gate_reports,
     main,
     score,
+    split_real,
 )
 from mr_deed.run.benchmarks.utils.cad_parts import PARTS  # noqa: E402
 from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE  # noqa: E402
@@ -72,7 +73,9 @@ def model_config(tmp_path) -> str:
     """Exports the default plate_with_holes and submits; if the gate refuses, gives up."""
     export = "python3 -c \"from mr_deed.run.benchmarks.utils.cad_parts import PARTS; PARTS[0].mesh(48).export('target.stl')\""
     submit = "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\nrebuilt\nEOF"
-    give_up = "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\nFAILED: the holes do not match\nEOF"
+    give_up = (
+        "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\nFAILED: the holes of 777_secret-bracket do not match\nEOF"
+    )
     path = tmp_path / "model.yaml"
     outputs = [call(export, 0), call(submit, 1), call(give_up, 2)]
     path.write_text(
@@ -106,6 +109,7 @@ def test_adapter_scores_rollouts_and_builds_reflective_records(tmp_path):
     copier = adapter(tmp_path)
     batch = copier.evaluate([PASSING, FAILING], {SKILLS: "- hint under test"}, capture_traces=True)
     assert batch.scores[0] > 1.0 and 0.5 < batch.scores[1] < 0.995
+    # the deterministic task model costs 1.0 per step: 2 steps for the pass, 3 for each give-up
     assert [len(runs) for runs in batch.trajectories] == [1, 2] and copier.task_cost == 2 + 2 * 3
     rollouts = sorted((tmp_path / "gepa_out" / "rollouts").iterdir())
     assert [path.name for path in rollouts] == ["00000_plate", "00001_plate_big_holes", "00002_plate_big_holes"]
@@ -114,7 +118,7 @@ def test_adapter_scores_rollouts_and_builds_reflective_records(tmp_path):
     records = copier.make_reflective_dataset({SKILLS: "x"}, batch, [SKILLS])[SKILLS]
     assert len(records) == 3 and records[0]["Inputs"] == "the STL of a synthetic plate with holes"
     assert "passed: True" in records[0]["Feedback"] and "passed: False" in records[1]["Feedback"]
-    assert "give-up text: FAILED: the holes do not match" in records[1]["Feedback"]
+    assert "give-up text: FAILED: the holes of 777_secret-bracket do not match" in records[1]["Feedback"]
     assert '"side": "only_in_' in records[1]["Feedback"]
 
 
@@ -147,7 +151,7 @@ def test_gepa_evolves_the_block_end_to_end(tmp_path):
 @pytest.mark.parametrize(
     ("preset", "name", "cost_tracking", "kwargs"),
     [
-        ("gepa_ollama", "ollama_chat/qwen3.6:35b", "ignore_errors", {"num_ctx": 32768}),
+        ("gepa_ollama", "ollama_chat/qwen3.6:35b", "ignore_errors", {"num_ctx": 65536}),
         ("gepa_openai_compatible", "openai/local", "ignore_errors", {}),
         ("gepa_claude", "anthropic/claude-sonnet-5-5", "default", {"max_tokens": 16384}),
     ],
@@ -168,7 +172,31 @@ def test_cli_refuses_to_run_without_a_reflection_model():
 
 
 def test_datasets_keep_held_out_shapes_out_of_training_and_in_a_small_validation_set():
-    train, val = datasets(0, 20, 3, ["open_box", "t_slot_rail"], None)
+    train, val = datasets(0, 20, 3, ["open_box", "t_slot_rail"], val_runs=2)
     assert len(train) == 20 and {task.part.name for task in train}.isdisjoint({"open_box", "t_slot_rail"})
     assert [task.part.name for task in val] == ["t_slot_rail", "open_box", "plate_with_holes"]
     assert {task.name for task in train}.isdisjoint(task.name for task in val)
+
+    assert [task.runs for task in val] == [2, 2, 2] and {task.runs for task in train} == {1}
+
+
+def manifest(n: int) -> list[dict]:
+    return [{"id": str(i), "license": "Creative Commons — Attribution", "file": f"{i}.stl"} for i in range(n)]
+
+
+def test_real_parts_split_by_model_and_keep_no_derivatives_out_of_training():
+    no_derivatives = {"id": "99", "license": "Creative Commons — Attribution  — Noncommercial  —  NoDerivatives"}
+    records = manifest(10) + manifest(10) + [no_derivatives]  # a model listed twice is still one model
+    train, val = split_real(records, 0.3, seed=0)
+    assert (len(train), len(val)) == (7, 4) and val[-1] == no_derivatives
+    assert {r["id"] for r in train}.isdisjoint(r["id"] for r in val)
+    assert (train, val) == split_real(records, 0.3, seed=0) and train != split_real(records, 0.3, seed=1)[0]
+
+
+def test_real_parts_stay_anonymous_for_the_reflection_model(tmp_path):
+    """The agent names the source file in its give-up text; the reflection model must not learn the part's name."""
+    part = Task("777_secret-bracket", stl=PARTS[0].write(tmp_path, d=10))
+    batch = adapter(tmp_path).evaluate([part], {SKILLS: "- hint"}, capture_traces=True)
+    (record,) = adapter(tmp_path).make_reflective_dataset({SKILLS: "x"}, batch, [SKILLS])[SKILLS]
+    assert record["Inputs"] == "the STL of a real mechanical part"
+    assert "777" not in json.dumps(record) and "FAILED: the holes of the part do not match" in record["Feedback"]
