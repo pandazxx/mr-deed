@@ -2,13 +2,21 @@
  "issue": "https://github.com/pandazxx/mr-deed/issues/29 (D4)",
  "date": "2026-12-17",
  "command": "mini-extra cad-copier-gepa -o /tmp/d4_gepa --task-model ollama_chat/qwen3.5:9b --task-config gepa_ollama --reflection-model ollama_chat/qwen3.8:27b --reflection-config gepa_ollama --step-limit 30 --max-rollouts 150 --train 20 --val 6 --minibatch 3 --seed 0",
+ "gepa_version": "0.1.4",
  "task_model": {
   "model": "ollama_chat/qwen3.5:9b",
-  "provider": "ollama_chat"
+  "provider": "ollama_chat",
+  "model_kwargs": {
+   "num_ctx": 32768,
+   "max_tokens": 16384
+  }
  },
  "reflection_model": {
   "model": "ollama_chat/qwen3.8:27b",
-  "provider": "ollama_chat"
+  "provider": "ollama_chat",
+  "model_kwargs": {
+   "num_ctx": 32768
+  }
  },
  "rollouts": 156,
  "train": [
@@ -96,9 +104,9 @@
  "held_out": {
   "blocks": {
    "seed": "config/extra/cad_copier_skills.md",
-   "learned": "candidate 4 = config/extra/cad_copier_skills_small_models.md"
+   "learned": "candidate 4 = docs/design/cad_copier_gepa_run1_candidate4.md"
   },
-  "settings": "cad-copier-bench -m ollama_chat/qwen3.5:9b -c cad_copier -c gepa_ollama -c agent.step_limit=30, --random 12 --seed 100 and --real, one run each",
+  "settings": "cad-copier-bench -m ollama_chat/qwen3.5:9b -c cad_copier -c gepa_ollama -c agent.step_limit=30, --random 12 --seed 100 and --real, one run each; num_ctx 32768 (the gepa_ollama preset at the time)",
   "results": {
    "seed": {
     "synthetic": {
