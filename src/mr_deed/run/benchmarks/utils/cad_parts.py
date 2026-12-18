@@ -211,7 +211,7 @@ COUNTS = {"n_holes"}
 
 
 def topology(mesh: trimesh.Trimesh) -> tuple:
-    return bool(mesh.is_watertight), int(mesh.euler_number), len(mesh.split(only_watertight=False))
+    return bool(mesh.is_watertight), int(mesh.euler_number), len(mesh.split(only_watertight=False, engine="scipy"))
 
 
 def sample(
