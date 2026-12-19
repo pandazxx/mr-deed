@@ -37,8 +37,8 @@ from mr_deed.models.utils.retry import retry
 from mr_deed.run.benchmarks.cad_copier import REAL_PARTS, summary
 from mr_deed.run.benchmarks.utils.cad_parts import PARTS, Part, random_set
 from mr_deed.run.benchmarks.utils.printables import fetch_listed
-from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE, DEFAULT_SKILLS_FILE
 from mr_deed.run.extra.cad_copier import main as run_copier
+from mr_deed.utils.cad_backends import BACKENDS
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig
 from mr_deed.utils.serialize import recursive_merge
 
@@ -48,11 +48,11 @@ SKILLS = "skills"
 PASS_BONUS = 0.25
 """Added to the best IoU of a passing run, so a pass always beats the best failing IoU."""
 
-REFLECTION_TEMPLATE = """An LLM agent rebuilds 3D parts from STL meshes as parametric SolidCraft designs. Its system prompt
-already gives it the workflow (inspect the mesh, read a face summary from `model.faces`, write a JSON
-rebuild script, export, submit to a gatekeeper that compares the result with the source and reports IoU,
-deviation and the regions where material differs), the tool contract and the script vocabulary. One section
-of that prompt, "Modelling hints", is what you improve. It currently reads:
+REFLECTION_TEMPLATE = """An LLM agent rebuilds 3D parts from STL meshes as parametric CAD designs (a SolidCraft script or an
+OpenSCAD model, depending on the backend). Its system prompt already gives it the workflow (inspect the mesh,
+read a face summary, write the design, export, submit to a gatekeeper that compares the result with the source
+and reports IoU, deviation and the regions where material differs), the tool contract and the modelling
+vocabulary. One section of that prompt, "Modelling hints", is what you improve. It currently reads:
 ```
 <curr_param>
 ```
@@ -277,6 +277,7 @@ def main(
         "--task-model",
         help="Model that runs the copier, e.g. ollama_chat/qwen3.8:27b, openai/<name>, anthropic/claude-sonnet-5-5",
     ),
+    backend: str = typer.Option("solidcraft", help=f"The copier's CAD tool: {', '.join(BACKENDS)}"),
     task_config: list[str] = typer.Option(
         [], "--task-config", help="Config files or key=value pairs for the task model (e.g. gepa_ollama)"
     ),
@@ -300,21 +301,23 @@ def main(
     seed: int = typer.Option(0),
     step_limit: int = typer.Option(30, help="Copier step limit per rollout"),
     minibatch: int = typer.Option(3, help="Rollouts the reflection model sees per proposal"),
-    seed_skills: Path = typer.Option(DEFAULT_SKILLS_FILE, help="The starting block"),
+    seed_skills: Path | None = typer.Option(None, help="The starting block (default: the backend's hints)"),
     snapshots: bool = typer.Option(True, help="Offer pictures (needs a vision-capable task model)"),
 ) -> dict:
     if not task_model or not reflection_model:
         raise typer.BadParameter("Both --task-model and --reflection-model are needed (no fallback between them)")
     if unknown := set(hold_out) - {part.name for part in PARTS}:
         raise typer.BadParameter(f"Unknown parts {sorted(unknown)}")
-    task_spec = [str(DEFAULT_CONFIG_FILE), *task_config, f"agent.step_limit={step_limit}"]
+    if backend not in BACKENDS:
+        raise typer.BadParameter(f"Unknown backend {backend}; available: {list(BACKENDS)}")
+    task_spec = [str(BACKENDS[backend].config), *task_config, f"agent.step_limit={step_limit}"]
     reflection_settings = recursive_merge(*[get_config_from_spec(spec) for spec in reflection_config]).get("model", {})
     reflection = ReflectionLM(**(reflection_settings | {"model_name": reflection_model}))
     adapter = CadCopierAdapter(
         out_dir,
         {
             "model_name": task_model,
-            "backend": "solidcraft",
+            "backend": backend,
             "config_spec": task_spec,
             "cost_limit": None,
             "iou_min": GatekeeperConfig.iou_min,
@@ -330,7 +333,7 @@ def main(
     real = real_train, real_validation
     train, val = datasets(seed, n_train, n_val, hold_out, val_runs, real, out_dir / "real_parts")
     result = gepa.optimize(
-        seed_candidate={SKILLS: seed_skills.read_text().strip()},
+        seed_candidate={SKILLS: (seed_skills or BACKENDS[backend].skills).read_text().strip()},
         trainset=train,
         valset=val,
         adapter=adapter,
@@ -347,6 +350,7 @@ def main(
     task_settings = recursive_merge(*[get_config_from_spec(spec) for spec in task_spec]).get("model", {})
     record = {
         "gepa_version": importlib.metadata.version("gepa"),
+        "backend": backend,
         "task_model": model_record(task_model, task_settings),
         "reflection_model": model_record(reflection_model, reflection_settings),
         "cost_this_invocation": {"task": adapter.task_cost, "reflection": reflection.cost},
