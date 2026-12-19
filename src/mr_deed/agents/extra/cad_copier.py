@@ -9,13 +9,14 @@ observation is cut to `max_observation_chars`, and all but the most recent ones 
 """
 
 import json
-import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 from jinja2 import StrictUndefined, Template
 
 from mr_deed.agents.default import AgentConfig, DefaultAgent
 from mr_deed.exceptions import Submitted
+from mr_deed.utils.cad_backends import solidcraft_problem
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig, compare
 
 GATE_TOOL = "compare_models"
@@ -57,15 +58,17 @@ class CadCopierAgent(DefaultAgent):
         candidate: Path,
         gatekeeper: GatekeeperConfig = GatekeeperConfig(),
         design: Path | None = None,
+        design_check: Callable[[Path], str] = solidcraft_problem,
         config_class: type = CadCopierConfig,
         **kwargs,
     ):
         """`source` is the STL to reproduce and `candidate` the path the model must export its STL to. With
-        `design`, the SolidCraft design the candidate is exported from, the gate also refuses candidates that
-        are not a parametric rebuild (a re-export of the imported mesh or its conversion compares perfectly)."""
+        `design`, the design file the candidate is exported from, the gate also refuses candidates that are not
+        a parametric rebuild (a re-export of the imported mesh or its conversion compares perfectly); what that
+        means in the backend's language is `design_check` (`mr_deed.utils.cad_backends`)."""
         super().__init__(model, env, config_class=config_class, **kwargs)
         self.source, self.candidate, self.gatekeeper = Path(source), Path(candidate), gatekeeper
-        self.design = Path(design) if design else None
+        self.design, self.design_check = Path(design) if design else None, design_check
         self.passed = False
         """Whether the submission passed the gatekeeper (a FAILED give-up does not)."""
         self.best_iou = 0.0
@@ -81,23 +84,7 @@ class CadCopierAgent(DefaultAgent):
 
     def design_problem(self) -> str:
         """Why the design the candidate comes from is not a rebuild: '' when it is, or when none is checked."""
-        if self.design is None:
-            return ""
-        if not self.design.exists():
-            return f"no design at {self.design}: save your rebuild script's design there (`--save`)"
-        result = subprocess.run(
-            ["solidcraft-cli", "eval", str(self.design), "--allow-errors"], capture_output=True, text=True
-        )
-        if result.returncode or not result.stdout.strip():
-            return f"{self.design.name} cannot be evaluated: {result.stderr.strip()[:300]}"
-        types = [feature["type"] for feature in json.loads(result.stdout)["timeline"]]
-        if not types or any("Mesh" in kind for kind in types):
-            return (
-                f"{self.design.name} is not a parametric rebuild (features: {types or 'none'}): the candidate must "
-                "come from your own box, cylinder, hole, sketch and extrude features, never from the imported mesh "
-                "or its conversion"
-            )
-        return ""
+        return self.design_check(self.design) if self.design else ""
 
     def _noted(self, report: dict) -> dict:
         self.best_iou = max(self.best_iou, report.get("iou", 0.0))

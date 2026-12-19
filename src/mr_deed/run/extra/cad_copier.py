@@ -1,8 +1,10 @@
-"""cad-copier: rebuild an STL file as an editable parametric SolidCraft design (issue #19, milestone 2).
+"""cad-copier: rebuild an STL file as an editable parametric CAD design (issue #19, milestone 2).
 
-The agent drives `solidcraft-cli` through bash (config/extra/cad_copier.yaml gives it the workflow and the
-script vocabulary). Every submission is checked by the host: the gatekeeper compares `<out_dir>/target.stl`
-with the source and refuses a failing candidate with its report; see docs/design/3d_model_copier.md.
+The agent drives a headless CAD tool through bash: SolidCraft's `solidcraft-cli` (config/extra/cad_copier.yaml
+gives it the workflow and the script vocabulary) or, with `--backend openscad`, `openscad` on a `.scad` model
+(config/extra/cad_copier_openscad.yaml; issue #30). Every submission is checked by the host: the gatekeeper
+compares `<out_dir>/target.stl` with the source and refuses a failing candidate with its report; see
+docs/design/3d_model_copier.md.
 """
 
 import os
@@ -11,16 +13,17 @@ from pathlib import Path
 import typer
 
 from mr_deed.agents import get_agent
-from mr_deed.config import builtin_config_dir, get_config_from_spec
+from mr_deed.config import get_config_from_spec
 from mr_deed.environments import get_environment
 from mr_deed.models import get_model
 from mr_deed.models.utils.openai_multimodal import DEFAULT_MULTIMODAL_REGEX
+from mr_deed.utils.cad_backends import BACKENDS
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig, gatekeeper_tool
 from mr_deed.utils.cad_snapshots import snapshot_tool
 from mr_deed.utils.serialize import UNSET, recursive_merge
 
-DEFAULT_CONFIG_FILE = builtin_config_dir / "extra" / "cad_copier.yaml"
-DEFAULT_SKILLS_FILE = builtin_config_dir / "extra" / "cad_copier_skills.md"
+DEFAULT_CONFIG_FILE = BACKENDS["solidcraft"].config
+DEFAULT_SKILLS_FILE = BACKENDS["solidcraft"].skills
 
 app = typer.Typer(add_completion=False)
 
@@ -34,8 +37,9 @@ def main(
     model_name: str = typer.Option(
         os.getenv("MRDEED_MODEL_NAME"), "-m", "--model", help="Model name (defaults to MRDEED_MODEL_NAME env var)"
     ),
+    backend: str = typer.Option("solidcraft", help=f"The CAD tool the model writes for: {', '.join(BACKENDS)}"),
     config_spec: list[str] = typer.Option(
-        [str(DEFAULT_CONFIG_FILE)], "-c", "--config", help="Path to config files, filenames, or key-value pairs"
+        [], "-c", "--config", help="Config files, filenames or key-value pairs, merged on top of the backend's config"
     ),
     cost_limit: float | None = typer.Option(None, "-l", "--cost-limit", help="Cost limit. Set to 0 to disable."),
     iou_min: float = typer.Option(GatekeeperConfig.iou_min, help="Volumetric IoU the candidate must reach"),
@@ -48,15 +52,18 @@ def main(
     check_design: bool = typer.Option(
         True, help="Refuse candidates whose design holds mesh features (the imported source or its conversion)"
     ),
-    skills: Path = typer.Option(
-        DEFAULT_SKILLS_FILE, help="Modelling hints rendered into the system prompt (`{{ skills }}`; see issue #29)"
+    skills: Path | None = typer.Option(
+        None, help="Modelling hints rendered into the system prompt (`{{ skills }}`, issue #29; default: the backend's)"
     ),
 ):
     """Returns the agent (its last message holds exit_status and submission)."""
+    if backend not in BACKENDS:
+        raise typer.BadParameter(f"Unknown backend {backend}; available: {list(BACKENDS)}")
+    tool = BACKENDS[backend]
     stl, out_dir = stl.resolve(), out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     config = recursive_merge(
-        *[get_config_from_spec(spec) for spec in config_spec],
+        *[get_config_from_spec(spec) for spec in (str(tool.config), *config_spec)],
         {
             "agent": {
                 "cost_limit": cost_limit if cost_limit is not None else UNSET,
@@ -80,7 +87,8 @@ def main(
             "tools": tools,
             "source": stl,
             "candidate": candidate,
-            "design": out_dir / "target.sc" if check_design else None,
+            "design": out_dir / tool.design if check_design else None,
+            "design_check": tool.check,
             "gatekeeper": gatekeeper,
         },
         default_type="cad_copier",
@@ -93,7 +101,7 @@ def main(
         iou_min=iou_min,
         max_deviation_mm=max_deviation_mm,
         snapshots=snapshots,
-        skills=skills.read_text().strip(),
+        skills=(skills or tool.skills).read_text().strip(),
     )
     print(result.get("submission") or f"(no submission; exit_status={result.get('exit_status')})")
     return agent
