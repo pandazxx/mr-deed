@@ -16,13 +16,17 @@ PLATE = """difference() {
 """
 WEDGE = "polyhedron(points = [[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]], faces = [[0, 1, 2], [0, 3, 1]], convexity = 1);"
 MESH = f"polyhedron(points = [{', '.join(f'[{i}, {i}, 0]' for i in range(80))}], faces = [[0, 1, 2]], convexity = 1);"
+PROFILE = "rotate_extrude(angle = 360) {\n\tpolygon(points = [[8, 0], [15, 0], [15, 20], [8, 20]], paths = undef, convexity = 1);\n}"
+TRACED = PROFILE.replace("[8, 0], [15, 0]", ", ".join(f"[{8 + i / 100}, {i / 10}]" for i in range(200)))
 
 
 def test_the_csg_tree_tells_a_rebuild_from_a_copy():
     assert csg_problem(PLATE, "target.scad") == "" and csg_problem(PLATE + WEDGE, "target.scad") == ""
     assert "imports a file" in csg_problem('import(file = "source.stl", origin = [0, 0]);', "target.scad")
     assert "imports a file" in csg_problem(PLATE + 'surface(file = "map.png");', "target.scad")
-    assert "polyhedron with 80 points is a mesh" in csg_problem(PLATE + MESH, "target.scad")
+    assert "polyhedron with 80 points is a traced mesh" in csg_problem(PLATE + MESH, "target.scad")
+    assert csg_problem(PROFILE, "target.scad") == ""
+    assert "polygon with 202 points is a traced mesh" in csg_problem(TRACED, "target.scad")
     assert (
         csg_problem("group();", "target.scad") == "target.scad has no features: the candidate must be rendered from it"
     )
