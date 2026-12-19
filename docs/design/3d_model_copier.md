@@ -117,7 +117,30 @@ Takeaways:
 4. Measurement and comparison tooling is the richest of the four, and it is already designed for
    agents (`expect`, `delta`, `dry_run`, structured MCP results).
 
-Keep **Mitcad** as the second backend behind the same workflow: its reverse-engineering tools
+### OpenSCAD as a second backend (issue #30)
+
+`mini-extra cad-copier --backend openscad` (and the same flag on `cad-copier-bench`) runs the same
+agent, gate and pictures with OpenSCAD as the modelling tool: the system prompt
+`config/extra/cad_copier_openscad.yaml` teaches the `.scad` vocabulary, the model is written to
+`target.scad` and rendered with `openscad --backend=manifold -o target.stl`, and the design check
+(`mr_deed.utils.cad_backends.openscad_problem`) refuses a copy. What a backend is, in code, is a
+`Backend` record (config, default hints, design file name, design check); the agent takes the check
+as a callable, so a third backend is a yaml and a function, not an `if`.
+
+| | SolidCraft | OpenSCAD |
+|---|---|---|
+| What the model writes | a JSON command list in a vocabulary of its own | a `.scad` program: a language the models have read a lot of, with variables, loops and arithmetic |
+| Deliverable | `target.sc` (history, opens in SolidCraft and Mitcad) + STEP | `target.scad`: plain text, `-D L=70` re-renders with a new value, no CAD application needed to edit or diff |
+| B-rep / STEP | yes | no: meshes only (STL, 3MF, OBJ), so no STEP deliverable (FreeCAD can convert the mesh, without history) |
+| Feature reading | `mesh.convert` + `model.faces` (kernel faces, exact), `inspect.compare` names the faces that differ | `mini-extra cad-faces part.stl`: the mesh's coplanar facets grouped as planes and the smooth facet runs fitted as cylinders (axis, radius, axis point), which gives the same summary without a kernel; the gate's regions and the pictures carry the repair |
+| Rounds, chamfers, threads | `solid.fillet`, `solid.chamfer` on edges | `minkowski`, `offset`, `hull` constructions (or BOSL2, not shipped) |
+| Copy to refuse | a `Mesh*` feature in the timeline | `import()`, `surface()`, or a `polyhedron()` with more than 50 points, checked on the CSG tree `openscad -o target.csg` writes (includes and variables resolved, no geometry evaluated, milliseconds) |
+| Install | one static binary or `pip install solidcraft` | apt's 2021.01 lacks `--backend=manifold` (CGAL booleans take minutes on real parts); use a snapshot AppImage (the Dockerfile layer below) |
+| Pictures | `solidcraft-cli snapshot` | the same: `snapshot_models` renders with SolidCraft whatever the backend, so an OpenSCAD-only image runs with `--no-snapshots` |
+
+Where it stands: see milestone 6 below for the measurements against the SolidCraft numbers.
+
+Keep **Mitcad** as the second CAD-kernel backend behind the same workflow: its reverse-engineering tools
 (Segment Mesh, Fit Surface, Mesh Section) give better fitted-feature reports than SolidCraft's
 `body_topology`, and its analytic conversion is honest about its scope. It needs the Docker image
 below (OpenGL/glib libraries and an X server), so it is a follow-up, not the first milestone. Treat
@@ -206,6 +229,7 @@ FROM python:3.11-slim-bookworm
 
 ARG SOLIDCRAFT_VERSION=0.63.0
 ARG MITCAD_VERSION=0.88.0
+ARG OPENSCAD_SNAPSHOT=2026.12.17
 
 ENV DEBIAN_FRONTEND=noninteractive \
     # software OpenGL for Mitcad renders; `solidcraft-cli snapshot` picks Mesa's lavapipe (Vulkan) itself
@@ -222,6 +246,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libx11-xcb1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
         # software GPU: Mesa llvmpipe (OpenGL) and lavapipe (Vulkan, used by `solidcraft-cli snapshot`)
         libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers \
+        # the one library the OpenSCAD AppImage below leaves to the system (ldd of the 2026.12.17 snapshot)
+        libharfbuzz0b \
     && rm -rf /var/lib/apt/lists/*
 
 # SolidCraft CLI: one binary (needs only libc), checked against the release's SHA256SUMS.txt
@@ -242,6 +268,16 @@ RUN set -eux; cd /tmp; \
     mv squashfs-root mitcad; rm /tmp/mitcad.AppImage; \
     ln -s /opt/mitcad/usr/bin/mitcad-cli /usr/local/bin/mitcad-cli
 
+# OpenSCAD (issue #30, `cad-copier --backend openscad`): a development snapshot, because the copier
+# renders with `--backend=manifold`, which the 2021.01 release in Debian's apt does not have. The
+# AppImage is extracted like Mitcad's; its launcher needs no display for `-o file.stl` / `-o file.csg`.
+RUN set -eux; cd /tmp; \
+    curl -fsSL -o openscad.AppImage \
+        https://files.openscad.org/snapshots/OpenSCAD-${OPENSCAD_SNAPSHOT}-x86_64.AppImage; \
+    chmod +x openscad.AppImage; cd /opt; /tmp/openscad.AppImage --appimage-extract >/dev/null; \
+    mv squashfs-root openscad; rm /tmp/openscad.AppImage; \
+    ln -s /opt/openscad/AppRun /usr/local/bin/openscad
+
 # Gatekeeper (trimesh + manifold3d booleans), the SolidCraft Python wrapper and mr-deed itself.
 # `python -m pip` on purpose: a bare `pip` can resolve to a stale user-level shim on images that
 # put ~/.local/bin on PATH. mr-deed is not on PyPI, so it comes from the GitHub tag.
@@ -252,7 +288,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
         "git+https://github.com/pandazxx/mr-deed.git@${MRDEED_REF}"
 
 WORKDIR /work
-RUN solidcraft-cli --version && mitcad-cli --version \
+RUN solidcraft-cli --version && mitcad-cli --version && openscad --version \
     && python -c "import trimesh, manifold3d, mr_deed"
 ```
 
@@ -290,6 +326,10 @@ there:
   bundle, and every package name exists in Debian bookworm.
 - The AppImage adds about 1 GB extracted, so a SolidCraft-only variant (drop the Mitcad `RUN`) is
   the right default for milestones 1 to 3.
+- OpenSCAD layer (added 2026-12-19): not built as an image yet. The same snapshot AppImage was
+  extracted in the agent container as a user, where `ldd` named `libharfbuzz.so.0` as the only
+  missing library (Debian's `libharfbuzz0b` package supplied it) and `openscad --backend=manifold -o`
+  rendered STLs and `-o file.csg` wrote CSG trees with no display.
 
 ### Suggested milestones
 
