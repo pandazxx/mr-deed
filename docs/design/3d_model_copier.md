@@ -535,6 +535,26 @@ there:
      a pool of 40–60 fetched real parts split by model (`--real-manifest ... --train 0`), 12 or
      more validation parts at two runs each, and a reflection model stronger than the task model.
 
+   *Second run (local models only, OpenSCAD backend; `cad_copier_gepa_poc_9b_openscad.json` next to
+   this file, 2026-12-19).* The pipeline end to end with nothing but the Ollama server: task model
+   `qwen3.5:9b`, reflection model `qwen3.8:27b`, six real parts from the pool split by model (wrench,
+   nut, bracket, shaft for training; bearing and the NoDerivatives vise block for validation, one run
+   each), 30-step limit, `--backend openscad`, 42 rollouts in 5 h 33 min (8 min per rollout against
+   17 min for the 27B). It ran to completion, resumed nothing, and cost nothing. What it learned:
+   nothing yet. The seed block scored 0.195 on the two validation parts; six proposals were made,
+   two were accepted on their minibatch and both scored 0.0 on validation, so the best block is the
+   seed. The proposals themselves are sensible ("submit early, the gate report is your next design
+   spec", "position comes from plane offsets, size from centroid extents", "volume is your first
+   check"), and the reflection model worked from real feedback: on the bracket the 9B spent entire
+   runs on one OpenSCAD parser error (`base = cube(...)`, geometry assigned to a variable), which
+   only a vocabulary rule would fix. What the run does show is the backend's effect on the small
+   model: 29 of 42 rollouts reached the gate (the SolidCraft D4 run reached it on 6 of 12 synthetic
+   parts and on no real part), and the best IoUs per part were nut 0.91, wrench 0.80, bracket 0.37,
+   vise 0.29, bearing 0.10, shaft 0.07. Two single-run validation parts cannot rank blocks for a
+   model this noisy (the same part swung from 0.0 to 0.91 between runs of the seed), which is the
+   D4 conclusion again: validation needs 8 or more parts at two runs each, and that is where the
+   budget of a real run has to go.
+
 6. **OpenSCAD backend (issue #30).** The same agent, gate and pictures with OpenSCAD as the CAD
    tool (`--backend openscad`; the comparison with SolidCraft is in section 2 above).
    *Built:* `mr_deed.utils.cad_backends` (`Backend`, the two design checks), the switch on

@@ -1,0 +1,48 @@
+{
+  "gepa_version": "0.1.4",
+  "backend": "openscad",
+  "task_model": {
+    "model": "ollama_chat/qwen3.5:9b",
+    "provider": "ollama_chat",
+    "model_kwargs": {
+      "max_tokens": 16384,
+      "num_ctx": 65536,
+      "api_base": "http://ollama.lan:11434"
+    }
+  },
+  "reflection_model": {
+    "model": "ollama_chat/qwen3.8:27b",
+    "provider": "ollama_chat",
+    "model_kwargs": {
+      "num_ctx": 65536,
+      "api_base": "http://ollama.lan:11434"
+    }
+  },
+  "cost_this_invocation": {
+    "task": 0.0,
+    "reflection": 0.0
+  },
+  "rollouts": 42,
+  "seed": 0,
+  "train": [
+    "real part 572421_low-pressure-shaft-aft-rev-a",
+    "real part 49297_nut-01",
+    "real part 420879_bracket-32x16",
+    "real part 653654_socket-wrench-10mm"
+  ],
+  "val": [
+    "real part 541192_608-bearing-loose",
+    "real part 53471_vice-moving-block-v20-v026"
+  ],
+  "best_idx": 0,
+  "val_scores": [
+    0.194825,
+    0.0,
+    0.0
+  ],
+  "candidates": [
+    "- Read the plan off the face summary, not off the bounding box: every planar face gives its normal,\n  its plane offset (the signed distance of the plane from the origin along the normal) and the\n  extents of its centroids, so the faces with normal +Z are the top surfaces at their heights, the\n  faces with normal +X the right-hand ends at their x, and so on; a part made only of planar faces is\n  a few `cube`s in a `union()` (or in a `difference()` for pockets) whose corners and sizes come\n  straight from those offsets and extents. Each cylinder gives its axis, radius and a point on the\n  axis: a hole (cut) or a boss (join); its area over 2\u03c0\u00b7radius is its length.\n- On a real part, model the large faces first and treat the small-face share as rounds: fillets show\n  up as thin cylinder bands of small radius along edges or as small faces along edges (add them last,\n  if the gate's remaining regions are thin shells on edges).\n- For a part of planar faces each gate region's `bbox` is literally a box to fix: an\n  `only_in_source` region is material you are missing, so add `translate(bbox min) cube(bbox max \u2212\n  min)` to the union; an `only_in_candidate` region is material you must remove, the same cube in\n  the `difference()`.\n- A region whose bbox is square in two axes and whose faces are cylindrical is a round feature\n  instead: `translate([centre x, centre y, bbox z min]) cylinder(h = bbox z extent, d = bbox side)`\n  (the cylinder stands on its base centre, never on a corner).",
+    "- Read the plan off the face summary, not off the bounding box. Each planar face\n  supplies its normal, its signed plane offset, and the extents of its centroids.\n  A +Z face is a top at that height; +X a right-hand end, etc. In a planar part\n  each cube is sized by ONE face's extents and placed at that face's offset \u2014\n  never by the part's global min\u2013max. Sizing a cube from the overall bbox\n  over-fills by an order of magnitude.\n- Cylindrical faces give axis direction, radius, and a point on the axis;\n  length = face area / (2\u03c0\u00b7r). A hole goes in difference(), a boss in union().\n  Place the cylinder so its base centre sits at the given point \u2014 never at a\n  bbox corner.\n- Build large features first, round (fillet/chamfer) features last. Fillets\n  appear as thin cylinder bands or small faces along edges; add them only after\n  the gate confirms the main volumes are right.\n- Get a first draft to the gate before polishing. A rough union of correctly\n  sized boxes and cylinders is a valid submission; the gate report is your next\n  set of instructions. Do not spend all steps re-examining the mesh \u2014 commit,\n  read the report, fix, resubmit.\n- Gate-report fixes: an only_in_source region is material you are missing \u2014\n  add the matching primitive (box or cylinder) at that location. An\n  only_in_candidate region is excess \u2014 subtract it with difference(). Use the\n  region's bbox as a location and rough-size hint, but confirm from the face\n  summary whether the local geometry is a box or a round; match the primitive\n  to the face, not to the full bbox envelope.\n- Before submitting, sanity-check volume: if your candidate volume exceeds the\n  source by more than ~2\u00d7, the base solid is wrong. Do not patch with smaller\n  cuts; rebuild the main shape from individual face extents.",
+    "- **Confirm the part's location and scale before building anything.** Take the centroids of all plane offsets; that is where the part sits and how big it is. If your first gate check shows the candidate centred far from the source or at a wildly different volume, you misread the offsets \u2014 re-read the face summary rather than patching the model.\n\n- Read the plan off the face summary, not off the bounding box: faces with normal +Z are top surfaces at their plane offset, +X are right ends, and so on. A part of planar faces is a few `cube`s in a `union()` (or `difference()` for pockets) whose corners and sizes come straight from those offsets and extents. Cross-check: your model's bounding box must match the source's within rounding; if it doesn't, you assigned the wrong faces to the wrong roles.\n\n- Each cylindrical face gives its axis, radius, and a point on the axis: a hole (cut) or a boss (join). Its length is the face area divided by 2\u03c0\u00b7radius (equivalently, the extent of its edge loops along the axis).\n\n- On a real part, model the large faces first and treat the small-face share as rounds: fillets show up as thin cylinder bands of small radius along edges or as small faces along edges. Add them last, only if the gate's remaining regions are thin shells on edges.\n\n- **Iterate against the gate, not from scratch.** After each gate report, make the minimal fix for the reported regions and re-check. If you have spent more than three steps since your last check without submitting, stop editing and submit. Rebuilding the whole model to fix one pocket wastes the step budget.\n\n- For a planar region: an `only_in_source` region that sits inside a solid you already built is a pocket to subtract (`difference()` of a cube at that bbox); one outside everything you have is material to add. An `only_in_candidate` region is material to remove the same way. Match the reported bbox exactly \u2014 do not enlarge the fix to \"cover\" the region.\n\n- **Recognise patterns in clustered regions.** Three or more `only_in_source` regions at the same height with similar size are likely a row of holes or slots in a plate: subtract them from the solid you already have, do not add new geometry. A single large `only_in_candidate` slab spanning where those holes should be means your plate is solid where it should be perforated.\n\n- A region whose bbox is square in two axes and whose faces are cylindrical is a round feature: `translate([centre_x, centre_y, bbox_z_min]) cylinder(h = bbox_z_extent, d = bbox_side)`. The cylinder stands on its base centre, never on a corner. If the side is `only_in_source`, subtract it; if `only_in_candidate`, you placed one where it should not be."
+  ]
+}
