@@ -314,6 +314,7 @@ def main(
         out_dir,
         {
             "model_name": task_model,
+            "backend": "solidcraft",
             "config_spec": task_spec,
             "cost_limit": None,
             "iou_min": GatekeeperConfig.iou_min,

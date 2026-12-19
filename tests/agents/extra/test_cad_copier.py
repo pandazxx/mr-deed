@@ -323,3 +323,35 @@ def test_the_design_check_passes_a_parametric_rebuild_and_refuses_a_conversion(t
     cheat.run("copy")
     assert "not a parametric rebuild" in observations(cheat)[0] and "MeshConvertFeature" in observations(cheat)[0]
     assert (cheat.passed, cheat.best_iou) == (False, 0.0)
+
+
+@pytest.mark.skipif(shutil.which("openscad") is None, reason="needs openscad")
+def test_the_openscad_backend_passes_a_rebuild_and_refuses_an_import(toolcall_config, plate, tmp_path):
+    """The whole OpenSCAD path: the model writes target.scad, renders it with openscad and submits; a model
+    that imports the source compares perfectly and is refused by the design check."""
+    from mr_deed.utils.cad_backends import openscad_problem
+
+    source, candidate, _, _ = plate
+    rebuild = (
+        "$fa = 2; $fs = 0.3;\nL = 60; W = 40; T = 8; D = 6; inset = 8;\ndifference() {\n  cube([L, W, T]);\n"
+        "  for (x = [inset, L - inset]) for (y = [inset, W - inset]) translate([x, y, -1]) cylinder(h = T + 2, d = D);\n}\n"
+    )
+    render = f"openscad --backend=manifold -o {candidate} {candidate.parent / 'target.scad'}"
+    agent = make_agent(
+        source,
+        candidate,
+        toolcall_config,
+        (
+            "bash",
+            {"command": f"cat > {candidate.parent / 'target.scad'} <<'SCAD'\nimport(\"{source}\");\nSCAD\n{render}"},
+        ),
+        ("bash", {"command": SUBMIT}),
+        ("bash", {"command": f"cat > {candidate.parent / 'target.scad'} <<'SCAD'\n{rebuild}SCAD\n{render}"}),
+        ("bash", {"command": SUBMIT}),
+    )
+    agent.design, agent.design_check = candidate.parent / "target.scad", openscad_problem
+    info = agent.run("copy the plate")
+    assert (info["exit_status"], agent.passed, agent.n_calls) == ("Submitted", True, 4)
+    refused = observations(agent)[1]
+    assert "Submission refused" in refused and "imports a file" in refused and agent.best_iou > 0.99
+    assert info["gate"]["passed"] and info["gate"]["iou"] > 0.995

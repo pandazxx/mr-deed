@@ -16,6 +16,7 @@ from mr_deed.models.test_models import make_toolcall_output  # noqa: E402
 from mr_deed.run.benchmarks.cad_copier import main as bench  # noqa: E402
 from mr_deed.run.benchmarks.utils.cad_parts import PARTS, random_set, sample, topology  # noqa: E402
 from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE, DEFAULT_SKILLS_FILE, main  # noqa: E402
+from mr_deed.utils.cad_backends import BACKENDS  # noqa: E402
 
 SUBMIT = "cat <<'EOF'\nCOMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\nrebuilt as target.sc\nEOF"
 
@@ -50,6 +51,7 @@ def test_run_script_rebuilds_and_submits(tmp_path):
         stl=part.write(tmp_path),
         out_dir=tmp_path / "out",
         model_name="test-model",
+        backend="solidcraft",
         config_spec=[str(DEFAULT_CONFIG_FILE), model_config(tmp_path)],
         cost_limit=10.0,
         iou_min=0.995,
@@ -72,6 +74,50 @@ def test_run_script_rebuilds_and_submits(tmp_path):
     assert json.loads((tmp_path / "out" / "cad_copier.traj.json").read_text())["info"]["exit_status"] == "Submitted"
 
 
+def test_the_openscad_backend_swaps_prompt_design_file_and_hints(tmp_path):
+    """`--backend openscad` teaches OpenSCAD, reads `target.scad` and its own hints; `-c` merges on top."""
+    part = PARTS[0]
+    export_candidate(part, tmp_path / "out")
+    agent = main(
+        stl=part.write(tmp_path),
+        out_dir=tmp_path / "out",
+        model_name="test-model",
+        backend="openscad",
+        config_spec=[model_config(tmp_path), "agent.step_limit=1"],
+        cost_limit=10.0,
+        iou_min=0.995,
+        max_deviation_mm=0.1,
+        snapshots=False,
+        check_design=True,
+        skills=None,
+    )
+    system = agent.messages[0]["content"]
+    assert "openscad --backend=manifold" in system and "target.scad" in system and "solidcraft" not in system.lower()
+    assert BACKENDS["openscad"].skills.read_text().strip() in system and "snapshot_models" not in system
+    assert (agent.design, agent.design_check, agent.config.step_limit) == (
+        tmp_path / "out" / "target.scad",
+        BACKENDS["openscad"].check,
+        1,
+    )
+    refused = next(m["content"] for m in agent.messages if m.get("role") == "tool")
+    assert "no design at" in refused and "OpenSCAD" in refused and not agent.passed
+    assert agent.messages[-1]["extra"]["exit_status"] == "LimitsExceeded"
+    with pytest.raises(typer.BadParameter, match="Unknown backend"):
+        main(
+            stl=part.write(tmp_path),
+            out_dir=tmp_path / "out",
+            model_name="test-model",
+            backend="freecad",
+            config_spec=[],
+            cost_limit=None,
+            iou_min=0.995,
+            max_deviation_mm=0.1,
+            snapshots=False,
+            check_design=True,
+            skills=None,
+        )
+
+
 def test_benchmark_records_pass_rate_steps_and_cost(tmp_path):
     part = PARTS[0]
     export_candidate(part, tmp_path / "bench" / part.name)
@@ -86,6 +132,7 @@ def test_benchmark_records_pass_rate_steps_and_cost(tmp_path):
         random=0,
         seed=0,
         model_name="test-model",
+        backend="solidcraft",
         config_spec=[str(DEFAULT_CONFIG_FILE), model_config(tmp_path)],
         cost_limit=10.0,
         iou_min=0.995,
@@ -113,6 +160,7 @@ def test_benchmark_refuses_unknown_parts(tmp_path):
             random=0,
             seed=0,
             model_name="test-model",
+            backend="solidcraft",
             config_spec=[],
             cost_limit=None,
             snapshots=False,
@@ -137,6 +185,7 @@ def test_benchmark_runs_on_given_stl_files(tmp_path):
         random=0,
         seed=0,
         model_name="test-model",
+        backend="solidcraft",
         config_spec=[str(DEFAULT_CONFIG_FILE), model_config(tmp_path)],
         cost_limit=10.0,
         iou_min=0.995,
@@ -177,6 +226,7 @@ def test_benchmark_runs_random_dimensions_with_given_skills(tmp_path):
         random=2,
         seed=7,
         model_name="test-model",
+        backend="solidcraft",
         config_spec=[str(DEFAULT_CONFIG_FILE), model_config(tmp_path)],
         cost_limit=10.0,
         iou_min=0.995,
