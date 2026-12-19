@@ -3,7 +3,10 @@ config file (`model_class`), so no SolidCraft and no patching is needed. The mod
 gate judges the STL already waiting at the candidate path."""
 
 import json
+import os
 import random
+import subprocess
+import sys
 
 import pytest
 import typer
@@ -195,3 +198,13 @@ def test_benchmark_runs_random_dimensions_with_given_skills(tmp_path):
 def test_sampling_gives_up_with_a_clear_error_instead_of_hanging():
     with pytest.raises(ValueError, match="no draw of plate_with_holes kept its topology in 0 tries"):
         sample(PARTS[0], random.Random(0), tries=0)
+
+
+def test_run_script_stops_early_without_solidcraft_cli(tmp_path):
+    """Without solidcraft-cli the model spends its steps searching the disk for it; refuse to start instead."""
+    stl = PARTS[0].write(tmp_path)
+    env = {k: v for k, v in os.environ.items() if k != "PATH"} | {"PATH": str(tmp_path)}
+    command = [sys.executable, "-m", "mr_deed.run.extra.cad_copier", "--stl", str(stl), "-o", str(tmp_path / "out")]
+    result = subprocess.run([*command, "-m", "test-model"], capture_output=True, text=True, env=env)
+    assert result.returncode != 0 and "solidcraft-cli is not on PATH" in result.stdout + result.stderr
+    assert not (tmp_path / "out" / "cad_copier.traj.json").exists()

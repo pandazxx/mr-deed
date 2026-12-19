@@ -6,6 +6,7 @@ with the source and refuses a failing candidate with its report; see docs/design
 """
 
 import os
+import shutil
 from pathlib import Path
 
 import typer
@@ -53,6 +54,12 @@ def main(
     ),
 ):
     """Returns the agent (its last message holds exit_status and submission)."""
+    if (snapshots or check_design) and shutil.which("solidcraft-cli") is None:
+        raise typer.BadParameter(
+            "solidcraft-cli is not on PATH: the copier models in SolidCraft through it, and the pictures and the "
+            "design check run it on this host (install it with `uv pip install solidcraft`, see "
+            "docs/design/3d_model_copier.md)"
+        )
     stl, out_dir = stl.resolve(), out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     config = recursive_merge(

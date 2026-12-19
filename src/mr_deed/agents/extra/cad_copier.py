@@ -20,6 +20,7 @@ from mr_deed.utils.cad_gatekeeper import GatekeeperConfig, compare
 
 GATE_TOOL = "compare_models"
 SNAPSHOT_TOOL = "snapshot_models"
+PICTURE_TAG = "<MRDEED_MULTIMODAL_CONTENT>"
 
 
 class CadCopierConfig(AgentConfig):
@@ -135,11 +136,14 @@ class CadCopierAgent(DefaultAgent):
         there and verified, so the model need not spend further turns (or fail to produce) a submission."""
         output = super().execute_action(action)
         limit = self.config.max_observation_chars
-        if action.get("name") != SNAPSHOT_TOOL and len(text := output["output"]) > limit:  # pictures are not text
-            output["output"] = (
-                f"{text[: limit * 3 // 4]}\n[... {len(text) - limit} characters omitted: write long results to a "
-                f"file and inspect them with python3 or `mini-extra cad-faces` ...]\n{text[-limit // 4 :]}"
-            )
+        if action.get("name") != SNAPSHOT_TOOL:  # only the snapshot tool returns pictures
+            # a picture tag in any other output is text (the model printed a file that contains one), not an image
+            output["output"] = (text := output["output"].replace(PICTURE_TAG, "<picture tag as text>"))
+            if len(text) > limit:
+                output["output"] = (
+                    f"{text[: limit * 3 // 4]}\n[... {len(text) - limit} characters omitted: write long results to "
+                    f"a file and inspect them with python3 or `mini-extra cad-faces` ...]\n{text[-limit // 4 :]}"
+                )
         if action.get("name") == GATE_TOOL and output["returncode"] in (0, 1):
             report = json.loads(output["output"])
             ours = Path(action["arguments"]["candidate"]).resolve() == self.candidate.resolve()
