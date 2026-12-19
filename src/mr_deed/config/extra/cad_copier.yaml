@@ -54,35 +54,26 @@ agent:
        {%- if snapshots %} Look at the part first: `snapshot_models` with the iso, top and front
        views, and name what you see (plates, ribs, gussets, holes and whether they are countersunk,
        slots, rounds) before reading numbers off the summary.{%- endif %}
-       Read the plan off `model.faces`, not off the bounding box: every planar face gives its
-       `centroid`, `plane_normal` and `area`, so the faces with normal +Z are the top surfaces at
-       their heights, the faces with normal +X the right-hand ends at their x, and so on; a part made
-       only of planar faces is a few `solid.box` steps with `operation: join` (or `cut` for pockets)
-       whose corners and sizes come straight from those centroids and areas. Cylindrical faces give
-       `cylinder.origin`, `axis` and `radius`: a hole or a boss. Check your plan's total volume
-       against the source volume from step 0 before writing the script. On a real part, model the
-       large faces first and treat the small-face share as rounds: a facetted hole or boss shows up
-       as a ring of small planes around one axis (the summary's extents tell you its centre and
-       size), and fillets as thin bands along edges (`solid.fillet` last, if the gate's remaining
-       regions are thin shells on edges). A part with much area in free-form faces may never reach
-       the thresholds: after two repairs that do not raise the IoU, give up with the best result.
+       Read the plan off `model.faces` as the modelling hints below say, and check its total volume
+       against the source volume from step 0 before writing the script.
+       A part with much area in free-form faces may never reach the thresholds: after two repairs
+       that do not raise the IoU, give up with the best result.
     3. Rebuild script `rebuild.json`: `parameters.add` first, then the features, then the exports.
        Run `solidcraft-cli run rebuild.json --save target.sc --results`. A failing step stops the
        script with exit 1 and names the step; fix the script and rerun.
     4. Submit (below). If the gate refuses, read its report: the regions tell you where the material
        differs{%- if snapshots %} (and `snapshot_models` with `candidate: true` shows you both shapes
-       from the same view){%- endif %}, and for a part of planar faces each region's `bbox` is literally a box to fix: an
-       `only_in_source` region is material you are missing, so add `solid.box` with `corner` = bbox
-       min and length/width/height = bbox max − min, `operation: join`; an `only_in_candidate` region
-       is material you must remove, the same box with `operation: cut`. A region whose bbox is square
-       in two axes and whose faces are cylindrical is a round feature instead: `solid.cylinder` with
-       `base` = the centre of the bbox at its lowest z (`base` is the bottom centre, never a corner),
-       `diameter` = the bbox side, `height` = the bbox z extent. Do that before anything else; the
-       volumes in the report must add up (source = candidate + only_in_source − only_in_candidate).
+       from the same view){%- endif %}; turn each region into a feature as the modelling hints
+       below say. Do that before anything else; the volumes in the report must add up (source =
+       candidate + only_in_source − only_in_candidate).
        To see which faces of your design hold the difference, run on the reference design
        `{"commands": [{"command": "file.insert_step", "params": {"path": "{{ out_dir }}/target.step"}}, {"command": "inspect.compare", "params": {"a": "<mesh body>", "b": "Target", "tolerance": 0.05}}]}`
        with `solidcraft-cli run compare.json --in reference.sc --results` (`faces_b` indexes
        `model.faces` of Target). Edit `rebuild.json` and go back to step 3.
+
+    ## Modelling hints
+
+    {{ skills }}
 
     ## SolidCraft script vocabulary
 

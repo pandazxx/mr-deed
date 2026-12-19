@@ -1,13 +1,14 @@
 """Popular mechanical models from printables.com for the copier benchmark (issue #25).
 
 The listing comes from Printables' public GraphQL API (no account needed): `morePrints` ordered by likes
-in the Mechanical Parts category. Each STL is fetched from Printables' file host, where it sits next to
-the preview image the API points at, and its size is checked against the API's `fileSize`. The manifest
+in the chosen categories (default: Mechanical Parts). Each STL is fetched from Printables' file host, where
+it sits next to the preview image the API points at, and its size is checked against the API's `fileSize`. The manifest
 records model, author, URL and licence for attribution; only Creative Commons licences are kept by
 default. MakerWorld has no anonymous API (its search answers empty and model pages answer 403), so it
 is not a source here.
 """
 
+import hashlib
 import json
 import re
 import time
@@ -28,6 +29,9 @@ HEADERS = {
     "graphql-client-version": "v2",
 }
 MECHANICAL_PARTS = "51"
+CATEGORIES = {"mechanical-parts": MECHANICAL_PARTS, "tools": "49", "engineering": "93"}
+"""Printables category ids for `--printables-category` (Hobby & Makers > Mechanical Parts and Tools,
+Learning > Engineering); any other id from Printables' `categories` query works too."""
 FIELDS = (
     "id name slug likesCount downloadCount license { name } user { publicUsername } "
     "stls { id name fileSize filePreviewPath }"
@@ -36,9 +40,9 @@ FIELDS = (
 
 @dataclass
 class FetchConfig:
-    category: str = MECHANICAL_PARTS
+    categories: tuple[str, ...] = (MECHANICAL_PARTS,)
     count: int = 10
-    """Closed STL files to keep."""
+    """Closed STL files to keep per category (a model listed in two categories is kept once)."""
     max_file_bytes: int = 4_000_000
     licenses: tuple[str, ...] = ("Creative Commons",)
     """Accepted licence name prefixes."""
@@ -92,10 +96,11 @@ def download(url: str, path: Path, size: int) -> str:
 
 
 def mesh_info(path: Path) -> dict:
+    """Facts about a downloaded mesh, as it is: open meshes are reported, never repaired."""
     mesh = trimesh.load(path, force="mesh")
     return {
         "closed": bool(mesh.is_watertight),
-        "bodies": len(mesh.split(only_watertight=False)),
+        "bodies": len(mesh.split(only_watertight=False, repair=False, engine="scipy")),
         "faces": len(mesh.faces),
         "volume_mm3": round(float(mesh.volume), 1) if mesh.is_watertight else None,
         "extents_mm": np.round(mesh.extents, 1).tolist(),
@@ -103,15 +108,27 @@ def mesh_info(path: Path) -> dict:
 
 
 def fetch(out_dir: Path, config: FetchConfig = FetchConfig()) -> list[dict]:
-    """Download `config.count` closed STLs of the category's most-liked models into `out_dir` (one file per
+    """Download `config.count` closed STLs of each category's most-liked models into `out_dir` (one file per
     model) and write manifest.json (kept) and skipped.json (why the others were left out)."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    kept, skipped, cursor = [], [], ""
-    while len(kept) < config.count:
-        page = popular(config.category, config.page_size, cursor)
+    kept, skipped = [], []
+    for category in config.categories:
+        fetch_category(category, out_dir, config, kept, skipped)
+    (out_dir / "manifest.json").write_text(json.dumps(kept, indent=2))
+    (out_dir / "skipped.json").write_text(json.dumps(skipped, indent=2))
+    return kept
+
+
+def fetch_category(category: str, out_dir: Path, config: FetchConfig, kept: list[dict], skipped: list[dict]) -> None:
+    """Append up to `config.count` new models of one category to `kept`, and the rejected ones to `skipped`."""
+    seen, target, cursor = {record["id"] for record in kept}, len(kept) + config.count, ""
+    while len(kept) < target:
+        page = popular(category, config.page_size, cursor)
         for item in page["items"]:
-            if len(kept) >= config.count:
+            if len(kept) >= target:
                 break
+            if item["id"] in seen:
+                continue
             record = {
                 "id": item["id"],
                 "name": item["name"],
@@ -119,6 +136,7 @@ def fetch(out_dir: Path, config: FetchConfig = FetchConfig()) -> list[dict]:
                 "url": f"https://www.printables.com/model/{item['id']}-{item['slug']}",
                 "license": item["license"]["name"],
                 "likes": item["likesCount"],
+                "category": category,
             }
             if not item["license"]["name"].startswith(config.licenses):
                 skipped.append(record | {"reason": "licence not accepted"})
@@ -136,10 +154,33 @@ def fetch(out_dir: Path, config: FetchConfig = FetchConfig()) -> list[dict]:
                 path.unlink()
                 skipped.append(record | {"reason": "mesh not closed", "source_file": files[0]["name"]})
                 continue
-            kept.append(record | {"file": path.name, "source_file": files[0]["name"]} | info)
+            seen.add(item["id"])
+            kept.append(
+                record
+                | {"file": path.name, "source_file": files[0]["name"], "stl_url": stl_url(files[0])}
+                | {"bytes": files[0]["fileSize"], "sha256": sha256(path)}
+                | info
+            )
         cursor = page["cursor"]
         if not page["items"] or not cursor:
             break
-    (out_dir / "manifest.json").write_text(json.dumps(kept, indent=2))
-    (out_dir / "skipped.json").write_text(json.dumps(skipped, indent=2))
-    return kept
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def fetch_listed(records: list[dict], out_dir: Path) -> list[Path]:
+    """The STLs of manifest records (`fetch` writes a manifest; config/extra/cad_copier_real_parts.json is the
+    copier's fixed real-part set), downloaded into `out_dir` unless already there, each checked against its
+    sha256 so every run scores the same files."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for record in records:
+        path = out_dir / record["file"]
+        if not path.exists() and (problem := download(record["stl_url"], path, record["bytes"])):
+            raise RuntimeError(problem)
+        if sha256(path) != record["sha256"]:
+            raise ValueError(f"{path} does not match the manifest's sha256; delete it to download it again")
+        paths.append(path)
+    return paths

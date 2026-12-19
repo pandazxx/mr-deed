@@ -373,6 +373,55 @@ there:
    headless; what remains is the script vocabulary for the system prompt (Mitcad's own
    `add_feature` definitions, documented in its `commands.md`).
 
+5. **Prompt optimization with GEPA (issue #29).** Learn the modelling hints from trajectories
+   instead of rewriting them by hand.
+   *Built:* the hints are now their own block, `config/extra/cad_copier_skills.md`, rendered into
+   the system prompt at `{{ skills }}` under "Modelling hints"; the workflow, the host contract and
+   the script vocabulary stay in the yaml and are not optimized. `cad-copier` and
+   `cad-copier-bench` take `--skills FILE`. `cad-copier-bench --random N --seed S` runs synthetic
+   parts with random dimensions (`cad_parts.sample`: one overall scale and a ±15 % jitter per
+   dimension, rounded to 0.5 mm, redrawn when the topology changes), and `--real` runs the fixed
+   real-part set `config/extra/cad_copier_real_parts.json` (the five Printables parts above, each
+   with its STL URL and sha256, so every run scores the same files).
+   `mini-extra cad-copier-gepa` (`run/benchmarks/cad_copier_gepa.py`, `pip install 'mr-deed[gepa]'`)
+   wraps the copier in a `GEPAAdapter`: a rollout scores best IoU + 0.25 for a pass, and the
+   reflection model gets per rollout the last gate report with its regions, design-check refusals,
+   nudges, steps, pictures and the give-up text. It never sees a real part's name: real parts are
+   "a real mechanical part", and the file name is replaced in the agent's own give-up text.
+   **Training data.** The plan is real parts. Fetch a pool of 40–60 models across categories, then
+   let `--real-manifest` split it by model (never one model on both sides) into training and
+   validation (`--real-val-share`, default 0.3). Models under a NoDerivatives licence go to
+   validation only, because a block learned from them, or a design rebuilt from them, would be a
+   derivative (the vise block in the fixed set is one). Synthetic parts (`--train`, `--val`, with
+   `--hold-out` shapes kept for validation and listed first) are the smoke-test configuration: the
+   models that matter already pass them, so they give no signal. Use `--train 0` for a real-part
+   run. Validation parts run twice each (`--val-runs 2`, `--val 12`), since one run is as noisy as
+   the gains; `--real-val` adds the fixed five-part set. The task model and the reflection model
+   are set independently, each a litellm name plus config files or `key=value` pairs
+   (`--task-config`, `--reflection-config`), with presets for the three provider kinds:
+
+   ```bash
+   mini-extra cad-copier-bench -o pool --printables 20 --fetch-only \
+     --printables-category mechanical-parts --printables-category tools --printables-category engineering
+   mini-extra cad-copier-gepa -o gepa_run --real-manifest pool/printables/manifest.json --train 0 --val 0 \
+     --task-model ollama_chat/qwen3.8:27b --task-config gepa_ollama \
+     --reflection-model anthropic/claude-sonnet-5-5 --reflection-config gepa_claude \
+     --step-limit 40 --max-rollouts 150 --max-cost 20
+   # an OpenAI-compatible server (vLLM, llama.cpp, LM Studio, Ollama's /v1) for either model:
+   #   --reflection-model openai/<served-name> --reflection-config gepa_openai_compatible \
+   #   --reflection-config model.model_kwargs.api_base=http://<host>:<port>/v1
+   ```
+
+   `gepa_run/gepa` is GEPA's state (rerunning the same command resumes; a file `gepa.stop` there
+   stops it gracefully), and `gepa_run/rollouts` holds one copier run per evaluation with the block
+   it used. The results are `best_skills.md` and `summary.json`: the gepa version; models,
+   providers and settings such as `num_ctx`, never keys; cost per model for the last invocation;
+   and every candidate with its validation score. The reflection call is plain text through
+   litellm with the same model config as the copier, so local and custom endpoints report $0
+   (`cost_tracking: ignore_errors` in their presets) and `--max-cost` effectively limits the cloud
+   model. The `gepa_ollama` preset sets `num_ctx` to 65536: on real parts the copier filled 32k
+   tokens by step ~40.
+
 ## Appendix: spike scripts
 
 Rebuild script (the hole at x=52 is the deliberate error; the correct value is 50):

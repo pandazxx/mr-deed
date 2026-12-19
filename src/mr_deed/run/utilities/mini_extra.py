@@ -24,6 +24,11 @@ subcommands = [
     ("mr_deed.run.utilities.cad_faces", ["cad-faces"], "Summarize a SolidCraft model.faces result for the copier"),
     ("mr_deed.run.extra.cad_copier", ["cad-copier"], "Rebuild an STL as a parametric SolidCraft design"),
     ("mr_deed.run.benchmarks.cad_copier", ["cad-copier-bench"], "Run the cad-copier on the synthetic parts"),
+    (
+        "mr_deed.run.benchmarks.cad_copier_gepa",
+        ["cad-copier-gepa"],
+        "Optimize the cad-copier's modelling hints with GEPA (needs mr-deed[gepa])",
+    ),
 ]
 
 

@@ -6,6 +6,7 @@ with the source and refuses a failing candidate with its report; see docs/design
 """
 
 import os
+import shutil
 from pathlib import Path
 
 import typer
@@ -20,6 +21,7 @@ from mr_deed.utils.cad_snapshots import snapshot_tool
 from mr_deed.utils.serialize import UNSET, recursive_merge
 
 DEFAULT_CONFIG_FILE = builtin_config_dir / "extra" / "cad_copier.yaml"
+DEFAULT_SKILLS_FILE = builtin_config_dir / "extra" / "cad_copier_skills.md"
 
 app = typer.Typer(add_completion=False)
 
@@ -47,8 +49,18 @@ def main(
     check_design: bool = typer.Option(
         True, help="Refuse candidates whose design holds mesh features (the imported source or its conversion)"
     ),
+    skills: Path = typer.Option(
+        DEFAULT_SKILLS_FILE, help="Modelling hints rendered into the system prompt (`{{ skills }}`; see issue #29)"
+    ),
 ):
     """Returns the agent (its last message holds exit_status and submission)."""
+    if (snapshots or check_design) and shutil.which("solidcraft-cli") is None:
+        raise typer.BadParameter(
+            "solidcraft-cli is not on PATH: the copier models in SolidCraft through it, and the pictures and the "
+            "design check run it on this host. Install the release binary from "
+            "https://github.com/tangency-labs/solidcraft/releases (solidcraft-cli-<version>-linux-x86_64.tar.gz, "
+            "see the Dockerfile in docs/design/3d_model_copier.md) somewhere on PATH"
+        )
     stl, out_dir = stl.resolve(), out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     config = recursive_merge(
@@ -89,6 +101,7 @@ def main(
         iou_min=iou_min,
         max_deviation_mm=max_deviation_mm,
         snapshots=snapshots,
+        skills=skills.read_text().strip(),
     )
     print(result.get("submission") or f"(no submission; exit_status={result.get('exit_status')})")
     return agent

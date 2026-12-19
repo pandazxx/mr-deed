@@ -1,0 +1,112 @@
+[
+  {
+    "id": "653654",
+    "name": "Screw Set M3 M4 M5 M6 M7 M8 M10, ISO 4017",
+    "author": "Jerryie",
+    "url": "https://www.printables.com/model/653654-screw-set-m3-m4-m5-m6-m7-m8-m10-iso-4017",
+    "license": "Creative Commons \u2014 Public Domain",
+    "likes": 8033,
+    "file": "653654_socket-wrench-10mm.stl",
+    "source_file": "socket wrench 10mm.stl",
+    "closed": true,
+    "bodies": 1,
+    "faces": 4038,
+    "volume_mm3": 2361.5,
+    "extents_mm": [
+      14.7,
+      14.7,
+      22.2
+    ],
+    "stl_url": "https://files.printables.com/media/prints/653654/stls/5154035_7eb29a0a-26d2-4da6-9bd3-12e0cab1dffc_ce019d3d-696f-4aa7-9bab-3728fff742ae/socket-wrench-10mm.stl",
+    "bytes": 201984,
+    "sha256": "8ee674fb3b288047c73f42cb28f1acde8be4251a6bb58b3bea15e1bb7df40338"
+  },
+  {
+    "id": "541192",
+    "name": "Print in place bearings",
+    "author": "Jerryie",
+    "url": "https://www.printables.com/model/541192-print-in-place-bearings",
+    "license": "Creative Commons \u2014 Attribution  \u2014 Share Alike",
+    "likes": 7583,
+    "file": "541192_608-bearing-loose.stl",
+    "source_file": "608_bearing_loose.stl",
+    "closed": true,
+    "bodies": 2,
+    "faces": 7340,
+    "volume_mm3": 2154.9,
+    "extents_mm": [
+      22.0,
+      22.0,
+      7.0
+    ],
+    "stl_url": "https://files.printables.com/media/prints/541192/stls/4450632_debc99ba-ab7b-4bd1-8513-34b0f3018725/608_bearing.stl",
+    "bytes": 367084,
+    "sha256": "25e2f41146ab67bad2b3044e7e04dd1da2d47f2656184c02d8a52974d704f97b"
+  },
+  {
+    "id": "420879",
+    "name": "Corner Bracket v2 (optimized for 3D printing)",
+    "author": "3D_Workspace",
+    "url": "https://www.printables.com/model/420879-corner-bracket-v2-optimized-for-3d-printing",
+    "license": "Creative Commons \u2014 Attribution  \u2014 Noncommercial",
+    "likes": 6757,
+    "file": "420879_bracket-32x16.stl",
+    "source_file": "Bracket_32x16.stl",
+    "closed": true,
+    "bodies": 1,
+    "faces": 10204,
+    "volume_mm3": 5550.4,
+    "extents_mm": [
+      32.0,
+      32.0,
+      16.0
+    ],
+    "stl_url": "https://files.printables.com/media/prints/420879/stls/3522881_e9929ce1-b7f2-4d39-b82b-b58b7ad01ddd/bracket_32x16.stl",
+    "bytes": 510284,
+    "sha256": "36614ed5d229ea5119eacd11902d1b73636e74ab4f06c3243804ee46cc4a2b25"
+  },
+  {
+    "id": "53471",
+    "name": "Miniature Vise 2.0 (much easier to assemble and 100% printable)",
+    "author": "HD_Creator",
+    "url": "https://www.printables.com/model/53471-miniature-vise-20-much-easier-to-assemble-and-100",
+    "license": "Creative Commons \u2014 Attribution  \u2014 Noncommercial  \u2014  NoDerivatives",
+    "likes": 4225,
+    "file": "53471_vice-moving-block-v20-v026.stl",
+    "source_file": "vice-moving-block-v20-_v026.stl",
+    "closed": true,
+    "bodies": 1,
+    "faces": 722,
+    "volume_mm3": 10811.9,
+    "extents_mm": [
+      20.0,
+      30.0,
+      30.0
+    ],
+    "stl_url": "https://files.printables.com/media/prints/53471/stls/530164_49cae216-f49d-4ac7-9deb-1de2b261b85d/vice-moving-block-v20-_v026.stl",
+    "bytes": 36184,
+    "sha256": "3b545a9374e07bca1298955bca58e3089954c72e7b26f02ec7e52a799dc68f4a"
+  },
+  {
+    "id": "37231",
+    "name": "Mechanically Articulated Arm",
+    "author": "shokwav",
+    "url": "https://www.printables.com/model/37231-mechanically-articulated-arm",
+    "license": "Creative Commons \u2014 Attribution  \u2014 Noncommercial",
+    "likes": 3788,
+    "file": "37231_90-turn-arm-mount.stl",
+    "source_file": "90-turn-arm-mount.stl",
+    "closed": true,
+    "bodies": 1,
+    "faces": 1266,
+    "volume_mm3": 20214.2,
+    "extents_mm": [
+      25.0,
+      75.0,
+      25.0
+    ],
+    "stl_url": "https://files.printables.com/media/prints/37231/stls/367714_b9abc07b-191d-4fea-9306-469d3aad60ff/90-turn-arm-mount.stl",
+    "bytes": 63384,
+    "sha256": "9f27d7c9c0c1e7ae8b515ac1fd73f7b39fb56eb6429db195472450cbb686aa2d"
+  }
+]

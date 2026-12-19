@@ -1,0 +1,5 @@
+# The Claude API, e.g. `anthropic/claude-sonnet-5-5` or `anthropic/claude-opus-5-5`; the key comes from
+# ANTHROPIC_API_KEY. Costs are tracked from litellm's prices.
+model:
+  model_kwargs:
+    max_tokens: 16384  # a rewritten block plus its reasoning; the API requires an explicit limit
