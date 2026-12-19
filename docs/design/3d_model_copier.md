@@ -535,6 +535,33 @@ there:
      a pool of 40–60 fetched real parts split by model (`--real-manifest ... --train 0`), 12 or
      more validation parts at two runs each, and a reflection model stronger than the task model.
 
+6. **OpenSCAD backend (issue #30).** The same agent, gate and pictures with OpenSCAD as the CAD
+   tool (`--backend openscad`; the comparison with SolidCraft is in section 2 above).
+   *Built:* `mr_deed.utils.cad_backends` (`Backend`, the two design checks), the switch on
+   `cad-copier`, `cad-copier-bench` and `cad-copier-gepa`, `config/extra/cad_copier_openscad.yaml`
+   and its hints, and `mini-extra cad-faces part.stl`, which groups a mesh's facets into planes and
+   fits cylinders to its smooth facet runs so the model gets the same face summary without a kernel
+   conversion.
+   *Measured (2026-12-19, `qwen3.8:27b`, pictures, 64k context, OpenSCAD 2026.12.17 snapshot, one
+   run each):* **all 12 synthetic parts passed, in 3 to 6 steps** (plate with holes 3, stepped block
+   4, bushing 3, boss plate 4, L-bracket 3, slot plate 4, flanged shaft 3, hex nut 3, pocket block 3,
+   bolt-circle disc 3, T-slot rail 6, open box 4; IoU 0.998 to 1.0), against 6 to 29 steps for the
+   same workflow on the SolidCraft backend. Every run was face summary, one picture call,
+   `target.scad`, render, gate: the model wrote idiomatic OpenSCAD on the first try (variables at the
+   top, `for` loops over hole positions, `difference()` with cuts 1 mm longer), and a `-D` re-render
+   with another value is the editability check. The step count is the backend's win: no reference
+   conversion, no face-list export, no JSON vocabulary to get wrong.
+   Real parts, same setup, 60 steps: socket wrench best IoU **0.993** (SolidCraft: 0.97; 14 versions
+   of `target.scad`, 9 gate checks, an honest design with hexagonal and square sockets), 608 bearing
+   0.970 (SolidCraft: 0.93), but that design read a 480-point cross-section off the mesh with trimesh
+   and fed it to `rotate_extrude`: a copy in 2D, which the design check now refuses (`polygon()` and
+   `polyhedron()` are limited to 50 points alike). The bracket, vise block and arm mount runs were
+   lost with the container they ran in and are to be repeated; until then the real-part comparison
+   is two parts, both ahead of SolidCraft, one of them for the wrong reason. Both real runs ended on
+   the step limit rather than a give-up: the 27B spends most of its 60 steps on `trimesh` analysis
+   in Python (46 of 49 bash steps on the wrench) and ignores the nudges, so the budget text in the
+   OpenSCAD prompt deserves the same tightening the SolidCraft one got.
+
 ## Appendix: spike scripts
 
 Rebuild script (the hole at x=52 is the deliberate error; the correct value is 50):
