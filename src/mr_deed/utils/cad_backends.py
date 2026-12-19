@@ -48,7 +48,7 @@ def solidcraft_problem(design: Path) -> str:
 
 def openscad_problem(design: Path) -> str:
     """The CSG export resolves every include, variable and loop without evaluating geometry (milliseconds), so
-    an `import()` hidden in a library or a mesh pasted as a `polyhedron()` shows up as such."""
+    an `import()` hidden in a library or a mesh pasted as a `polyhedron()` or `polygon()` shows up as such."""
     if not design.exists():
         return f"no design at {design}: write your OpenSCAD model there"
     csg = design.with_suffix(".csg")
@@ -58,17 +58,22 @@ def openscad_problem(design: Path) -> str:
     return csg_problem(csg.read_text(), design.name)
 
 
-def csg_problem(tree: str, name: str, max_polyhedron_points: int = 50) -> str:
-    """`tree` is OpenSCAD's CSG export of the design `name`."""
+def csg_problem(tree: str, name: str, max_traced_points: int = 50) -> str:
+    """`tree` is OpenSCAD's CSG export of the design `name`. A profile or a solid with more than
+    `max_traced_points` points was traced off the mesh (a cross-section fed to `rotate_extrude`, say), not drawn."""
     rebuild = (
         "the candidate must come from your own cube, cylinder, polygon, extrude and boolean features, never from "
         "the source mesh"
     )
     if re.search(r"\b(import|surface)\(", tree):
         return f"{name} is not a parametric rebuild: it imports a file; {rebuild}"
-    points = [block.count("[") for block in re.findall(r"polyhedron\(points = \[(.*?)\], faces", tree, re.S)]
-    if points and max(points) > max_polyhedron_points:
-        return f"{name} is not a parametric rebuild: a polyhedron with {max(points)} points is a mesh; {rebuild}"
+    traced = [
+        (kind, block.count("["))
+        for kind, block in re.findall(r"(polyhedron|polygon)\(points = \[(.*?)\], (?:faces|paths)", tree, re.S)
+    ]
+    if traced and max(points for _, points in traced) > max_traced_points:
+        kind, points = max(traced, key=lambda item: item[1])
+        return f"{name} is not a parametric rebuild: a {kind} with {points} points is a traced mesh; {rebuild}"
     if not re.search(r"\b(cube|cylinder|sphere|polyhedron|polygon|square|circle|text)\(", tree):
         return f"{name} has no features: the candidate must be rendered from it"
     return ""
