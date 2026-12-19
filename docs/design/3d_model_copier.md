@@ -422,6 +422,79 @@ there:
    model. The `gepa_ollama` preset sets `num_ctx` to 65536: on real parts the copier filled 32k
    tokens by step ~40.
 
+   *First run (D4, 2026-12-17; all numbers in `cad_copier_gepa_run1.json` next to this file).*
+   **This run was a pipeline shakedown, not progress on the milestone.** It trained a 9B model on
+   synthetic parts; the milestone's gap is `qwen3.8:27b` on real parts, which this run does not
+   touch (see the real-part rows below). What it validated: the adapter, the resume, the
+   feedback, and the need for a larger validation set.
+   Models: only those on the local Ollama server, the weakest usable one as the task model and the
+   best as the reflection model. Task model `qwen3.5:9b` (9B, Q4_K_M). With the seed block and a
+   30-step limit it passed 2 of the first 7 default parts; it fails by never reaching the gate
+   (on the boss plate it rewrote `rebuild.json` a dozen times without running it, nudges
+   ignored). Reflection model `qwen3.8:27b`, the dense 27B with the best real-part mean so far.
+   `qwen3-coder:30b` (no thinking; below the floor earlier) and a community "uncensored" 9B were
+   left out. The run: 20 random training parts (no open box, no T-slot rail), 6 validation parts,
+   minibatch 3, 150 evaluations (156 copier runs), about 10.5 h on one Ollama server.
+   GEPA proposed 16 blocks and accepted 9 on their minibatch. On validation (6 parts, one run
+   each) none beat the seed: seed 0.623; accepted blocks 0.401, 0.182, 0.112, **0.416**, 0.027,
+   0.252, 0.144, 0.304, 0.180. Most grew from 17 to 34–39 lines.
+   Validation was too small to decide, as a held-out check of the seed against the best learned
+   block (candidate 4) shows. Setup: `qwen3.5:9b`, 30 steps, 12 random parts with
+   `--seed 100` covering every shape (the two held-out shapes included) plus the five real
+   parts, one run each:
+
+   | Part | Seed: IoU (steps) | Candidate 4: IoU (steps) |
+   |---|---|---|
+   | plate with holes | 0.000 (30) | **1.000 pass** (25) |
+   | boss plate | 0.419 | 0.419 |
+   | L-bracket | 0.183 | 0.240 |
+   | stepped block | 0.000 | 0.763 |
+   | slot plate | 0.916 | 0.880 |
+   | flanged shaft | 0.090 | 0.999 (two separate bodies: fails on deviation, 5.5 mm) |
+   | bushing | **0.997 pass** (21) | **0.997 pass** (21) |
+   | hex nut | 0.000 | 0.152 |
+   | pocket block | 0.000 | 0.615 |
+   | bolt-circle disc | 0.000 | 0.000 |
+   | T-slot rail (held out) | 0.000 | 0.862 |
+   | open box (held out) | 0.310 | 0.319 |
+   | **synthetic: passed / mean IoU / gate reached** | **1 / 0.243 / 6 of 12** | **2 / 0.604 / 11 of 12** |
+   | socket wrench | 0.000 | 0.113 |
+   | 608 bearing | 0.000 | 0.000 |
+   | corner bracket | 0.000 | 0.000 |
+   | vise block | 0.000 | 0.000 |
+   | arm mount | 0.431 | 0.338 |
+   | **real: mean IoU** | **0.086** | **0.090** |
+
+   Candidate 4 (`cad_copier_gepa_run1_candidate4.md` next to this file) is a "submit early" block:
+   after reading `model.faces`, write one primitive sized to the bounding box and get a gate
+   report, then treat the regions as literal join/cut edits. That fixes the 9B model's main
+   failure: it reached the gate on 11 of 12 synthetic parts against 6, and its mean IoU rose from
+   0.24 to 0.60. It does not help on real parts at 30 steps (both ≈ 0.09). The block names
+   actions that do not exist (`write_script`, `submit`); the model read them as "write the
+   script, then check it". Because of those, it is kept here as a record of the run, not shipped as
+   a config.
+   The flanged shaft at IoU 0.999 that failed on a 5.5 mm deviation is not a stray triangle. The
+   script made the flange and the shaft as two `operation: new` bodies, not a join. The exported
+   STL is two closed bodies touching at z = 5.5 with internal faces, and 8 % of the candidate's
+   surface samples lie 5.5 mm from the source surface. A percentile criterion would not change the
+   verdict (the 99th percentile is 5.5 mm too). What the gate lacks is a message saying why.
+   Conclusions:
+   - The default stays the seed. A small-model block would need candidate 4's idea (one
+     primitive, then a gate report) rewritten in the real actions, and a check on the stronger
+     models, which already pass the synthetic set.
+   - Six single-run validation parts are too few to rank blocks for a model this noisy: the
+     ranking was reversed on held-out data. The defaults are now 12 validation parts at two runs
+     each (`--val 12 --val-runs 2`).
+   - The run exposed a bug: with `--val 6` the validation set only cycled through the first
+     six shapes, so the held-out shapes were never validated. Fixed: held-out shapes now come
+     first.
+   - D5 (a second round on real parts) is conditional on the learned block raising the
+     real-part mean above 0.68 with `qwen3.8:27b`. Not triggered: on real parts the 9B model
+     scores about 0.09 either way.
+   - The run the milestone needs is the one issue #29 describes: `qwen3.8:27b` as the task model,
+     a pool of 40–60 fetched real parts split by model (`--real-manifest ... --train 0`), 12 or
+     more validation parts at two runs each, and a reflection model stronger than the task model.
+
 ## Appendix: spike scripts
 
 Rebuild script (the hole at x=52 is the deliberate error; the correct value is 50):
