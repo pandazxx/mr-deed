@@ -95,6 +95,7 @@ def adapter(tmp_path) -> CadCopierAdapter:
             "cost_limit": None,
             "iou_min": 0.995,
             "max_deviation_mm": 0.1,
+            "backend": "solidcraft",
             "snapshots": False,
             "check_design": False,
         },

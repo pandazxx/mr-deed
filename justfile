@@ -60,4 +60,20 @@ doctor:
         echo "note    $cmd not found (optional; only needed by specific environments/run scripts)"
       fi
     done
+    # the 3d-model copier (cad-copier, cad-copier-bench, cad-copier-gepa) runs these on the host
+    if command -v solidcraft-cli >/dev/null 2>&1; then
+      echo "ok      solidcraft-cli $(solidcraft-cli --version 2>/dev/null | head -1)"
+    else
+      echo "note    solidcraft-cli not found (the copier's pictures and default backend; release binary from"
+      echo "        https://github.com/tangency-labs/solidcraft/releases or 'pip install solidcraft')"
+    fi
+    if command -v openscad >/dev/null 2>&1; then
+      if openscad --help 2>&1 | grep -q -- '--backend'; then
+        echo "ok      openscad $(openscad --version 2>&1 | head -1)"
+      else
+        echo "note    openscad found but without --backend=manifold (2021.01 release?); the copier needs a snapshot build"
+      fi
+    else
+      echo "note    openscad not found (the copier's --backend openscad; pkgs.openscad-unstable in the dev shell)"
+    fi
     exit "$status"

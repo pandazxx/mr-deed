@@ -15,8 +15,8 @@ import typer
 from mr_deed.config import builtin_config_dir
 from mr_deed.run.benchmarks.utils.cad_parts import PARTS, random_set
 from mr_deed.run.benchmarks.utils.printables import CATEGORIES, FetchConfig, fetch, fetch_listed
-from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE, DEFAULT_SKILLS_FILE
 from mr_deed.run.extra.cad_copier import main as run_copier
+from mr_deed.utils.cad_backends import BACKENDS
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig
 
 REAL_PARTS = builtin_config_dir / "extra" / "cad_copier_real_parts.json"
@@ -43,8 +43,9 @@ def main(
     model_name: str = typer.Option(
         os.getenv("MRDEED_MODEL_NAME"), "-m", "--model", help="Model name (defaults to MRDEED_MODEL_NAME env var)"
     ),
+    backend: str = typer.Option("solidcraft", help=f"The CAD tool the model writes for: {', '.join(BACKENDS)}"),
     config_spec: list[str] = typer.Option(
-        [str(DEFAULT_CONFIG_FILE)], "-c", "--config", help="Path to config files, filenames, or key-value pairs"
+        [], "-c", "--config", help="Config files, filenames or key-value pairs, merged on top of the backend's config"
     ),
     cost_limit: float | None = typer.Option(None, "-l", "--cost-limit", help="Cost limit per part"),
     iou_min: float = typer.Option(GatekeeperConfig.iou_min, help="Volumetric IoU the candidate must reach"),
@@ -53,7 +54,7 @@ def main(
     ),
     snapshots: bool = typer.Option(True, help="Offer the snapshot_models tool (needs a vision-capable model)"),
     check_design: bool = typer.Option(True, help="Refuse candidates not built from parametric features"),
-    skills: Path = typer.Option(DEFAULT_SKILLS_FILE, help="Modelling hints for the system prompt"),
+    skills: Path | None = typer.Option(None, help="Modelling hints for the system prompt (default: the backend's)"),
 ) -> dict:
     if unknown := set(parts) - {part.name for part in PARTS}:
         raise typer.BadParameter(f"Unknown parts {sorted(unknown)}; available: {[part.name for part in PARTS]}")
@@ -80,6 +81,7 @@ def main(
             stl=source(part_dir),
             out_dir=part_dir,
             model_name=model_name,
+            backend=backend,
             config_spec=config_spec,
             cost_limit=cost_limit,
             iou_min=iou_min,
