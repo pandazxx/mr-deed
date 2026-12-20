@@ -197,7 +197,9 @@ GEPA saves its state in `RUN_DIR/gepa` after every iteration (a proposal with it
 
 Rerunning the *same command* with the same `-o` resumes: GEPA reloads its candidates and scores,
 the rollout directories keep counting up, and `--max-rollouts` is compared with the total across
-resumes (raise it to continue a finished run). `summary.json` is rewritten at every end and its
+resumes (raise it to continue a finished run). GEPA scores the seed on the validation set before
+it reads the saved state; the adapter answers that pass from the state without rollouts, so a
+resume costs only the iteration that was in flight. `summary.json` is rewritten at every end and its
 `cost_this_invocation` covers only the last invocation. Keep the pool manifest, the seed and the
 model options unchanged between resumes; a different `--seed` or manifest is a different split and
 belongs in a new directory.

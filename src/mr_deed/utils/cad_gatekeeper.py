@@ -61,8 +61,10 @@ def regions(a: trimesh.Trimesh, b: trimesh.Trimesh, side: str, min_volume: float
 
 
 def _distances(points: np.ndarray, mesh: trimesh.Trimesh) -> np.ndarray:
-    # closest_point materializes every candidate triangle per point, so large batches exhaust memory
-    return np.concatenate([trimesh.proximity.closest_point(mesh, chunk)[1] for chunk in np.array_split(points, 20)])
+    # closest_point materializes every nearby triangle per point, all of them for a point far from the
+    # mesh, so the batch size is bounded by points × faces (a 19k-face mesh took 4 GB in batches of 1000)
+    chunks = max(1, -(-len(points) * len(mesh.faces) // 500_000))
+    return np.concatenate([trimesh.proximity.closest_point(mesh, chunk)[1] for chunk in np.array_split(points, chunks)])
 
 
 def deviation(a: trimesh.Trimesh, b: trimesh.Trimesh, samples: int) -> dict:

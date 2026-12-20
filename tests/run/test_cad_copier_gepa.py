@@ -139,12 +139,10 @@ def test_gepa_evolves_hints_and_workflow_in_turn(tmp_path):
         rewritten = "- a rewritten hint" if "Modelling hints" in prompt else "1. Submit first, no preflight."
         return f"```\n{rewritten}\n```"
 
-    copier = adapter(tmp_path)
-    result = gepa.optimize(
+    settings = dict(
         seed_candidate={SKILLS: "- the seed hint", WORKFLOW: SEED_WORKFLOW},
         trainset=[FAILING, PASSING],
         valset=[PASSING],
-        adapter=copier,
         reflection_lm=reflect,
         max_metric_calls=6,
         acceptance_criterion="improvement_or_equal",  # the scripted task model scores every block alike
@@ -155,6 +153,7 @@ def test_gepa_evolves_hints_and_workflow_in_turn(tmp_path):
         ),
         run_dir=str(tmp_path / "gepa_out" / "gepa"),
     )
+    result = gepa.optimize(adapter=adapter(tmp_path), **settings)
     assert result.candidates[0] == {SKILLS: "- the seed hint", WORKFLOW: SEED_WORKFLOW}
     assert {SKILLS: "- a rewritten hint", WORKFLOW: SEED_WORKFLOW} in result.candidates
     assert not any(c[WORKFLOW] == "1. Submit first, no preflight." for c in result.candidates)
@@ -165,6 +164,10 @@ def test_gepa_evolves_hints_and_workflow_in_turn(tmp_path):
     rollouts = tmp_path / "gepa_out" / "rollouts"
     assert {path.read_text() for path in rollouts.glob("*/skills.md")} == {"- the seed hint", "- a rewritten hint"}
     assert {path.read_text() for path in rollouts.glob("*/workflow.md")} == {SEED_WORKFLOW}
+    # resuming: GEPA scores the seed on the validation set again before it loads the state; no rollout is spent
+    n_rollouts = len(list(rollouts.iterdir()))
+    resumed = gepa.optimize(adapter=adapter(tmp_path), **settings)
+    assert resumed.candidates == result.candidates and len(list(rollouts.iterdir())) == n_rollouts
 
 
 def test_a_workflow_that_breaks_the_contract_scores_zero_without_a_rollout(tmp_path):

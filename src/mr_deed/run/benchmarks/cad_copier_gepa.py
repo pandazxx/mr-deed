@@ -89,8 +89,9 @@ REFLECTION_TEMPLATES = {
         "candidate to get a gate report, how much analysis before writing, how many repairs before giving up,\n"
         "generalized from these runs (no numbers of a particular part). Keep the tool calls `inspect_source`,\n"
         "`render_design` and `compare_models` and the file names (they are the contract with the host; a workflow\n"
-        "that drops one is rejected unrun), do not restate the hints, the tool descriptions or the vocabulary,\n"
-        "and stay under 40 lines.",
+        "that drops one is rejected unrun), name files by their bare names (the task gives the real paths; never\n"
+        "copy a `<...>` placeholder), do not restate the hints, the tool descriptions or the vocabulary, and stay\n"
+        "under 40 lines.",
     ),
 }
 """GEPA's reflection prompt per component; `<curr_param>` and `<side_info>` are GEPA's placeholders, `<prompt>`
@@ -216,12 +217,13 @@ class CadCopierAdapter:
     def __post_init__(self):
         rollouts = self.out_dir / "rollouts"
         self.n_rollouts = len(list(rollouts.iterdir())) if rollouts.exists() else 0
+        self.resuming = (self.out_dir / "gepa" / "gepa_state.bin").exists()
         """Numbers the rollout directories; counted once so a resumed run continues the sequence."""
 
     def evaluate(self, batch: list[Task], candidate: dict[str, str], capture_traces: bool = False) -> EvaluationBatch:
-        if problem := self.problem(candidate):
-            # rejected unrun: GEPA discards a proposal that scores below its parent, so no rollout is spent
-            runs = [[{"name": task.name, "task": task.describe(), "score": 0.0, "problem": problem}] for task in batch]
+        if skipped := self.problem(candidate) or self.seed_already_scored():
+            # unrun: GEPA discards a proposal that scores below its parent, so no rollout is spent
+            runs = [[{"name": task.name, "task": task.describe(), "score": 0.0, "problem": skipped}] for task in batch]
         else:
             runs = [[self.rollout(task, candidate) for _ in range(task.runs)] for task in batch]
         return EvaluationBatch(
@@ -232,6 +234,13 @@ class CadCopierAdapter:
 
     def problem(self, candidate: dict[str, str]) -> str:
         return workflow_problem(candidate[WORKFLOW]) if WORKFLOW in candidate else ""
+
+    def seed_already_scored(self) -> str:
+        """GEPA scores the seed on the validation set before it loads a saved state, which then replaces the scores."""
+        if not self.resuming:
+            return ""
+        self.resuming = False
+        return "resumed: the saved GEPA state has the seed's validation scores"
 
     def rollout(self, task: Task, candidate: dict[str, str]) -> dict:
         rollout_dir = self.out_dir / "rollouts" / f"{self.n_rollouts:05d}_{task.name}"
