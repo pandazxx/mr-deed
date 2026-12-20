@@ -452,6 +452,8 @@ there:
    #   --reflection-config model.model_kwargs.api_base=http://<host>:<port>/v1
    ```
 
+   The operator's manual for multi-day runs (every option, budget arithmetic, stop and resume,
+   example commands) is `docs/usage/cad_copier_gepa.md`.
    `gepa_run/gepa` is GEPA's state (rerunning the same command resumes; a file `gepa.stop` there
    stops it gracefully), and `gepa_run/rollouts` holds one copier run per evaluation with the block
    it used. The results are `best_skills.md` and `summary.json`: the gepa version; models,
