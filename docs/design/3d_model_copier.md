@@ -117,7 +117,30 @@ Takeaways:
 4. Measurement and comparison tooling is the richest of the four, and it is already designed for
    agents (`expect`, `delta`, `dry_run`, structured MCP results).
 
-Keep **Mitcad** as the second backend behind the same workflow: its reverse-engineering tools
+### OpenSCAD as a second backend (issue #30)
+
+`mini-extra cad-copier --backend openscad` (and the same flag on `cad-copier-bench`) runs the same
+agent, gate and pictures with OpenSCAD as the modelling tool: the system prompt
+`config/extra/cad_copier_openscad.yaml` teaches the `.scad` vocabulary, the model is written to
+`target.scad` and rendered with `openscad --backend=manifold -o target.stl`, and the design check
+(`mr_deed.utils.cad_backends.openscad_problem`) refuses a copy. What a backend is, in code, is a
+`Backend` record (config, default hints, design file name, design check); the agent takes the check
+as a callable, so a third backend is a yaml and a function, not an `if`.
+
+| | SolidCraft | OpenSCAD |
+|---|---|---|
+| What the model writes | a JSON command list in a vocabulary of its own | a `.scad` program: a language the models have read a lot of, with variables, loops and arithmetic |
+| Deliverable | `target.sc` (history, opens in SolidCraft and Mitcad) + STEP | `target.scad`: plain text, `-D L=70` re-renders with a new value, no CAD application needed to edit or diff |
+| B-rep / STEP | yes | no: meshes only (STL, 3MF, OBJ), so no STEP deliverable (FreeCAD can convert the mesh, without history) |
+| Feature reading | `mesh.convert` + `model.faces` (kernel faces, exact), `inspect.compare` names the faces that differ | `mini-extra cad-faces part.stl`: the mesh's coplanar facets grouped as planes and the smooth facet runs fitted as cylinders (axis, radius, axis point), which gives the same summary without a kernel; the gate's regions and the pictures carry the repair |
+| Rounds, chamfers, threads | `solid.fillet`, `solid.chamfer` on edges | `minkowski`, `offset`, `hull` constructions (or BOSL2, not shipped) |
+| Copy to refuse | a `Mesh*` feature in the timeline | `import()`, `surface()`, or a `polyhedron()` with more than 50 points, checked on the CSG tree `openscad -o target.csg` writes (includes and variables resolved, no geometry evaluated, milliseconds) |
+| Install | one static binary or `pip install solidcraft` | apt's 2021.01 lacks `--backend=manifold` (CGAL booleans take minutes on real parts); use a snapshot AppImage (the Dockerfile layer below) |
+| Pictures | `solidcraft-cli snapshot` | the same: `snapshot_models` renders with SolidCraft whatever the backend, so an OpenSCAD-only image runs with `--no-snapshots` |
+
+Where it stands: see milestone 6 below for the measurements against the SolidCraft numbers.
+
+Keep **Mitcad** as the second CAD-kernel backend behind the same workflow: its reverse-engineering tools
 (Segment Mesh, Fit Surface, Mesh Section) give better fitted-feature reports than SolidCraft's
 `body_topology`, and its analytic conversion is honest about its scope. It needs the Docker image
 below (OpenGL/glib libraries and an X server), so it is a follow-up, not the first milestone. Treat
@@ -206,6 +229,7 @@ FROM python:3.11-slim-bookworm
 
 ARG SOLIDCRAFT_VERSION=0.63.0
 ARG MITCAD_VERSION=0.88.0
+ARG OPENSCAD_SNAPSHOT=2026.12.17
 
 ENV DEBIAN_FRONTEND=noninteractive \
     # software OpenGL for Mitcad renders; `solidcraft-cli snapshot` picks Mesa's lavapipe (Vulkan) itself
@@ -222,6 +246,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libx11-xcb1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
         # software GPU: Mesa llvmpipe (OpenGL) and lavapipe (Vulkan, used by `solidcraft-cli snapshot`)
         libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers \
+        # the one library the OpenSCAD AppImage below leaves to the system (ldd of the 2026.12.17 snapshot)
+        libharfbuzz0b \
     && rm -rf /var/lib/apt/lists/*
 
 # SolidCraft CLI: one binary (needs only libc), checked against the release's SHA256SUMS.txt
@@ -242,6 +268,16 @@ RUN set -eux; cd /tmp; \
     mv squashfs-root mitcad; rm /tmp/mitcad.AppImage; \
     ln -s /opt/mitcad/usr/bin/mitcad-cli /usr/local/bin/mitcad-cli
 
+# OpenSCAD (issue #30, `cad-copier --backend openscad`): a development snapshot, because the copier
+# renders with `--backend=manifold`, which the 2021.01 release in Debian's apt does not have. The
+# AppImage is extracted like Mitcad's; its launcher needs no display for `-o file.stl` / `-o file.csg`.
+RUN set -eux; cd /tmp; \
+    curl -fsSL -o openscad.AppImage \
+        https://files.openscad.org/snapshots/OpenSCAD-${OPENSCAD_SNAPSHOT}-x86_64.AppImage; \
+    chmod +x openscad.AppImage; cd /opt; /tmp/openscad.AppImage --appimage-extract >/dev/null; \
+    mv squashfs-root openscad; rm /tmp/openscad.AppImage; \
+    ln -s /opt/openscad/AppRun /usr/local/bin/openscad
+
 # Gatekeeper (trimesh + manifold3d booleans), the SolidCraft Python wrapper and mr-deed itself.
 # `python -m pip` on purpose: a bare `pip` can resolve to a stale user-level shim on images that
 # put ~/.local/bin on PATH. mr-deed is not on PyPI, so it comes from the GitHub tag.
@@ -252,7 +288,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
         "git+https://github.com/pandazxx/mr-deed.git@${MRDEED_REF}"
 
 WORKDIR /work
-RUN solidcraft-cli --version && mitcad-cli --version \
+RUN solidcraft-cli --version && mitcad-cli --version && openscad --version \
     && python -c "import trimesh, manifold3d, mr_deed"
 ```
 
@@ -290,6 +326,10 @@ there:
   bundle, and every package name exists in Debian bookworm.
 - The AppImage adds about 1 GB extracted, so a SolidCraft-only variant (drop the Mitcad `RUN`) is
   the right default for milestones 1 to 3.
+- OpenSCAD layer (added 2026-12-19): not built as an image yet. The same snapshot AppImage was
+  extracted in the agent container as a user, where `ldd` named `libharfbuzz.so.0` as the only
+  missing library (Debian's `libharfbuzz0b` package supplied it) and `openscad --backend=manifold -o`
+  rendered STLs and `-o file.csg` wrote CSG trees with no display.
 
 ### Suggested milestones
 
@@ -412,6 +452,8 @@ there:
    #   --reflection-config model.model_kwargs.api_base=http://<host>:<port>/v1
    ```
 
+   The operator's manual for multi-day runs (every option, budget arithmetic, stop and resume,
+   example commands) is `docs/usage/cad_copier_gepa.md`.
    `gepa_run/gepa` is GEPA's state (rerunning the same command resumes; a file `gepa.stop` there
    stops it gracefully), and `gepa_run/rollouts` holds one copier run per evaluation with the block
    it used. The results are `best_skills.md` and `summary.json`: the gepa version; models,
@@ -421,6 +463,139 @@ there:
    (`cost_tracking: ignore_errors` in their presets) and `--max-cost` effectively limits the cloud
    model. The `gepa_ollama` preset sets `num_ctx` to 65536: on real parts the copier filled 32k
    tokens by step ~40.
+
+   *First run (D4, 2026-12-17; all numbers in `cad_copier_gepa_run1.json` next to this file).*
+   **This run was a pipeline shakedown, not progress on the milestone.** It trained a 9B model on
+   synthetic parts; the milestone's gap is `qwen3.8:27b` on real parts, which this run does not
+   touch (see the real-part rows below). What it validated: the adapter, the resume, the
+   feedback, and the need for a larger validation set.
+   Models: only those on the local Ollama server, the weakest usable one as the task model and the
+   best as the reflection model. Task model `qwen3.5:9b` (9B, Q4_K_M). With the seed block and a
+   30-step limit it passed 2 of the first 7 default parts; it fails by never reaching the gate
+   (on the boss plate it rewrote `rebuild.json` a dozen times without running it, nudges
+   ignored). Reflection model `qwen3.8:27b`, the dense 27B with the best real-part mean so far.
+   `qwen3-coder:30b` (no thinking; below the floor earlier) and a community "uncensored" 9B were
+   left out. The run: 20 random training parts (no open box, no T-slot rail), 6 validation parts,
+   minibatch 3, 150 evaluations (156 copier runs), about 10.5 h on one Ollama server.
+   GEPA proposed 16 blocks and accepted 9 on their minibatch. On validation (6 parts, one run
+   each) none beat the seed: seed 0.623; accepted blocks 0.401, 0.182, 0.112, **0.416**, 0.027,
+   0.252, 0.144, 0.304, 0.180. Most grew from 17 to 34–39 lines.
+   Validation was too small to decide, as a held-out check of the seed against the best learned
+   block (candidate 4) shows. Setup: `qwen3.5:9b`, 30 steps, 12 random parts with
+   `--seed 100` covering every shape (the two held-out shapes included) plus the five real
+   parts, one run each:
+
+   | Part | Seed: IoU (steps) | Candidate 4: IoU (steps) |
+   |---|---|---|
+   | plate with holes | 0.000 (30) | **1.000 pass** (25) |
+   | boss plate | 0.419 | 0.419 |
+   | L-bracket | 0.183 | 0.240 |
+   | stepped block | 0.000 | 0.763 |
+   | slot plate | 0.916 | 0.880 |
+   | flanged shaft | 0.090 | 0.999 (two separate bodies: fails on deviation, 5.5 mm) |
+   | bushing | **0.997 pass** (21) | **0.997 pass** (21) |
+   | hex nut | 0.000 | 0.152 |
+   | pocket block | 0.000 | 0.615 |
+   | bolt-circle disc | 0.000 | 0.000 |
+   | T-slot rail (held out) | 0.000 | 0.862 |
+   | open box (held out) | 0.310 | 0.319 |
+   | **synthetic: passed / mean IoU / gate reached** | **1 / 0.243 / 6 of 12** | **2 / 0.604 / 11 of 12** |
+   | socket wrench | 0.000 | 0.113 |
+   | 608 bearing | 0.000 | 0.000 |
+   | corner bracket | 0.000 | 0.000 |
+   | vise block | 0.000 | 0.000 |
+   | arm mount | 0.431 | 0.338 |
+   | **real: mean IoU** | **0.086** | **0.090** |
+
+   Candidate 4 (`cad_copier_gepa_run1_candidate4.md` next to this file) is a "submit early" block:
+   after reading `model.faces`, write one primitive sized to the bounding box and get a gate
+   report, then treat the regions as literal join/cut edits. That fixes the 9B model's main
+   failure: it reached the gate on 11 of 12 synthetic parts against 6, and its mean IoU rose from
+   0.24 to 0.60. It does not help on real parts at 30 steps (both ≈ 0.09). The block names
+   actions that do not exist (`write_script`, `submit`); the model read them as "write the
+   script, then check it". Because of those, it is kept here as a record of the run, not shipped as
+   a config.
+   The flanged shaft at IoU 0.999 that failed on a 5.5 mm deviation is not a stray triangle. The
+   script made the flange and the shaft as two `operation: new` bodies, not a join. The exported
+   STL is two closed bodies touching at z = 5.5 with internal faces, and 8 % of the candidate's
+   surface samples lie 5.5 mm from the source surface. A percentile criterion would not change the
+   verdict (the 99th percentile is 5.5 mm too). What the gate lacks is a message saying why.
+   Conclusions:
+   - The default stays the seed. A small-model block would need candidate 4's idea (one
+     primitive, then a gate report) rewritten in the real actions, and a check on the stronger
+     models, which already pass the synthetic set.
+   - Six single-run validation parts are too few to rank blocks for a model this noisy: the
+     ranking was reversed on held-out data. The defaults are now 12 validation parts at two runs
+     each (`--val 12 --val-runs 2`).
+   - The run exposed a bug: with `--val 6` the validation set only cycled through the first
+     six shapes, so the held-out shapes were never validated. Fixed: held-out shapes now come
+     first.
+   - D5 (a second round on real parts) is conditional on the learned block raising the
+     real-part mean above 0.68 with `qwen3.8:27b`. Not triggered: on real parts the 9B model
+     scores about 0.09 either way.
+   - The run the milestone needs is the one issue #29 describes: `qwen3.8:27b` as the task model,
+     a pool of 40–60 fetched real parts split by model (`--real-manifest ... --train 0`), 12 or
+     more validation parts at two runs each, and a reflection model stronger than the task model.
+
+   *Second run (local models only, OpenSCAD backend; `cad_copier_gepa_poc_9b_openscad.json` next to
+   this file, 2026-12-19).* The pipeline end to end with nothing but the Ollama server: task model
+   `qwen3.5:9b`, reflection model `qwen3.8:27b`, six real parts from the pool split by model (wrench,
+   nut, bracket, shaft for training; bearing and the NoDerivatives vise block for validation, one run
+   each), 30-step limit, `--backend openscad`, 42 rollouts in 5 h 33 min (8 min per rollout against
+   17 min for the 27B). It ran to completion, resumed nothing, and cost nothing. What it learned:
+   nothing yet. The seed block scored 0.195 on the two validation parts; six proposals were made,
+   two were accepted on their minibatch and both scored 0.0 on validation, so the best block is the
+   seed. The proposals themselves are sensible ("submit early, the gate report is your next design
+   spec", "position comes from plane offsets, size from centroid extents", "volume is your first
+   check"), and the reflection model worked from real feedback: on the bracket the 9B spent entire
+   runs on one OpenSCAD parser error (`base = cube(...)`, geometry assigned to a variable), which
+   only a vocabulary rule would fix. What the run does show is the backend's effect on the small
+   model: 29 of 42 rollouts reached the gate (the SolidCraft D4 run reached it on 6 of 12 synthetic
+   parts and on no real part), and the best IoUs per part were nut 0.91, wrench 0.80, bracket 0.37,
+   vise 0.29, bearing 0.10, shaft 0.07. Two single-run validation parts cannot rank blocks for a
+   model this noisy (the same part swung from 0.0 to 0.91 between runs of the seed), which is the
+   D4 conclusion again: validation needs 8 or more parts at two runs each, and that is where the
+   budget of a real run has to go.
+
+6. **OpenSCAD backend (issue #30).** The same agent, gate and pictures with OpenSCAD as the CAD
+   tool (`--backend openscad`; the comparison with SolidCraft is in section 2 above).
+   *Built:* `mr_deed.utils.cad_backends` (`Backend`, the two design checks), the switch on
+   `cad-copier`, `cad-copier-bench` and `cad-copier-gepa`, `config/extra/cad_copier_openscad.yaml`
+   and its hints, and `mini-extra cad-faces part.stl`, which groups a mesh's facets into planes and
+   fits cylinders to its smooth facet runs so the model gets the same face summary without a kernel
+   conversion.
+   *Measured (2026-12-19, `qwen3.8:27b`, pictures, 64k context, OpenSCAD 2026.12.17 snapshot, one
+   run each):* **all 12 synthetic parts passed, in 3 to 6 steps** (plate with holes 3, stepped block
+   4, bushing 3, boss plate 4, L-bracket 3, slot plate 4, flanged shaft 3, hex nut 3, pocket block 3,
+   bolt-circle disc 3, T-slot rail 6, open box 4; IoU 0.998 to 1.0), against 6 to 29 steps for the
+   same workflow on the SolidCraft backend. Every run was face summary, one picture call,
+   `target.scad`, render, gate: the model wrote idiomatic OpenSCAD on the first try (variables at the
+   top, `for` loops over hole positions, `difference()` with cuts 1 mm longer), and a `-D` re-render
+   with another value is the editability check. The step count is the backend's win: no reference
+   conversion, no face-list export, no JSON vocabulary to get wrong.
+   Real parts, same setup, 60 steps, the fixed five-part set (`cad_copier_openscad_real_parts.json`
+   next to this file; the SolidCraft column is the `qwen3.8:27b` run of milestone 2):
+
+   | Part | OpenSCAD best IoU (steps) | SolidCraft best IoU |
+   |---|---|---|
+   | 608 bearing | **0.970** (60) | 0.93 |
+   | socket wrench | 0.797 (60); an earlier run 0.993 | 0.97 |
+   | corner bracket | **0.749** (gave up at 44) | 0.62 |
+   | vise block | **0.733** (60) | 0.66 |
+   | arm mount | **0.469** (60) | 0.22 |
+   | mean | **0.74** | 0.68 |
+
+   Every design passed the copy check (the first bearing run had traced a 480-point cross-section
+   off the mesh with trimesh into `rotate_extrude`, which is what made `polygon()` points count
+   like `polyhedron()` points; the run in the table rebuilt the bearing as a 4-point annulus minus a
+   10-point ball-groove profile, both revolved). The wrench's two runs, 0.993 and 0.797, show the
+   run-to-run spread on real parts; a mean over one run per part is a rough number. None passed
+   the thresholds, and four of five ended on the step limit rather than a give-up: the 27B spends
+   most of its 60 steps on `trimesh` analysis in Python (31 to 51 of its bash steps per part) and
+   ignores the nudges, so the budget text in the OpenSCAD prompt deserves the same tightening the
+   SolidCraft one got, and the next prompt gain is the same as before: profile features (the
+   bracket's gusset, the arm mount's rounded lugs) the model names in its give-up text but does not
+   draw as a `polygon` extrusion.
 
 ## Appendix: spike scripts
 
