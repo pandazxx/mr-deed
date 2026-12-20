@@ -571,16 +571,29 @@ there:
    top, `for` loops over hole positions, `difference()` with cuts 1 mm longer), and a `-D` re-render
    with another value is the editability check. The step count is the backend's win: no reference
    conversion, no face-list export, no JSON vocabulary to get wrong.
-   Real parts, same setup, 60 steps: socket wrench best IoU **0.993** (SolidCraft: 0.97; 14 versions
-   of `target.scad`, 9 gate checks, an honest design with hexagonal and square sockets), 608 bearing
-   0.970 (SolidCraft: 0.93), but that design read a 480-point cross-section off the mesh with trimesh
-   and fed it to `rotate_extrude`: a copy in 2D, which the design check now refuses (`polygon()` and
-   `polyhedron()` are limited to 50 points alike). The bracket, vise block and arm mount runs were
-   lost with the container they ran in and are to be repeated; until then the real-part comparison
-   is two parts, both ahead of SolidCraft, one of them for the wrong reason. Both real runs ended on
-   the step limit rather than a give-up: the 27B spends most of its 60 steps on `trimesh` analysis
-   in Python (46 of 49 bash steps on the wrench) and ignores the nudges, so the budget text in the
-   OpenSCAD prompt deserves the same tightening the SolidCraft one got.
+   Real parts, same setup, 60 steps, the fixed five-part set (`cad_copier_openscad_real_parts.json`
+   next to this file; the SolidCraft column is the `qwen3.8:27b` run of milestone 2):
+
+   | Part | OpenSCAD best IoU (steps) | SolidCraft best IoU |
+   |---|---|---|
+   | 608 bearing | **0.970** (60) | 0.93 |
+   | socket wrench | 0.797 (60); an earlier run 0.993 | 0.97 |
+   | corner bracket | **0.749** (gave up at 44) | 0.62 |
+   | vise block | **0.733** (60) | 0.66 |
+   | arm mount | **0.469** (60) | 0.22 |
+   | mean | **0.74** | 0.68 |
+
+   Every design passed the copy check (the first bearing run had traced a 480-point cross-section
+   off the mesh with trimesh into `rotate_extrude`, which is what made `polygon()` points count
+   like `polyhedron()` points; the run in the table rebuilt the bearing as a 4-point annulus minus a
+   10-point ball-groove profile, both revolved). The wrench's two runs, 0.993 and 0.797, show the
+   run-to-run spread on real parts; a mean over one run per part is a rough number. None passed
+   the thresholds, and four of five ended on the step limit rather than a give-up: the 27B spends
+   most of its 60 steps on `trimesh` analysis in Python (31 to 51 of its bash steps per part) and
+   ignores the nudges, so the budget text in the OpenSCAD prompt deserves the same tightening the
+   SolidCraft one got, and the next prompt gain is the same as before: profile features (the
+   bracket's gusset, the arm mount's rounded lugs) the model names in its give-up text but does not
+   draw as a `polygon` extrusion.
 
 ## Appendix: spike scripts
 
