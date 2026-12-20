@@ -138,7 +138,10 @@ lives with the snapshot tool, so the steps only say when to call what. A proposa
 `inspect_source` or `render_design`, or brings template syntax into the text, is **rejected
 unrun**: it scores 0 without a rollout, so a careless reflection model costs minutes, not hours.
 The reflection prompt tells it to keep the tool calls and file names and change the order, the
-conditions and the advice.
+conditions and the advice, and it carries the rest of the system prompt (tools, vocabulary, Submit,
+Budget, rendered once with placeholder paths and the section under rewrite marked), so the model
+reads what it must not restate instead of guessing it. That costs about 2,500 tokens per reflection
+call.
 
 Alternating halves the proposals each section gets, so the first week-long run on a new model
 stays `--components skills` for comparability with the measurements so far; the OpenSCAD backend

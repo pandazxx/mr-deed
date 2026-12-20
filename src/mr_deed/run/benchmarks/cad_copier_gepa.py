@@ -31,7 +31,9 @@ import gepa
 import litellm
 import typer
 from gepa import EvaluationBatch
+from jinja2 import StrictUndefined, Template
 
+from mr_deed.agents.extra.cad_copier import CadCopierConfig
 from mr_deed.config import get_config_from_spec
 from mr_deed.models import GLOBAL_MODEL_STATS
 from mr_deed.models.litellm_model import LitellmModel
@@ -60,6 +62,11 @@ and a section of modelling hints. {what} It currently reads:
 <curr_param>
 ```
 
+The rest of that prompt, fixed, for reference (do not rewrite it, do not repeat it; paths are placeholders):
+```
+<prompt>
+```
+
 Runs of the agent with it, each with what the trajectory shows went wrong (the agent sees only the
 mesh, never the part's name or dimensions, and is never evaluated on the same part again):
 ```
@@ -86,7 +93,33 @@ REFLECTION_TEMPLATES = {
         "and stay under 40 lines.",
     ),
 }
-"""GEPA's reflection prompt per component; `<curr_param>` and `<side_info>` are GEPA's placeholders."""
+"""GEPA's reflection prompt per component; `<curr_param>` and `<side_info>` are GEPA's placeholders, `<prompt>`
+is filled by `reflection_templates`."""
+
+SECTIONS = {SKILLS: "<the current Modelling hints section>", WORKFLOW: "<the current Workflow section>"}
+
+
+def reflection_templates(agent_config: dict, components: list[str]) -> dict[str, str]:
+    """The reflection prompt per component, with the copier's system prompt rendered in (placeholders for the
+    paths, pictures on, the gate's defaults) so the reflection model reads the tool contract, the vocabulary and
+    the budget it must not restate, and sees where the section it rewrites sits."""
+    config = CadCopierConfig(**agent_config)
+    placeholders = {
+        "stl": "<source>.stl",
+        "out_dir": "<out_dir>",
+        "candidate": "<out_dir>/target.stl",
+        "snapshots": True,
+        "iou_min": GatekeeperConfig.iou_min,
+        "max_deviation_mm": GatekeeperConfig.max_deviation_mm,
+    }
+    templates = {}
+    for component in components:
+        sections = SECTIONS | {component: "<the section you are rewriting>"}
+        prompt = Template(config.system_template, undefined=StrictUndefined).render(
+            **config.model_dump(), **placeholders, **sections
+        )
+        templates[component] = REFLECTION_TEMPLATES[component].replace("<prompt>", prompt.strip())
+    return templates
 
 
 CONTRACT = ("inspect_source", "render_design")
@@ -396,7 +429,9 @@ def main(
         stop_callbacks=[lambda state: 0 < max_cost <= adapter.task_cost + reflection.cost],
         perfect_score=1 + PASS_BONUS,
         reflection_minibatch_size=minibatch,
-        reflection_prompt_template={component: REFLECTION_TEMPLATES[component] for component in components},
+        reflection_prompt_template=reflection_templates(
+            recursive_merge(*[get_config_from_spec(spec) for spec in task_spec])["agent"], components
+        ),
         run_dir=str(out_dir / "gepa"),
         seed=seed,
     )

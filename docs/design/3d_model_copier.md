@@ -439,7 +439,9 @@ there:
    `target.sc`, or renders `target.scad`; reports the candidate's volume, bounds and path), and the
    picture advice moved next to the snapshot tool. A proposed workflow that drops one of the two
    tools or contains template syntax is rejected unrun (score 0, no rollout), and its reflection
-   prompt asks for reordering, not rewriting. The default stays `skills` only, so runs remain
+   prompt asks for reordering, not rewriting. Every reflection prompt also carries the fixed rest of
+   the system prompt (rendered with placeholder paths, the section under rewrite marked), since
+   GEPA's default proposer otherwise shows the model only the section and the feedback. The default stays `skills` only, so runs remain
    comparable; the prompts themselves changed with the tools, so the OpenSCAD and SolidCraft
    numbers above predate them.
    **Training data.** The plan is real parts. Fetch a pool of 40–60 models across categories, then

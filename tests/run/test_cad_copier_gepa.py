@@ -28,6 +28,7 @@ from mr_deed.run.benchmarks.cad_copier_gepa import (  # noqa: E402
     feedback,
     gate_reports,
     main,
+    reflection_templates,
     score,
     split_real,
     workflow_problem,
@@ -149,7 +150,9 @@ def test_gepa_evolves_hints_and_workflow_in_turn(tmp_path):
         acceptance_criterion="improvement_or_equal",  # the scripted task model scores every block alike
         reflection_minibatch_size=1,
         perfect_score=1 + PASS_BONUS,
-        reflection_prompt_template={c: REFLECTION_TEMPLATES[c] for c in (SKILLS, WORKFLOW)},
+        reflection_prompt_template=reflection_templates(
+            get_config_from_spec(DEFAULT_CONFIG_FILE)["agent"], [SKILLS, WORKFLOW]
+        ),
         run_dir=str(tmp_path / "gepa_out" / "gepa"),
     )
     assert result.candidates[0] == {SKILLS: "- the seed hint", WORKFLOW: SEED_WORKFLOW}
@@ -157,6 +160,8 @@ def test_gepa_evolves_hints_and_workflow_in_turn(tmp_path):
     assert not any(c[WORKFLOW] == "1. Submit first, no preflight." for c in result.candidates)
     assert "- the seed hint" in prompts[0] and "give-up text: FAILED" in prompts[0] and "Modelling hints" in prompts[0]
     assert any("Workflow" in p and "call `inspect_source`" in p for p in prompts)
+    # the fixed prompt travels with every reflection: the tool contract and the budget, the section marked
+    assert all("## Budget" in p and "<the section you are rewriting>" in p and "{{" not in p for p in prompts)
     rollouts = tmp_path / "gepa_out" / "rollouts"
     assert {path.read_text() for path in rollouts.glob("*/skills.md")} == {"- the seed hint", "- a rewritten hint"}
     assert {path.read_text() for path in rollouts.glob("*/workflow.md")} == {SEED_WORKFLOW}
@@ -239,3 +244,20 @@ def test_real_parts_stay_anonymous_for_the_reflection_model(tmp_path):
     (record,) = adapter(tmp_path).make_reflective_dataset({SKILLS: "x"}, batch, [SKILLS])[SKILLS]
     assert record["Inputs"] == "the STL of a real mechanical part"
     assert "777" not in json.dumps(record) and "FAILED: the holes of the part do not match" in record["Feedback"]
+
+
+def test_reflection_templates_render_the_fixed_prompt_with_placeholders():
+    templates = reflection_templates(get_config_from_spec(DEFAULT_CONFIG_FILE)["agent"], [SKILLS, WORKFLOW])
+    for template in templates.values():
+        assert template.count("<curr_param>") == 1 and template.count("<side_info>") == 1 and "<prompt>" not in template
+        assert "`<out_dir>/target.stl` with the source `<source>.stl`" in template and "{{" not in template
+        assert "- `render_design`:" in template and "- `snapshot_models`:" in template and "## Budget" in template
+    assert (
+        "## Workflow\n\n<the section you are rewriting>\n\n## Modelling hints\n\n<the current Modelling hints section>"
+        in templates[WORKFLOW]
+    )
+    assert (
+        "## Modelling hints\n\n<the section you are rewriting>" in templates[SKILLS]
+        and "<the current Workflow section>" in templates[SKILLS]
+    )
+    assert REFLECTION_TEMPLATES[SKILLS].count("<prompt>") == 1
