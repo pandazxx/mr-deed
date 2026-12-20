@@ -544,6 +544,8 @@
       
         
       
+        
+      
     
     
     
@@ -714,6 +716,34 @@
     
   
     Inspector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../usage/cad_copier_gepa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3D-model copier: training the hints
   
 
     
@@ -2757,9 +2787,18 @@
         <span class="p">[</span><span class="s2">"cad-compare"</span><span class="p">],</span>
         <span class="s2">"Compare a candidate STL against a source STL (copier gatekeeper)"</span><span class="p">,</span>
     <span class="p">),</span>
-    <span class="p">(</span><span class="s2">"mr_deed.run.utilities.cad_faces"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"cad-faces"</span><span class="p">],</span> <span class="s2">"Summarize a SolidCraft model.faces result for the copier"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"mr_deed.run.extra.cad_copier"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"cad-copier"</span><span class="p">],</span> <span class="s2">"Rebuild an STL as a parametric SolidCraft design"</span><span class="p">),</span>
-    <span class="p">(</span><span class="s2">"mr_deed.run.benchmarks.cad_copier"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"cad-copier-bench"</span><span class="p">],</span> <span class="s2">"Run the cad-copier on the synthetic parts"</span><span class="p">),</span>
+    <span class="p">(</span>
+        <span class="s2">"mr_deed.run.utilities.cad_faces"</span><span class="p">,</span>
+        <span class="p">[</span><span class="s2">"cad-faces"</span><span class="p">],</span>
+        <span class="s2">"Summarize the faces of an STL or of a SolidCraft model.faces result"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="p">(</span><span class="s2">"mr_deed.run.extra.cad_copier"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"cad-copier"</span><span class="p">],</span> <span class="s2">"Rebuild an STL as a parametric SolidCraft or OpenSCAD design"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"mr_deed.run.benchmarks.cad_copier"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"cad-copier-bench"</span><span class="p">],</span> <span class="s2">"Run the cad-copier on synthetic or real parts"</span><span class="p">),</span>
+    <span class="p">(</span>
+        <span class="s2">"mr_deed.run.benchmarks.cad_copier_gepa"</span><span class="p">,</span>
+        <span class="p">[</span><span class="s2">"cad-copier-gepa"</span><span class="p">],</span>
+        <span class="s2">"Optimize the cad-copier's modelling hints with GEPA (needs mr-deed[gepa])"</span><span class="p">,</span>
+    <span class="p">),</span>
 <span class="p">]</span>
 
 
@@ -2877,17 +2916,22 @@ inspecting trajectories, etc.</p>
     <span class="p">(</span>
         <span class="s2">"mr_deed.run.utilities.cad_faces"</span><span class="p">,</span>
         <span class="p">[</span><span class="s2">"cad-faces"</span><span class="p">],</span>
-        <span class="s2">"Summarize a SolidCraft model.faces result for the copier"</span><span class="p">,</span>
+        <span class="s2">"Summarize the faces of an STL or of a SolidCraft model.faces result"</span><span class="p">,</span>
     <span class="p">),</span>
     <span class="p">(</span>
         <span class="s2">"mr_deed.run.extra.cad_copier"</span><span class="p">,</span>
         <span class="p">[</span><span class="s2">"cad-copier"</span><span class="p">],</span>
-        <span class="s2">"Rebuild an STL as a parametric SolidCraft design"</span><span class="p">,</span>
+        <span class="s2">"Rebuild an STL as a parametric SolidCraft or OpenSCAD design"</span><span class="p">,</span>
     <span class="p">),</span>
     <span class="p">(</span>
         <span class="s2">"mr_deed.run.benchmarks.cad_copier"</span><span class="p">,</span>
         <span class="p">[</span><span class="s2">"cad-copier-bench"</span><span class="p">],</span>
-        <span class="s2">"Run the cad-copier on the synthetic parts"</span><span class="p">,</span>
+        <span class="s2">"Run the cad-copier on synthetic or real parts"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="p">(</span>
+        <span class="s2">"mr_deed.run.benchmarks.cad_copier_gepa"</span><span class="p">,</span>
+        <span class="p">[</span><span class="s2">"cad-copier-gepa"</span><span class="p">],</span>
+        <span class="s2">"Optimize the cad-copier's modelling hints with GEPA (needs mr-deed[gepa])"</span><span class="p">,</span>
     <span class="p">),</span>
 <span class="p">]</span>
 </code></pre></div>
@@ -2917,17 +2961,17 @@ inspecting trajectories, etc.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/mr_deed/run/utilities/mini_extra.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">30</span>
-<span class="normal">31</span>
-<span class="normal">32</span>
-<span class="normal">33</span>
-<span class="normal">34</span>
-<span class="normal">35</span>
-<span class="normal">36</span>
-<span class="normal">37</span>
-<span class="normal">38</span>
-<span class="normal">39</span>
-<span class="normal">40</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_docstring</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">39</span>
+<span class="normal">40</span>
+<span class="normal">41</span>
+<span class="normal">42</span>
+<span class="normal">43</span>
+<span class="normal">44</span>
+<span class="normal">45</span>
+<span class="normal">46</span>
+<span class="normal">47</span>
+<span class="normal">48</span>
+<span class="normal">49</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_docstring</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span>
         <span class="s2">"This is the [yellow]central entry point for all extra commands[/yellow] from mr-deed."</span><span class="p">,</span>
         <span class="s2">""</span><span class="p">,</span>
@@ -2960,17 +3004,17 @@ inspecting trajectories, etc.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/mr_deed/run/utilities/mini_extra.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">43</span>
-<span class="normal">44</span>
-<span class="normal">45</span>
-<span class="normal">46</span>
-<span class="normal">47</span>
-<span class="normal">48</span>
-<span class="normal">49</span>
-<span class="normal">50</span>
-<span class="normal">51</span>
-<span class="normal">52</span>
-<span class="normal">53</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+              <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">52</span>
+<span class="normal">53</span>
+<span class="normal">54</span>
+<span class="normal">55</span>
+<span class="normal">56</span>
+<span class="normal">57</span>
+<span class="normal">58</span>
+<span class="normal">59</span>
+<span class="normal">60</span>
+<span class="normal">61</span>
+<span class="normal">62</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
     <span class="n">args</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
 
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">args</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">args</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"-h"</span><span class="p">,</span> <span class="s2">"--help"</span><span class="p">]:</span>

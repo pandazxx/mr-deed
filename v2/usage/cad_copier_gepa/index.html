@@ -1,0 +1,3427 @@
+<!DOCTYPE html><html lang="en" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://pandazxx.github.io/mr-deed/latest/usage/cad_copier_gepa/">
+      
+      
+        <link rel="prev" href="../inspector/">
+      
+      
+        <link rel="next" href="../output_files/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/mini_square.svg">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>3D-model copier: training the hints - mr-deed documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+  
+  
+  
+  
+  <style>:root{--md-annotation-icon:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M22%2012a10%2010%200%200%201-10%2010A10%2010%200%200%201%202%2012%2010%2010%200%200%201%2012%202a10%2010%200%200%201%2010%2010m-12%206%206-6-6-6-1.4%201.4%204.6%204.6-4.6%204.6z%22/%3E%3C/svg%3E');}</style>
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/custom.css">
+    
+      <link rel="stylesheet" href="../../assets/gif-controls.css">
+    
+      <link rel="stylesheet" href="../../assets/mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/image_theme.css">
+    
+      <link rel="stylesheet" href="../../assets/bubbles.css">
+    
+      <link rel="stylesheet" href="../../assets/navigation_cards.css">
+    
+      <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-SG2NC1GDRD"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-SG2NC1GDRD",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-SG2NC1GDRD",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
+  
+
+    
+    
+  <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#training-the-3d-model-copiers-hints" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+              </button>
+            
+            
+<a href="../programbench/">
+  🎉 Run mr-deed on our new &amp; extremely challenging benchmark, ProgramBench
+</a>
+
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden="">
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="mr-deed documentation" class="md-header__button md-logo" aria-label="mr-deed documentation" data-md-component="logo">
+      
+  <img src="../../assets/mini_square.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mr-deed documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              3D-model copier: training the hints
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="deep-orange" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="deep-orange" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/pandazxx/mr-deed" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    pandazxx/mr-deed
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../.." class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="https://www.swebench.com/blog.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Blog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="https://swebench.com" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Leaderboard
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="mr-deed documentation" class="md-nav__button md-logo" aria-label="mr-deed documentation" data-md-component="logo">
+      
+  <img src="../../assets/mini_square.svg" alt="logo">
+
+    </a>
+    mr-deed documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pandazxx/mr-deed" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    pandazxx/mr-deed
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_3" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_1_3" id="__nav_1_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line usage
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Command line usage
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mini/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    <code>mini</code>
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../swebench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SWE-bench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../programbench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ProgramBench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../inspector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inspector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3D-model copier: training the hints
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3D-model copier: training the hints
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prerequisites
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smoke-test-minutes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Smoke test (minutes)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-the-real-part-pool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building the real-part pool
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-command-and-its-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The command and its options
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#budget-arithmetic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Budget arithmetic
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stopping-resuming-running-unattended" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stopping, resuming, running unattended
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#example-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading the result
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pitfalls-seen-so-far" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pitfalls seen so far
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../output_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_4">
+        
+          
+          <label class="md-nav__link" for="__nav_1_4" id="__nav_1_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Language models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/local_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_5">
+        
+          
+          <label class="md-nav__link" for="__nav_1_5" id="__nav_1_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/global_configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Global configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/yaml_configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yaml config files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1_6">
+        
+          
+          <label class="md-nav__link" for="__nav_1_6" id="__nav_1_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python bindings &amp; more
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_1_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Python bindings &amp; more
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python_bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Basic Python bindings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/control_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Understanding the agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/cookbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subclassing and more
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/embedding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embedding in a host process
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/environments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../advanced/v2_migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2 migration guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agents
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Agents
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/agents/default/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DefaultAgent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/agents/interactive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    InteractiveAgent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/litellm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LitellmModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/litellm_response_toolcall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LitellmResponseModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/openrouter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenRouterModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/requesty/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RequestyModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/portkey/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PortkeyModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/portkey_response/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PortkeyResponse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/test_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DeterministicModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/extra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extra Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/models/utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model Utilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4">
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environments
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environments
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/local/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LocalEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DockerEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/singularity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SingularityEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/swerex_docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SwerexDockerEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/bubblewrap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BubblewrapEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/contree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ContreeEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/environments/swerex_modal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SwerexModalEnvironment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5">
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run Scripts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Run Scripts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/hello_world/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hello World
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/mini/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mini
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/mini_extra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mini-extra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/inspector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inspector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/swebench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SWE-bench (batch)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/swebench_single/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SWE-bench (single)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/run/programbench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ProgramBench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://www.swebench.com/blog.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://swebench.com" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leaderboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prerequisites
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smoke-test-minutes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Smoke test (minutes)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-the-real-part-pool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building the real-part pool
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-command-and-its-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The command and its options
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#budget-arithmetic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Budget arithmetic
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stopping-resuming-running-unattended" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stopping, resuming, running unattended
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#example-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading the result
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pitfalls-seen-so-far" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pitfalls seen so far
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+
+                  
+
+
+  
+    <a href="https://github.com/pandazxx/mr-deed/edit/main/docs/usage/cad_copier_gepa.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"></path></svg>
+    </a>
+  
+  
+
+
+<h1 id="training-the-3d-model-copiers-hints">Training the 3D-model copier's hints</h1>
+<div class="admonition abstract">
+<p class="admonition-title">Overview</p>
+<ul>
+<li><code>mini-extra cad-copier-gepa</code> learns the copier's "Modelling hints" block with
+  <a href="https://github.com/gepa-ai/gepa">GEPA</a> (issue #29): a <em>task model</em> runs the copier on parts,
+  a <em>reflection model</em> reads what went wrong and rewrites the block, and a validation set decides
+  which block wins.</li>
+<li>This page is the operator's manual for runs that take days: every option, the budget
+  arithmetic, how to stop and resume, and ready-to-copy commands.</li>
+<li>The design, the measurements and the reasoning behind the defaults are in
+  <code>docs/design/3d_model_copier.md</code> (milestone 5).</li>
+</ul>
+</div>
+<h2 id="prerequisites">Prerequisites</h2>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'mr-deed[gepa]'</span><span class="w">     </span><span class="c1"># gepa&gt;=0.1.4 on top of the copier's trimesh/manifold3d</span>
+mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>--help
+</code></pre></div>
+<p>The copier runs on the host, so the CAD tools must be on <code>PATH</code> there: <code>solidcraft-cli</code> always (it
+renders the pictures and, for the default backend, the design check), and <code>openscad</code> for
+<code>--backend openscad</code> (a snapshot build with <code>--backend=manifold</code>; apt's 2021.01 is too slow on real
+parts). The run script refuses to start without them; <code>just doctor</code> reports both. The nix dev shell
+provides <code>openscad</code> (<code>pkgs.openscad-unstable</code>), and the Dockerfile in the design document installs both. Model access is configured per model with presets from <code>config/extra</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>For</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gepa_ollama</code></td>
+<td><code>ollama_chat/&lt;model&gt;</code></td>
+<td><code>OLLAMA_API_BASE</code> or <code>model.model_kwargs.api_base=http://&lt;host&gt;:11434</code>; sets <code>num_ctx</code> 65536</td>
+</tr>
+<tr>
+<td><code>gepa_claude</code></td>
+<td><code>anthropic/claude-opus-5-5</code> and the other Claude models</td>
+<td><code>ANTHROPIC_API_KEY</code> in the environment (never on the command line); sets <code>max_tokens</code></td>
+</tr>
+<tr>
+<td><code>gepa_openai_compatible</code></td>
+<td><code>openai/&lt;served-name&gt;</code> on vLLM, llama.cpp, LM Studio, a gateway</td>
+<td><code>model.model_kwargs.api_base=http://&lt;host&gt;:&lt;port&gt;/v1</code> and <code>OPENAI_API_KEY</code> (any non-empty value for servers without auth)</td>
+</tr>
+</tbody>
+</table>
+<p>The two local presets set <code>cost_tracking: ignore_errors</code>, so local models report $0 and
+<code>--max-cost</code> only ever counts the cloud model.</p>
+<h2 id="smoke-test-minutes">Smoke test (minutes)</h2>
+<p>Synthetic parts with random dimensions need no download and no key. This checks the install, the
+CAD tool, the model connection and the output layout before a long run is started:</p>
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>smoke<span class="w"> </span>--train<span class="w"> </span><span class="m">3</span><span class="w"> </span>--val<span class="w"> </span><span class="m">2</span><span class="w"> </span>--val-runs<span class="w"> </span><span class="m">1</span><span class="w"> </span>--max-rollouts<span class="w"> </span><span class="m">8</span><span class="w"> </span>--step-limit<span class="w"> </span><span class="m">20</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--task-model<span class="w"> </span>ollama_chat/qwen3.8:27b<span class="w"> </span>--task-config<span class="w"> </span>gepa_ollama<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--task-config<span class="w"> </span>model.model_kwargs.api_base<span class="o">=</span>http://ollama.lan:11434<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reflection-model<span class="w"> </span>ollama_chat/qwen3.8:27b<span class="w"> </span>--reflection-config<span class="w"> </span>gepa_ollama<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reflection-config<span class="w"> </span>model.model_kwargs.api_base<span class="o">=</span>http://ollama.lan:11434
+</code></pre></div>
+<p>Synthetic parts are only a smoke test: the models worth training already pass them, so a real run
+uses <code>--train 0 --val 0</code> and real parts.</p>
+<h2 id="building-the-real-part-pool">Building the real-part pool</h2>
+<p>The training data is real parts from Printables (issue #25). Fetch a pool once, then let the
+optimizer split it:</p>
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-bench<span class="w"> </span>-o<span class="w"> </span>pool<span class="w"> </span>--printables<span class="w"> </span><span class="m">14</span><span class="w"> </span>--fetch-only<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--printables-category<span class="w"> </span>mechanical-parts<span class="w"> </span>--printables-category<span class="w"> </span>tools<span class="w"> </span>--printables-category<span class="w"> </span>engineering
+</code></pre></div>
+<p>This downloads up to 14 of the most-liked models per category (closed single STLs under 4 MB with
+a Creative Commons licence; <code>pool/printables/skipped.json</code> says why others were left out) and writes
+<code>pool/printables/manifest.json</code> with model, author, URL, licence, sha256 and mesh statistics. Only
+the manifest matters afterwards: a training run re-downloads the listed files into
+<code>&lt;out-dir&gt;/real_parts</code> and checks every sha256, so each run scores the same files.</p>
+<p><code>--real-manifest</code> (repeatable) splits the manifest's models into training and validation by
+<em>model</em>, never one model on both sides. Models under a NoDerivatives licence are only ever
+validated on (a learned block, or a rebuilt design, would be a derivative). <code>--real-val-share</code>
+(default 0.3) and <code>--seed</code> fix the split; <code>--real-val</code> adds the fixed five-part set
+(<code>config/extra/cad_copier_real_parts.json</code>) to validation on top.</p>
+<p>Sizing the pool. Validation is what makes the result trustworthy, and it is the expensive part:
+every accepted block is run on every validation part <code>--val-runs</code> times. The proof-of-concept runs
+with two and six validation parts could not rank blocks at all (the same part swung from 0.0 to
+0.91 between two runs of the same block). Plan for 12 or more validation parts at two runs each.</p>
+<table>
+<thead>
+<tr>
+<th>Pool (<code>--printables N</code> × 3 categories)</th>
+<th>Train / validation at <code>--real-val-share 0.3</code></th>
+<th>Rollouts per full validation (<code>--val-runs 2</code>)</th>
+<th>Fits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7 × 3 ≈ 20 models</td>
+<td>14 / 6</td>
+<td>12</td>
+<td>a 2–3 day check of the pipeline</td>
+</tr>
+<tr>
+<td>14 × 3 ≈ 40 models</td>
+<td>28 / 12</td>
+<td>24</td>
+<td>one week on one 27B server</td>
+</tr>
+<tr>
+<td>20 × 3 ≈ 60 models</td>
+<td>42 / 18</td>
+<td>36</td>
+<td>two weeks, or a week with a faster task model</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-command-and-its-options">The command and its options</h2>
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>RUN_DIR<span class="w"> </span>--real-manifest<span class="w"> </span>pool/printables/manifest.json<span class="w"> </span>--train<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--task-model<span class="w"> </span>MODEL<span class="w"> </span><span class="o">[</span>--task-config<span class="w"> </span>PRESET<span class="p">|</span><span class="nv">key</span><span class="o">=</span>value<span class="w"> </span>...<span class="o">]</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reflection-model<span class="w"> </span>MODEL<span class="w"> </span><span class="o">[</span>--reflection-config<span class="w"> </span>PRESET<span class="p">|</span><span class="nv">key</span><span class="o">=</span>value<span class="w"> </span>...<span class="o">]</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="o">[</span>--backend<span class="w"> </span>solidcraft<span class="p">|</span>openscad<span class="o">]</span><span class="w"> </span><span class="o">[</span>--step-limit<span class="w"> </span>N<span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-rollouts<span class="w"> </span>N<span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-cost<span class="w"> </span>USD<span class="o">]</span><span class="w"> </span>...
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-o</code>, <code>--out-dir</code></td>
+<td><code>cad_copier_gepa</code></td>
+<td>Everything lands here: GEPA's state, one directory per rollout, the result. Rerunning with the same directory resumes.</td>
+</tr>
+<tr>
+<td><code>--task-model</code></td>
+<td><code>MRDEED_GEPA_TASK_MODEL</code>, else <code>MRDEED_MODEL_NAME</code></td>
+<td>The litellm name of the model that runs the copier (<code>ollama_chat/qwen3.8:27b</code>, <code>anthropic/claude-opus-5-5</code>, <code>openai/&lt;name&gt;</code>).</td>
+</tr>
+<tr>
+<td><code>--task-config</code></td>
+<td>none</td>
+<td>Config files, preset names or <code>key=value</code> pairs merged on top of the backend's copier config, in order. Repeatable.</td>
+</tr>
+<tr>
+<td><code>--reflection-model</code></td>
+<td><code>MRDEED_GEPA_REFLECTION_MODEL</code></td>
+<td>The model that rewrites the block from the rollouts' feedback. Stronger than the task model, or the run only confirms the seed.</td>
+</tr>
+<tr>
+<td><code>--reflection-config</code></td>
+<td>none</td>
+<td>Same as <code>--task-config</code>, for the reflection model. Repeatable.</td>
+</tr>
+<tr>
+<td><code>--backend</code></td>
+<td><code>solidcraft</code></td>
+<td>The CAD tool the copier writes for; chooses the system prompt, the design file and the seed hints. The learned block is backend-specific.</td>
+</tr>
+<tr>
+<td><code>--max-rollouts</code></td>
+<td>150</td>
+<td>The budget in GEPA metric calls, counted across resumes (see below).</td>
+</tr>
+<tr>
+<td><code>--max-cost</code></td>
+<td>0 (off)</td>
+<td>Stop once the tracked spend of both models reaches this many dollars. Only cloud models count.</td>
+</tr>
+<tr>
+<td><code>--train</code>, <code>--val</code></td>
+<td>20, 12</td>
+<td>Synthetic parts with random dimensions. <code>0</code> and <code>0</code> for a real-part run.</td>
+</tr>
+<tr>
+<td><code>--hold-out</code></td>
+<td><code>open_box</code>, <code>t_slot_rail</code></td>
+<td>Synthetic shapes kept out of training (listed first in validation). Irrelevant with <code>--train 0 --val 0</code>.</td>
+</tr>
+<tr>
+<td><code>--val-runs</code></td>
+<td>2</td>
+<td>Copier runs per validation part, averaged. One run is as noisy as the gains.</td>
+</tr>
+<tr>
+<td><code>--real-manifest</code></td>
+<td>none</td>
+<td>Fetcher manifests, split by model into training and validation. Repeatable.</td>
+</tr>
+<tr>
+<td><code>--real-val-share</code></td>
+<td>0.3</td>
+<td>Share of the manifest's trainable models used for validation.</td>
+</tr>
+<tr>
+<td><code>--real-val</code></td>
+<td>off</td>
+<td>Add the fixed five-part set to validation.</td>
+</tr>
+<tr>
+<td><code>--seed</code></td>
+<td>0</td>
+<td>Seeds the split, the synthetic dimensions and GEPA.</td>
+</tr>
+<tr>
+<td><code>--step-limit</code></td>
+<td>30</td>
+<td>Copier steps per rollout. 30 is enough for a verdict on most parts; the copier's own default of 60 roughly doubles the time per rollout.</td>
+</tr>
+<tr>
+<td><code>--minibatch</code></td>
+<td>3</td>
+<td>Rollouts the reflection model sees per proposal.</td>
+</tr>
+<tr>
+<td><code>--seed-skills</code></td>
+<td>the backend's hints</td>
+<td>The starting block; pass a previous run's <code>best_skills.md</code> to continue from it.</td>
+</tr>
+<tr>
+<td><code>--snapshots</code> / <code>--no-snapshots</code></td>
+<td>on</td>
+<td>Offer the picture tool. Needs a vision-capable task model (<code>qwen3.8:27b</code> and the Claude models are).</td>
+</tr>
+</tbody>
+</table>
+<p>A key never goes on the command line: <code>ANTHROPIC_API_KEY</code> and <code>OPENAI_API_KEY</code> are read from the
+environment, and <code>summary.json</code> records model settings without keys.</p>
+<h2 id="budget-arithmetic">Budget arithmetic</h2>
+<p>A <em>rollout</em> is one copier run on one part. GEPA's budget, <code>--max-rollouts</code>, counts <em>metric calls</em>,
+and one metric call is one task, so a validation task with <code>--val-runs 2</code> is two rollouts. The run
+spends them like this:</p>
+<ol>
+<li>The seed block on the whole validation set first (<code>validation parts</code> metric calls).</li>
+<li>Per proposal: the parent block on <code>--minibatch</code> training parts (the reflection model reads these
+   trajectories), then the proposed block on the same parts. Six rollouts at <code>--minibatch 3</code>.</li>
+<li>A proposal that beats its parent on the minibatch is run on the whole validation set
+   (<code>validation parts × --val-runs</code> rollouts). The others are discarded.</li>
+</ol>
+<p>Time per rollout, measured on one Ollama server with pictures and a 30-step limit:</p>
+<table>
+<thead>
+<tr>
+<th>Task model</th>
+<th>Per rollout</th>
+<th>Rollouts per day</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qwen3.8:27b</code></td>
+<td>about 17 min</td>
+<td>about 85</td>
+</tr>
+<tr>
+<td><code>qwen3.5:9b</code></td>
+<td>about 8 min</td>
+<td>about 180</td>
+</tr>
+</tbody>
+</table>
+<p>So on the 27B, a 40-model pool (28 / 12) costs about 7 h per validated block and about 1.7 h per
+discarded proposal. A week is roughly 25 proposals, half to two thirds of them validated. Set
+<code>--max-rollouts</code> above what the clock allows (400 for a week on the 27B) and let the clock stop the
+run, as below; the number is a safety cap, not the schedule.</p>
+<p>Rollouts are sequential: one run uses one model server. Two runs with different <code>--seed</code> values on
+two servers are the way to use more hardware.</p>
+<p>The reflection model is cheap in comparison: one call per proposal, about 30 per week. With
+<code>anthropic/claude-opus-5-5</code> ($4 input, $20 output per million tokens) the proof-of-concept run
+spent $0.20 on three proposals, so a week is a few dollars; <code>--max-cost 20</code> is a generous guard.
+A cloud <em>task</em> model is a different matter: a rollout with pictures and 30–60 steps sends a long
+conversation many times. Measure one part before committing a week:</p>
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-bench<span class="w"> </span>-o<span class="w"> </span>probe<span class="w"> </span>--stl<span class="w"> </span>pool/printables/&lt;one-file&gt;.stl<span class="w"> </span>-m<span class="w"> </span>anthropic/claude-opus-5-5<span class="w"> </span>-c<span class="w"> </span>gepa_claude
+cat<span class="w"> </span>probe/results.json<span class="w">   </span><span class="c1"># cost and steps of that part</span>
+</code></pre></div>
+<h2 id="stopping-resuming-running-unattended">Stopping, resuming, running unattended</h2>
+<p>GEPA saves its state in <code>RUN_DIR/gepa</code> after every iteration (a proposal with its evaluations). Three ways to stop:</p>
+<ul>
+<li>Graceful: <code>touch RUN_DIR/gepa/gepa.stop</code>. The current evaluation finishes, the result is written.
+  Delete the file before resuming.</li>
+<li>Hard: <code>timeout</code> or a kill. The rollout in flight is lost; everything before it is saved.</li>
+<li>Budget: <code>--max-rollouts</code> or <code>--max-cost</code> reached.</li>
+</ul>
+<p>Rerunning the <em>same command</em> with the same <code>-o</code> resumes: GEPA reloads its candidates and scores,
+the rollout directories keep counting up, and <code>--max-rollouts</code> is compared with the total across
+resumes (raise it to continue a finished run). <code>summary.json</code> is rewritten at every end and its
+<code>cost_this_invocation</code> covers only the last invocation. Keep the pool manifest, the seed and the
+model options unchanged between resumes; a different <code>--seed</code> or manifest is a different split and
+belongs in a new directory.</p>
+<p>A week-long run belongs in a script, detached from the terminal, with the graceful stop scheduled
+before a hard one:</p>
+<div class="highlight"><pre><span></span><code><span class="ch">#!/bin/bash</span>
+<span class="c1"># week-long run: graceful stop after 6 d 20 h, hard stop at 7 d</span>
+<span class="nb">cd</span><span class="w"> </span>~/training<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">export</span><span class="w"> </span><span class="nv">MRDEED_SILENT_STARTUP</span><span class="o">=</span><span class="m">1</span><span class="w">   </span><span class="c1"># ANTHROPIC_API_KEY exported in the login shell</span>
+<span class="o">(</span>sleep<span class="w"> </span><span class="k">$((</span><span class="m">6</span><span class="o">*</span><span class="m">86400</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">20</span><span class="o">*</span><span class="m">3600</span><span class="k">))</span><span class="p">;</span><span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>run/gepa<span class="p">;</span><span class="w"> </span>touch<span class="w"> </span>run/gepa/gepa.stop<span class="o">)</span><span class="w"> </span><span class="p">&amp;</span>
+timeout<span class="w"> </span><span class="k">$((</span><span class="m">7</span><span class="o">*</span><span class="m">86400</span><span class="k">))</span><span class="w"> </span>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run<span class="w"> </span>...<span class="w"> </span>&gt;<span class="w"> </span>run.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"exit </span><span class="nv">$?</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>run.log
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>chmod<span class="w"> </span>+x<span class="w"> </span>week.sh<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>setsid<span class="w"> </span>nohup<span class="w"> </span>./week.sh<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+tail<span class="w"> </span>-f<span class="w"> </span>~/training/run.log<span class="w">                              </span><span class="c1"># progress</span>
+ls<span class="w"> </span>~/training/run/rollouts<span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l<span class="w">                      </span><span class="c1"># rollouts so far</span>
+tail<span class="w"> </span>-3<span class="w"> </span>~/training/run/gepa/run_log.txt<span class="w">                 </span><span class="c1"># GEPA's last events</span>
+</code></pre></div>
+<p>If the host is a container, keep <code>RUN_DIR</code> on a volume: a rebuild wipes <code>/tmp</code>.</p>
+<h2 id="example-runs">Example runs</h2>
+<p>Every example assumes a pool at <code>pool/printables/manifest.json</code>, the Ollama server at
+<code>ollama.lan</code> and, for Claude, <code>ANTHROPIC_API_KEY</code> exported. Replace <code>-o</code> per run.</p>
+<p><strong>Local task model, Claude as the reflection model (the week-long default).</strong> The 27B does the
+rollouts for free; Claude Opus 5.5 writes the proposals. SolidCraft backend, 40-model pool, 12
+validation parts at two runs each:</p>
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run_sc_27b<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--real-manifest<span class="w"> </span>pool/printables/manifest.json<span class="w"> </span>--real-val-share<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span>--train<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val-runs<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--task-model<span class="w"> </span>ollama_chat/qwen3.8:27b<span class="w"> </span>--task-config<span class="w"> </span>gepa_ollama<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--task-config<span class="w"> </span>model.model_kwargs.api_base<span class="o">=</span>http://ollama.lan:11434<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reflection-model<span class="w"> </span>anthropic/claude-opus-5-5<span class="w"> </span>--reflection-config<span class="w"> </span>gepa_claude<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--step-limit<span class="w"> </span><span class="m">30</span><span class="w"> </span>--max-rollouts<span class="w"> </span><span class="m">400</span><span class="w"> </span>--max-cost<span class="w"> </span><span class="m">20</span><span class="w"> </span>--minibatch<span class="w"> </span><span class="m">3</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">0</span>
+</code></pre></div>
+<p><strong>The same on the OpenSCAD backend.</strong> The 27B scored higher on every real part with OpenSCAD
+(mean best IoU 0.74 against 0.68), and the 9B reached the gate in 29 of 42 rollouts against none
+on SolidCraft, so for small task models this is the better starting point. The learned block is
+backend-specific; do not seed one backend with the other's block.</p>
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run_scad_27b<span class="w"> </span>--backend<span class="w"> </span>openscad<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--real-manifest<span class="w"> </span>pool/printables/manifest.json<span class="w"> </span>--real-val-share<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span>--train<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val-runs<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--task-model<span class="w"> </span>ollama_chat/qwen3.8:27b<span class="w"> </span>--task-config<span class="w"> </span>gepa_ollama<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--task-config<span class="w"> </span>model.model_kwargs.api_base<span class="o">=</span>http://ollama.lan:11434<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reflection-model<span class="w"> </span>anthropic/claude-opus-5-5<span class="w"> </span>--reflection-config<span class="w"> </span>gepa_claude<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--step-limit<span class="w"> </span><span class="m">30</span><span class="w"> </span>--max-rollouts<span class="w"> </span><span class="m">400</span><span class="w"> </span>--max-cost<span class="w"> </span><span class="m">20</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">0</span>
+</code></pre></div>
+<p><strong>Training-part counts.</strong> The pool size sets both sides of the split; three sizes and what they
+buy:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># 20-model pool (14 / 6): a 2–3 day check that the pipeline learns anything on this model</span>
+mini-extra<span class="w"> </span>cad-copier-bench<span class="w"> </span>-o<span class="w"> </span>pool20<span class="w"> </span>--printables<span class="w"> </span><span class="m">7</span><span class="w"> </span>--fetch-only<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--printables-category<span class="w"> </span>mechanical-parts<span class="w"> </span>--printables-category<span class="w"> </span>tools<span class="w"> </span>--printables-category<span class="w"> </span>engineering
+mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run20<span class="w"> </span>--real-manifest<span class="w"> </span>pool20/printables/manifest.json<span class="w"> </span>--train<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--max-rollouts<span class="w"> </span><span class="m">150</span><span class="w"> </span>...
+
+<span class="c1"># 40-model pool (28 / 12): the week-long run above</span>
+mini-extra<span class="w"> </span>cad-copier-bench<span class="w"> </span>-o<span class="w"> </span>pool40<span class="w"> </span>--printables<span class="w"> </span><span class="m">14</span><span class="w"> </span>--fetch-only<span class="w"> </span>...
+mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run40<span class="w"> </span>--real-manifest<span class="w"> </span>pool40/printables/manifest.json<span class="w"> </span>--train<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--max-rollouts<span class="w"> </span><span class="m">400</span><span class="w"> </span>...
+
+<span class="c1"># 60-model pool (42 / 18, 36 rollouts per validation): two weeks on the 27B, or one week at --val-runs 1</span>
+mini-extra<span class="w"> </span>cad-copier-bench<span class="w"> </span>-o<span class="w"> </span>pool60<span class="w"> </span>--printables<span class="w"> </span><span class="m">20</span><span class="w"> </span>--fetch-only<span class="w"> </span>...
+mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run60<span class="w"> </span>--real-manifest<span class="w"> </span>pool60/printables/manifest.json<span class="w"> </span>--train<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--max-rollouts<span class="w"> </span><span class="m">800</span><span class="w"> </span>...
+</code></pre></div>
+<p>Two manifests can be combined (<code>--real-manifest a.json --real-manifest b.json</code>), and
+<code>--real-val-share 0.25</code> moves parts from validation to training when the pool is large.</p>
+<p><strong>Everything local.</strong> No key, no cost: the 9B as the task model (8 min per rollout) and the 27B as
+the reflection model. This is the configuration of the proof of concept; it needs the larger
+validation set to produce a ranking.</p>
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run_local<span class="w"> </span>--backend<span class="w"> </span>openscad<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--real-manifest<span class="w"> </span>pool/printables/manifest.json<span class="w"> </span>--train<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val-runs<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--task-model<span class="w"> </span>ollama_chat/qwen3.5:9b<span class="w"> </span>--task-config<span class="w"> </span>gepa_ollama<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--task-config<span class="w"> </span>model.model_kwargs.api_base<span class="o">=</span>http://ollama.lan:11434<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reflection-model<span class="w"> </span>ollama_chat/qwen3.8:27b<span class="w"> </span>--reflection-config<span class="w"> </span>gepa_ollama<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reflection-config<span class="w"> </span>model.model_kwargs.api_base<span class="o">=</span>http://ollama.lan:11434<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--step-limit<span class="w"> </span><span class="m">30</span><span class="w"> </span>--max-rollouts<span class="w"> </span><span class="m">800</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">0</span>
+</code></pre></div>
+<p><strong>Claude as the task model.</strong> Probe the cost first (above). Then the same command with the task
+model swapped and <code>--max-cost</code> as the real budget:</p>
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run_claude<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--real-manifest<span class="w"> </span>pool/printables/manifest.json<span class="w"> </span>--train<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val-runs<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--task-model<span class="w"> </span>anthropic/claude-opus-5-5<span class="w"> </span>--task-config<span class="w"> </span>gepa_claude<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reflection-model<span class="w"> </span>anthropic/claude-opus-5-5<span class="w"> </span>--reflection-config<span class="w"> </span>gepa_claude<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--step-limit<span class="w"> </span><span class="m">30</span><span class="w"> </span>--max-rollouts<span class="w"> </span><span class="m">400</span><span class="w"> </span>--max-cost<span class="w"> </span><span class="m">200</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">0</span>
+</code></pre></div>
+<p><strong>An OpenAI-compatible server for either model</strong> (vLLM, llama.cpp, LM Studio, Ollama's <code>/v1</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="w">  </span>--reflection-model<span class="w"> </span>openai/&lt;served-name&gt;<span class="w"> </span>--reflection-config<span class="w"> </span>gepa_openai_compatible<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reflection-config<span class="w"> </span>model.model_kwargs.api_base<span class="o">=</span>http://&lt;host&gt;:&lt;port&gt;/v1
+</code></pre></div>
+<p><strong>Continuing from a learned block.</strong> A second round starts from the first round's result, on a
+fresh split so the new validation parts are unseen:</p>
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run_round2<span class="w"> </span>--seed-skills<span class="w"> </span>run_sc_27b/best_skills.md<span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>...
+</code></pre></div>
+<h2 id="reading-the-result">Reading the result</h2>
+<table>
+<thead>
+<tr>
+<th>Path in <code>RUN_DIR</code></th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>best_skills.md</code></td>
+<td>The winning block. Pass it to the copier with <code>--skills</code> (<code>cad-copier</code>, <code>cad-copier-bench</code>).</td>
+</tr>
+<tr>
+<td><code>summary.json</code></td>
+<td>gepa version, backend, both models with their settings (no keys), cost of the last invocation, rollouts, the split (<code>train</code>, <code>val</code> as descriptions), <code>val_scores</code> per candidate, <code>best_idx</code>, every candidate's text.</td>
+</tr>
+<tr>
+<td><code>gepa/</code></td>
+<td>GEPA's state (<code>gepa_state.bin</code>, <code>candidates.json</code>, <code>run_log.txt</code>, <code>candidate_tree.html</code>). Resumable.</td>
+</tr>
+<tr>
+<td><code>rollouts/NNNNN_&lt;part&gt;/</code></td>
+<td>One copier run: <code>skills.md</code> (the block it used), <code>cad_copier.traj.json</code>, the design, the exported STL, pictures.</td>
+</tr>
+<tr>
+<td><code>real_parts/</code></td>
+<td>The downloaded pool files.</td>
+</tr>
+</tbody>
+</table>
+<p>A score is the rollout's best IoU plus 0.25 for a pass, averaged over <code>--val-runs</code>; <code>val_scores[0]</code>
+is the seed. The reflection model never sees a real part's name ("a real mechanical part"), so a
+block cannot be keyed to the pool. Before shipping a block, confirm it on parts outside the run:</p>
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-bench<span class="w"> </span>-o<span class="w"> </span>check_seed<span class="w"> </span>--real<span class="w"> </span>-m<span class="w"> </span>ollama_chat/qwen3.8:27b<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-c<span class="w"> </span>gepa_ollama<span class="w"> </span>-c<span class="w"> </span>model.model_kwargs.api_base<span class="o">=</span>http://ollama.lan:11434
+mini-extra<span class="w"> </span>cad-copier-bench<span class="w"> </span>-o<span class="w"> </span>check_best<span class="w"> </span>--real<span class="w"> </span>--skills<span class="w"> </span>run_sc_27b/best_skills.md<span class="w"> </span>-m<span class="w"> </span>ollama_chat/qwen3.8:27b<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-c<span class="w"> </span>gepa_ollama<span class="w"> </span>-c<span class="w"> </span>model.model_kwargs.api_base<span class="o">=</span>http://ollama.lan:11434
+</code></pre></div>
+<p>(<code>--real</code> is the fixed five-part set; <code>--real-val</code> keeps it out of training, so it is an honest
+hold-out. <code>--backend openscad</code> applies here too.) The milestone's bar is the real-part mean of the
+27B: 0.68 with SolidCraft and 0.74 with OpenSCAD at the time of writing.</p>
+<h2 id="pitfalls-seen-so-far">Pitfalls seen so far</h2>
+<ul>
+<li><strong>Context length.</strong> Ollama's default context is far too small for a copier run; <code>gepa_ollama</code>
+  sets 65536. Without it the model forgets the task half-way and every rollout scores 0.</li>
+<li><strong>Pictures need a vision model.</strong> <code>--no-snapshots</code> for text-only task models.</li>
+<li><strong>Validation size.</strong> Six parts at one run each ranked blocks in the wrong order on held-out data.
+  Twelve at two runs is the floor, not a luxury.</li>
+<li><strong>A stronger reflection model than the task model.</strong> With equals, proposals restate the seed.</li>
+<li><strong><code>--max-rollouts</code> counts tasks, not rollouts.</strong> With <code>--val-runs 2</code>, the validation set costs
+  twice its size in copier runs; size the budget from the arithmetic above.</li>
+<li><strong>Cost tracking.</strong> Local presets report $0, so <code>--max-cost</code> guards only the cloud model. A cloud
+  task model needs a probe first.</li>
+<li><strong>Containers.</strong> A rebuild loses <code>/tmp</code> and anything not on a volume, including the OpenSCAD
+  install if it is not in the image.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+                
+
+
+<div class="floating-bubbles">
+<div class="floating-bubbles-title">Our projects</div>
+  <a href="https://swe-agent.com/" class="bubble" title="SWE-agent">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/sweagent_logo.svg" alt="SWE-agent">
+    <span class="bubble-tooltip">SWE-agent</span>
+  </a>
+  <a href="https://swe-rex.com/" class="bubble" title="SWE-rex">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/swerex_logo.svg" alt="SWE-rex">
+    <span class="bubble-tooltip">SWE-ReX</span>
+  </a>
+  <a href="https://swesmith.com" class="bubble" title="SWE-smith">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/swesmith_logo.png" alt="SWE-smith">
+    <span class="bubble-tooltip">SWE-smith</span>
+  </a>
+  <a href="https://swebench.com" class="bubble" title="SWE-bench">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/swebench_logo.png" alt="SWE-bench">
+    <span class="bubble-tooltip">SWE-bench</span>
+  </a>
+  <a href="https://codeclash.ai" class="bubble" title="CodeClash">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/codeclash_logo.svg" alt="CodeClash">
+    <span class="bubble-tooltip">CodeClash</span>
+  </a>
+  <a href="https://www.swebench.com/sb-cli/" class="bubble" title="sb-cli">
+    <img src="https://raw.githubusercontent.com/SWE-agent/swe-agent-media/refs/heads/main/media/logos_banners/sbcli_logo.svg" alt="sb-cli">
+    <span class="bubble-tooltip">sb-cli</span>
+  </a>
+</div>
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer">
+        
+          
+          <a href="../inspector/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Inspector">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Inspector
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../output_files/" class="md-footer__link md-footer__link--next" aria-label="Next: Output files">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Output files
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.top", "content.action.edit", "navigation.footer", "content.code.copy", "content.footnote.tooltips", "header.autohide", "announce.dismiss", "content.code.annotate", "navigation.tabs", "navigation.tabs.sticky"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../assets/js/sh-annotation.js"></script>
+      
+        <script src="../../assets/js/gif-controls.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html><!-- Floating Bubbles -->

@@ -1,0 +1,37 @@
+{
+  "653654_socket-wrench-10mm": {
+    "passed": false,
+    "best_iou": 0.79723,
+    "exit_status": "LimitsExceeded",
+    "steps": 60,
+    "cost": 0.0
+  },
+  "541192_608-bearing-loose": {
+    "passed": false,
+    "best_iou": 0.96996,
+    "exit_status": "LimitsExceeded",
+    "steps": 60,
+    "cost": 0.0
+  },
+  "420879_bracket-32x16": {
+    "passed": false,
+    "best_iou": 0.74853,
+    "exit_status": "Submitted",
+    "steps": 44,
+    "cost": 0.0
+  },
+  "53471_vice-moving-block-v20-v026": {
+    "passed": false,
+    "best_iou": 0.73348,
+    "exit_status": "LimitsExceeded",
+    "steps": 60,
+    "cost": 0.0
+  },
+  "37231_90-turn-arm-mount": {
+    "passed": false,
+    "best_iou": 0.46858,
+    "exit_status": "LimitsExceeded",
+    "steps": 60,
+    "cost": 0.0
+  }
+}
