@@ -21,8 +21,8 @@ mini-extra cad-copier-gepa --help
 The copier runs on the host, so the CAD tools must be on `PATH` there: `solidcraft-cli` always (it
 renders the pictures and, for the default backend, the design check), and `openscad` for
 `--backend openscad` (a snapshot build with `--backend=manifold`; apt's 2021.01 is too slow on real
-parts). The run script refuses to start without them. The Dockerfile in the design document installs
-both. Model access is configured per model with presets from `config/extra`:
+parts). The run script refuses to start without them; `just doctor` reports both. The nix dev shell
+provides `openscad` (`pkgs.openscad-unstable`), and the Dockerfile in the design document installs both. Model access is configured per model with presets from `config/extra`:
 
 | Preset | For | Needs |
 |---|---|---|

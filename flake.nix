@@ -17,6 +17,10 @@
             pkgs.python311
             pkgs.uv
             pkgs.just
+            # the 3d-model copier's OpenSCAD backend; the snapshot build, since the 2021.01 release has no
+            # `--backend=manifold` (CGAL booleans take minutes on real parts). solidcraft-cli has no package:
+            # install the release binary or `pip install solidcraft` (see `just doctor`)
+            pkgs.openscad-unstable
           ];
 
           shellHook = ''
