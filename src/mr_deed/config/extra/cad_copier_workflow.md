@@ -15,9 +15,6 @@
    the body `<mesh body> Reduced`; convert and read that one instead.
 2. Feature plan: base body, additive features, subtractive features, each with dimensions and
    positions in the source frame (do not move or re-orient the part) and a named parameter.
-   {%- if snapshots %} Look at the part first: `snapshot_models` with the iso, top and front
-   views, and name what you see (plates, ribs, gussets, holes and whether they are countersunk,
-   slots, rounds) before reading numbers off the summary.{%- endif %}
    Read the plan off `model.faces` as the modelling hints below say, and check its total volume
    against the source volume from step 0 before writing the script.
    A part with much area in free-form faces may never reach the thresholds: after two repairs
@@ -26,8 +23,7 @@
    Run `solidcraft-cli run rebuild.json --save target.sc --results`. A failing step stops the
    script with exit 1 and names the step; fix the script and rerun.
 4. Submit (below). If the gate refuses, read its report: the regions tell you where the material
-   differs{%- if snapshots %} (and `snapshot_models` with `candidate: true` shows you both shapes
-   from the same view){%- endif %}; turn each region into a feature as the modelling hints
+   differs; turn each region into a feature as the modelling hints
    below say. Do that before anything else; the volumes in the report must add up (source =
    candidate + only_in_source − only_in_candidate).
    To see which faces of your design hold the difference, run on the reference design

@@ -129,8 +129,9 @@ are workflow-level (steps burnt on analysis, a script rewritten a dozen times wi
 sections, each proposal rewrites one of them, and both are reported in `summary.json`
 (`candidates` holds the pair) and as `best_skills.md` plus `best_workflow.md`.
 
-The workflow is a template with the prompt's variables (`{{ stl }}`, `{{ candidate }}`,
-`{% if snapshots %}`), and it carries the commands that tie the design file and the candidate to the
+The workflow is a template with the prompt's variables (`{{ stl }}`, `{{ candidate }}`; the
+picture advice lives with the tool's description, so the steps hold no conditions), and it
+carries the commands that tie the design file and the candidate to the
 host: the preflight and the render/save command of the backend (`Backend.contract` in
 `mr_deed/utils/cad_backends.py`). A proposal that drops one of them, uses a variable the prompt does
 not have or does not parse as a template is **rejected unrun**: it scores 0 without a rollout, so

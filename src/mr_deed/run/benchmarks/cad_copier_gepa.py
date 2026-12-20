@@ -83,8 +83,8 @@ REFLECTION_TEMPLATES = {
         "candidate to get a gate report, how much analysis before writing, how many repairs before giving up,\n"
         "generalized from these runs (no numbers of a particular part). Keep every command, file name and\n"
         "`{{ ... }}` template expression exactly as written (they are the contract with the host; a workflow\n"
-        "that drops or alters one is rejected unrun), keep the `{% if snapshots %}` conditions around the\n"
-        "picture advice, do not restate the hints or the vocabulary, and stay under 40 lines.",
+        "that drops or alters one is rejected unrun), do not restate the hints, the tool descriptions or the\n"
+        "vocabulary, and stay under 40 lines.",
     ),
 }
 """GEPA's reflection prompt per component; `<curr_param>` and `<side_info>` are GEPA's placeholders."""

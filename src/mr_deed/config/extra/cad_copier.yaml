@@ -28,8 +28,11 @@ agent:
     - `snapshot_models`: pictures. `{"views": ["iso", "top", "front"]}` renders the source part from
       those views; `{"candidate": true, "views": ["iso"]}` also renders your current candidate, for a
       side-by-side look. The face summary cannot tell a countersink from a boss or a gusset from a
-      rib; a picture can. Pictures cost context: call it once after the face summary and once or
-      twice after failed gates, with few views.
+      rib; a picture can. Look at the part before planning it (iso, top and front) and name what you
+      see: plates, ribs, gussets, holes and whether they are countersunk, slots, rounds; then read the
+      numbers off the summary. After a refused gate, the side-by-side view shows where the shapes
+      differ. Pictures cost context: call it once after the face summary and once or twice after
+      failed gates, with few views.
     {%- endif %}
 
     ## Workflow
