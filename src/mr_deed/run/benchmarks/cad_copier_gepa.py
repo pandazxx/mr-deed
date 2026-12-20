@@ -2,7 +2,7 @@
 
 The candidate is the `{{ skills }}` block of the copier's system prompt (config/extra/cad_copier_skills.md is
 the seed) and, with `--components skills workflow`, the `{{ workflow }}` steps too (cad_copier_workflow.md); a
-proposed workflow that drops one of the backend's commands or breaks the template scores 0 without a rollout.
+proposed workflow that drops one of the host tools or brings in template syntax scores 0 without a rollout.
 The host contract and every other template variable stay fixed. Each rollout runs
 the copier on one part with the candidate and scores its best IoU plus a bonus for a pass. The reflection
 model reads, per rollout, what the trajectory says went wrong: the last gate report, design-check refusals,
@@ -31,7 +31,6 @@ import gepa
 import litellm
 import typer
 from gepa import EvaluationBatch
-from jinja2 import Environment, TemplateSyntaxError, meta
 
 from mr_deed.config import get_config_from_spec
 from mr_deed.models import GLOBAL_MODEL_STATS
@@ -41,7 +40,7 @@ from mr_deed.run.benchmarks.cad_copier import REAL_PARTS, summary
 from mr_deed.run.benchmarks.utils.cad_parts import PARTS, Part, random_set
 from mr_deed.run.benchmarks.utils.printables import fetch_listed
 from mr_deed.run.extra.cad_copier import main as run_copier
-from mr_deed.utils.cad_backends import BACKENDS, Backend
+from mr_deed.utils.cad_backends import BACKENDS
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig
 from mr_deed.utils.serialize import recursive_merge
 
@@ -81,27 +80,26 @@ REFLECTION_TEMPLATES = {
         what='The numbered "Workflow" steps are what you improve.',
         task="Write better workflow steps: the order of the work, when to look at the part, when to submit a first\n"
         "candidate to get a gate report, how much analysis before writing, how many repairs before giving up,\n"
-        "generalized from these runs (no numbers of a particular part). Keep every command, file name and\n"
-        "`{{ ... }}` template expression exactly as written (they are the contract with the host; a workflow\n"
-        "that drops or alters one is rejected unrun), do not restate the hints, the tool descriptions or the\n"
-        "vocabulary, and stay under 40 lines.",
+        "generalized from these runs (no numbers of a particular part). Keep the tool calls `inspect_source`,\n"
+        "`render_design` and `compare_models` and the file names (they are the contract with the host; a workflow\n"
+        "that drops one is rejected unrun), do not restate the hints, the tool descriptions or the vocabulary,\n"
+        "and stay under 40 lines.",
     ),
 }
 """GEPA's reflection prompt per component; `<curr_param>` and `<side_info>` are GEPA's placeholders."""
 
 
-def workflow_problem(text: str, backend: Backend) -> str:
-    """Why a workflow cannot replace the backend's: '' when it can. It must render with the variables the
-    backend's own workflow uses and keep the commands that tie the design file and the candidate to the host."""
-    env = Environment()
-    try:
-        variables = meta.find_undeclared_variables(env.parse(text))
-    except TemplateSyntaxError as e:
-        return f"the workflow is not a valid template: {e}"
-    if unknown := variables - meta.find_undeclared_variables(env.parse(backend.workflow.read_text())):
-        return f"the workflow uses variables the prompt does not have: {sorted(unknown)}"
-    if dropped := [command for command in backend.contract if command not in text]:
-        return f"the workflow dropped the command(s) {dropped}"
+CONTRACT = ("inspect_source", "render_design")
+"""The host tools a workflow must keep: without them the model has no face summary and no candidate."""
+
+
+def workflow_problem(text: str) -> str:
+    """Why a workflow cannot replace the backend's: '' when it can. The workflow is plain text (the prompt's
+    template variables stay in the yaml and the tools) that keeps every host tool in play."""
+    if "{{" in text or "{%" in text:
+        return "the workflow is plain text: no template expressions"
+    if dropped := [tool for tool in CONTRACT if tool not in text]:
+        return f"the workflow dropped the tool(s) {dropped}"
     return ""
 
 
@@ -200,7 +198,7 @@ class CadCopierAdapter:
         )
 
     def problem(self, candidate: dict[str, str]) -> str:
-        return workflow_problem(candidate[WORKFLOW], BACKENDS[self.copier["backend"]]) if WORKFLOW in candidate else ""
+        return workflow_problem(candidate[WORKFLOW]) if WORKFLOW in candidate else ""
 
     def rollout(self, task: Task, candidate: dict[str, str]) -> dict:
         rollout_dir = self.out_dir / "rollouts" / f"{self.n_rollouts:05d}_{task.name}"
@@ -364,7 +362,7 @@ def main(
         raise typer.BadParameter(f"Unknown components {sorted(unknown)}; available: {list(REFLECTION_TEMPLATES)}")
     seeds = {SKILLS: seed_skills or BACKENDS[backend].skills, WORKFLOW: seed_workflow or BACKENDS[backend].workflow}
     seed_candidate = {component: seeds[component].read_text().strip() for component in components}
-    if WORKFLOW in seed_candidate and (problem := workflow_problem(seed_candidate[WORKFLOW], BACKENDS[backend])):
+    if WORKFLOW in seed_candidate and (problem := workflow_problem(seed_candidate[WORKFLOW])):
         raise typer.BadParameter(f"{seeds[WORKFLOW]}: {problem}")
     task_spec = [str(BACKENDS[backend].config), *task_config, f"agent.step_limit={step_limit}"]
     reflection_settings = recursive_merge(*[get_config_from_spec(spec) for spec in reflection_config]).get("model", {})

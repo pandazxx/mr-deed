@@ -45,7 +45,7 @@ class CadCopierConfig(AgentConfig):
     ends with a reminder to build and check: on real parts the model otherwise analyses for dozens of steps."""
     nudge_template: str = (
         "[{{ steps }} steps without a gate check: stop analysing, write rebuild.json with the main bodies only, "
-        "run it and call compare_models on {{ candidate }} now]"
+        "call render_design and then compare_models on {{ candidate }} now]"
     )
 
 

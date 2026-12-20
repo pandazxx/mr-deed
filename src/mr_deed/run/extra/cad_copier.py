@@ -18,7 +18,7 @@ from mr_deed.config import get_config_from_spec
 from mr_deed.environments import get_environment
 from mr_deed.models import get_model
 from mr_deed.models.utils.openai_multimodal import DEFAULT_MULTIMODAL_REGEX
-from mr_deed.utils.cad_backends import BACKENDS
+from mr_deed.utils.cad_backends import BACKENDS, inspect_tool, render_tool
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig, gatekeeper_tool
 from mr_deed.utils.cad_snapshots import snapshot_tool
 from mr_deed.utils.serialize import UNSET, recursive_merge
@@ -57,7 +57,7 @@ def main(
         None, help="Modelling hints rendered into the system prompt (`{{ skills }}`, issue #29; default: the backend's)"
     ),
     workflow: Path | None = typer.Option(
-        None, help="Workflow steps of the system prompt (`{{ workflow }}`, a template; default: the backend's)"
+        None, help="Workflow steps of the system prompt (`{{ workflow }}`, plain text; default: the backend's)"
     ),
 ):
     """Returns the agent (its last message holds exit_status and submission)."""
@@ -89,13 +89,10 @@ def main(
             "environment": {"cwd": str(out_dir)},
         },
     )
-    # the workflow carries template variables of its own, so it joins the template before rendering
-    config["agent"]["system_template"] = config["agent"]["system_template"].replace(
-        "{{ workflow }}", (workflow or tool.workflow).read_text().strip()
-    )
     gatekeeper = GatekeeperConfig(iou_min=iou_min, max_deviation_mm=max_deviation_mm)
     candidate = out_dir / "target.stl"
-    tools = [gatekeeper_tool(stl, gatekeeper)] + ([snapshot_tool(stl, candidate, out_dir)] if snapshots else [])
+    tools = [gatekeeper_tool(stl, gatekeeper), inspect_tool(tool, stl, out_dir), render_tool(tool, out_dir)]
+    tools += [snapshot_tool(stl, candidate, out_dir)] if snapshots else []
     agent = get_agent(
         get_model(config=config.get("model", {})),
         get_environment(config.get("environment", {}), default_type="local"),
@@ -119,6 +116,7 @@ def main(
         max_deviation_mm=max_deviation_mm,
         snapshots=snapshots,
         skills=(skills or tool.skills).read_text().strip(),
+        workflow=(workflow or tool.workflow).read_text().strip(),
     )
     print(result.get("submission") or f"(no submission; exit_status={result.get('exit_status')})")
     return agent

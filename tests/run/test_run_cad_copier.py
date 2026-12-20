@@ -51,9 +51,7 @@ def export_candidate(part, out_dir):
 def test_run_script_rebuilds_and_submits(tmp_path):
     part = PARTS[0]
     export_candidate(part, tmp_path / "out")
-    (tmp_path / "workflow.md").write_text(
-        "0. Submit first: `solidcraft-cli eval {{ stl }}`{% if snapshots %}, look{% else %}, no pictures{% endif %}.\n"
-    )
+    (tmp_path / "workflow.md").write_text("0. Call `inspect_source`, then `render_design`, then submit.\n")
     agent = main(
         stl=part.write(tmp_path),
         out_dir=tmp_path / "out",
@@ -78,11 +76,8 @@ def test_run_script_rebuilds_and_submits(tmp_path):
     system, instance = (m["content"] for m in agent.messages[:2])
     assert str(tmp_path / "out" / "target.stl") in system and "compare_models" in system and "0.995" in system
     assert f"## Modelling hints\n\n{DEFAULT_SKILLS_FILE.read_text().strip()}\n\n## SolidCraft" in system
-    # the workflow is a template of its own: its variables and conditions render with the prompt's
-    assert (
-        f"## Workflow\n\n0. Submit first: `solidcraft-cli eval {part.write(tmp_path)}`, no pictures.\n\n## Modelling"
-        in system
-    )
+    assert "## Workflow\n\n0. Call `inspect_source`, then `render_design`, then submit.\n\n## Modelling" in system
+    assert {tool.name for tool in agent.tools} == {"compare_models", "inspect_source", "render_design"}
     assert str(part.write(tmp_path)) in instance
     assert json.loads((tmp_path / "out" / "cad_copier.traj.json").read_text())["info"]["exit_status"] == "Submitted"
 
@@ -111,11 +106,8 @@ def test_the_openscad_backend_swaps_prompt_design_file_and_hints(tmp_path):
             run(True)
     agent = run(shutil.which("openscad") is not None)
     system = agent.messages[0]["content"]
-    assert "openscad --backend=manifold" in system and "target.scad" in system and "solidcraft" not in system.lower()
-    assert (
-        f"## Workflow\n\n0. Preflight and face summary in one command: `mini-extra cad-faces {part.write(tmp_path)}`"
-        in system
-    )
+    assert "render_design" in system and "target.scad" in system and "solidcraft" not in system.lower()
+    assert "## Workflow\n\n0. Preflight and face summary: call `inspect_source`." in system
     assert BACKENDS["openscad"].skills.read_text().strip() in system and "snapshot_models" not in system
     assert (agent.design_check, agent.config.step_limit) == (BACKENDS["openscad"].check, 1)
     if agent.design:  # openscad on PATH: the check refuses the submission (no target.scad), the step limit ends the run

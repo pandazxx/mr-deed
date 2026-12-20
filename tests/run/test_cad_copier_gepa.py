@@ -156,27 +156,26 @@ def test_gepa_evolves_hints_and_workflow_in_turn(tmp_path):
     assert {SKILLS: "- a rewritten hint", WORKFLOW: SEED_WORKFLOW} in result.candidates
     assert not any(c[WORKFLOW] == "1. Submit first, no preflight." for c in result.candidates)
     assert "- the seed hint" in prompts[0] and "give-up text: FAILED" in prompts[0] and "Modelling hints" in prompts[0]
-    assert any("Workflow" in p and "solidcraft-cli eval {{ stl }}" in p for p in prompts)
+    assert any("Workflow" in p and "call `inspect_source`" in p for p in prompts)
     rollouts = tmp_path / "gepa_out" / "rollouts"
     assert {path.read_text() for path in rollouts.glob("*/skills.md")} == {"- the seed hint", "- a rewritten hint"}
     assert {path.read_text() for path in rollouts.glob("*/workflow.md")} == {SEED_WORKFLOW}
 
 
 def test_a_workflow_that_breaks_the_contract_scores_zero_without_a_rollout(tmp_path):
-    backend = BACKENDS["solidcraft"]
-    assert workflow_problem(SEED_WORKFLOW, backend) == ""
-    assert "not a valid template" in workflow_problem("1. {{ stl", backend)
-    assert workflow_problem("1. `solidcraft-cli eval {{ stl }}` then {{ part_name }}", backend).endswith(
-        "['part_name']"
+    assert all(workflow_problem(backend.workflow.read_text()) == "" for backend in BACKENDS.values())
+    assert (
+        workflow_problem("1. Call `inspect_source` on {{ stl }}")
+        == "the workflow is plain text: no template expressions"
     )
-    dropped = workflow_problem(SEED_WORKFLOW.replace("--save target.sc", "--save design.sc"), backend)
-    assert dropped == "the workflow dropped the command(s) ['solidcraft-cli run rebuild.json --save target.sc']"
+    dropped = workflow_problem(SEED_WORKFLOW.replace("render_design", "the renderer"))
+    assert dropped == "the workflow dropped the tool(s) ['render_design']"
     copier = adapter(tmp_path)
     batch = copier.evaluate([PASSING, FAILING], {SKILLS: "- hint", WORKFLOW: "1. Submit."}, capture_traces=True)
     assert batch.scores == [0.0, 0.0] and batch.trajectories[0][0]["problem"].startswith("the workflow dropped")
     assert copier.task_cost == 0 and copier.n_rollouts == 0 and not (tmp_path / "gepa_out" / "rollouts").exists()
     (tmp_path / "bad.md").write_text("1. Submit.")
-    with pytest.raises(typer.BadParameter, match="dropped the command"):
+    with pytest.raises(typer.BadParameter, match="dropped the tool"):
         main(
             task_model="test-model",
             reflection_model="test-model",

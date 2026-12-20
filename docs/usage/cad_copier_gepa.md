@@ -129,14 +129,16 @@ are workflow-level (steps burnt on analysis, a script rewritten a dozen times wi
 sections, each proposal rewrites one of them, and both are reported in `summary.json`
 (`candidates` holds the pair) and as `best_skills.md` plus `best_workflow.md`.
 
-The workflow is a template with the prompt's variables (`{{ stl }}`, `{{ candidate }}`; the
-picture advice lives with the tool's description, so the steps hold no conditions), and it
-carries the commands that tie the design file and the candidate to the
-host: the preflight and the render/save command of the backend (`Backend.contract` in
-`mr_deed/utils/cad_backends.py`). A proposal that drops one of them, uses a variable the prompt does
-not have or does not parse as a template is **rejected unrun**: it scores 0 without a rollout, so
-a careless reflection model costs minutes, not hours. The reflection prompt tells it to keep those
-lines verbatim and change the order, the conditions and the advice.
+The workflow is plain text. Everything that used to need a path or a command in the steps is a
+host tool now: `inspect_source` (preflight and face summary of the source; SolidCraft converts the
+mesh and reads the exact faces, OpenSCAD groups the mesh's facets) and `render_design` (runs
+`rebuild.json` or renders `target.scad` and reports the candidate's volume, bounds and path). The
+prompt's template variables stay in the yaml and in the tool descriptions, and the picture advice
+lives with the snapshot tool, so the steps only say when to call what. A proposal that drops
+`inspect_source` or `render_design`, or brings template syntax into the text, is **rejected
+unrun**: it scores 0 without a rollout, so a careless reflection model costs minutes, not hours.
+The reflection prompt tells it to keep the tool calls and file names and change the order, the
+conditions and the advice.
 
 Alternating halves the proposals each section gets, so the first week-long run on a new model
 stays `--components skills` for comparability with the measurements so far; the OpenSCAD backend

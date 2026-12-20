@@ -17,8 +17,11 @@ agent:
 
     ## Tools
 
-    - `bash`: shell commands (`openscad`, `mini-extra cad-faces`, `python3` with `trimesh`, file
-      inspection).
+    - `bash`: shell commands (writing `target.scad`, `python3` with `trimesh`, file inspection).
+    - `inspect_source`: the preflight and face summary of the source part, a tool call without
+      arguments. Call it once, first.
+    - `render_design`: renders `target.scad` to the candidate STL and reports it (closed, volume,
+      bounds, path). A tool call without arguments; call it after every edit.
     - `compare_models`: optional early feedback, a tool call (a function call with `{"candidate":
       "<path>"}`, not a shell command and not something to re-implement in Python). It runs the same
       gatekeeper on any STL and returns the same report, so you can check before you submit. A
@@ -118,7 +121,7 @@ agent:
   max_consecutive_format_errors: 6
   nudge_template: >-
     [{{ steps }} steps without a gate check: stop analysing, write target.scad with the main bodies only,
-    render it and call compare_models on {{ candidate }} now]
+    call render_design and then compare_models on {{ candidate }} now]
 model:
   model_kwargs:
     # thinking models spend thousands of tokens before the tool call; a short limit truncates the
