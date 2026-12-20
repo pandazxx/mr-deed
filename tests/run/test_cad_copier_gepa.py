@@ -18,8 +18,9 @@ from mr_deed.models import get_model  # noqa: E402
 from mr_deed.models.test_models import make_toolcall_output  # noqa: E402
 from mr_deed.run.benchmarks.cad_copier_gepa import (  # noqa: E402
     PASS_BONUS,
-    REFLECTION_TEMPLATE,
+    REFLECTION_TEMPLATES,
     SKILLS,
+    WORKFLOW,
     CadCopierAdapter,
     ReflectionLM,
     Task,
@@ -29,9 +30,11 @@ from mr_deed.run.benchmarks.cad_copier_gepa import (  # noqa: E402
     main,
     score,
     split_real,
+    workflow_problem,
 )
 from mr_deed.run.benchmarks.utils.cad_parts import PARTS  # noqa: E402
 from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE  # noqa: E402
+from mr_deed.utils.cad_backends import BACKENDS  # noqa: E402
 from mr_deed.utils.serialize import recursive_merge  # noqa: E402
 
 FIXTURE = Path(__file__).parents[1] / "test_data" / "cad_copier_gave_up.traj.json"
@@ -123,30 +126,66 @@ def test_adapter_scores_rollouts_and_builds_reflective_records(tmp_path):
     assert '"side": "only_in_' in records[1]["Feedback"]
 
 
-def test_gepa_evolves_the_block_end_to_end(tmp_path):
+SEED_WORKFLOW = BACKENDS["solidcraft"].workflow.read_text().strip()
+
+
+def test_gepa_evolves_hints_and_workflow_in_turn(tmp_path):
+    """Round robin over the two components; the workflow proposal drops a command and is rejected unrun."""
     prompts = []
 
     def reflect(prompt: str) -> str:
         prompts.append(prompt)
-        return "```\n- a rewritten hint\n```"
+        rewritten = "- a rewritten hint" if "Modelling hints" in prompt else "1. Submit first, no preflight."
+        return f"```\n{rewritten}\n```"
 
+    copier = adapter(tmp_path)
     result = gepa.optimize(
-        seed_candidate={SKILLS: "- the seed hint"},
+        seed_candidate={SKILLS: "- the seed hint", WORKFLOW: SEED_WORKFLOW},
         trainset=[FAILING, PASSING],
         valset=[PASSING],
-        adapter=adapter(tmp_path),
+        adapter=copier,
         reflection_lm=reflect,
-        max_metric_calls=4,
+        max_metric_calls=6,
         acceptance_criterion="improvement_or_equal",  # the scripted task model scores every block alike
         reflection_minibatch_size=1,
         perfect_score=1 + PASS_BONUS,
-        reflection_prompt_template=REFLECTION_TEMPLATE,
+        reflection_prompt_template={c: REFLECTION_TEMPLATES[c] for c in (SKILLS, WORKFLOW)},
         run_dir=str(tmp_path / "gepa_out" / "gepa"),
     )
-    assert result.candidates[0] == {SKILLS: "- the seed hint"} and {SKILLS: "- a rewritten hint"} in result.candidates
+    assert result.candidates[0] == {SKILLS: "- the seed hint", WORKFLOW: SEED_WORKFLOW}
+    assert {SKILLS: "- a rewritten hint", WORKFLOW: SEED_WORKFLOW} in result.candidates
+    assert not any(c[WORKFLOW] == "1. Submit first, no preflight." for c in result.candidates)
     assert "- the seed hint" in prompts[0] and "give-up text: FAILED" in prompts[0] and "Modelling hints" in prompts[0]
-    skills = {path.read_text() for path in (tmp_path / "gepa_out" / "rollouts").glob("*/skills.md")}
-    assert skills == {"- the seed hint", "- a rewritten hint"}
+    assert any("Workflow" in p and "solidcraft-cli eval {{ stl }}" in p for p in prompts)
+    rollouts = tmp_path / "gepa_out" / "rollouts"
+    assert {path.read_text() for path in rollouts.glob("*/skills.md")} == {"- the seed hint", "- a rewritten hint"}
+    assert {path.read_text() for path in rollouts.glob("*/workflow.md")} == {SEED_WORKFLOW}
+
+
+def test_a_workflow_that_breaks_the_contract_scores_zero_without_a_rollout(tmp_path):
+    backend = BACKENDS["solidcraft"]
+    assert workflow_problem(SEED_WORKFLOW, backend) == ""
+    assert "not a valid template" in workflow_problem("1. {{ stl", backend)
+    assert workflow_problem("1. `solidcraft-cli eval {{ stl }}` then {{ part_name }}", backend).endswith(
+        "['part_name']"
+    )
+    dropped = workflow_problem(SEED_WORKFLOW.replace("--save target.sc", "--save design.sc"), backend)
+    assert dropped == "the workflow dropped the command(s) ['solidcraft-cli run rebuild.json --save target.sc']"
+    copier = adapter(tmp_path)
+    batch = copier.evaluate([PASSING, FAILING], {SKILLS: "- hint", WORKFLOW: "1. Submit."}, capture_traces=True)
+    assert batch.scores == [0.0, 0.0] and batch.trajectories[0][0]["problem"].startswith("the workflow dropped")
+    assert copier.task_cost == 0 and copier.n_rollouts == 0 and not (tmp_path / "gepa_out" / "rollouts").exists()
+    (tmp_path / "bad.md").write_text("1. Submit.")
+    with pytest.raises(typer.BadParameter, match="dropped the command"):
+        main(
+            task_model="test-model",
+            reflection_model="test-model",
+            hold_out=[],
+            backend="solidcraft",
+            components=[SKILLS, WORKFLOW],
+            seed_skills=None,
+            seed_workflow=tmp_path / "bad.md",
+        )
 
 
 @pytest.mark.parametrize(

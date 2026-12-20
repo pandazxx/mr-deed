@@ -110,11 +110,37 @@ mini-extra cad-copier-gepa -o RUN_DIR --real-manifest pool/printables/manifest.j
 | `--seed` | 0 | Seeds the split, the synthetic dimensions and GEPA. |
 | `--step-limit` | 30 | Copier steps per rollout. 30 is enough for a verdict on most parts; the copier's own default of 60 roughly doubles the time per rollout. |
 | `--minibatch` | 3 | Rollouts the reflection model sees per proposal. |
-| `--seed-skills` | the backend's hints | The starting block; pass a previous run's `best_skills.md` to continue from it. |
+| `--components` | `skills` | Prompt sections to optimize, in turn: `skills` (the Modelling hints) and `workflow` (the numbered steps). See below. |
+| `--seed-skills` | the backend's hints | The starting hints; pass a previous run's `best_skills.md` to continue from it. |
+| `--seed-workflow` | the backend's workflow | The starting workflow (`best_workflow.md` of a previous run). Checked against the contract before the run starts. |
 | `--snapshots` / `--no-snapshots` | on | Offer the picture tool. Needs a vision-capable task model (`qwen3.8:27b` and the Claude models are). |
 
 A key never goes on the command line: `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are read from the
 environment, and `summary.json` records model settings without keys.
+
+## Training the workflow too
+
+The hints say *what* to build from a face summary and a gate report; the Workflow section says *in
+which order* to work: preflight, pictures, plan, script, submit, repair. Earlier runs showed GEPA
+smuggling workflow changes into the hints ("write one primitive, submit, treat the gate report as
+the spec") while the fixed Workflow still said "plan everything first", and the costliest failures
+are workflow-level (steps burnt on analysis, a script rewritten a dozen times without being run).
+`--components skills workflow` makes the steps a second candidate: GEPA alternates between the two
+sections, each proposal rewrites one of them, and both are reported in `summary.json`
+(`candidates` holds the pair) and as `best_skills.md` plus `best_workflow.md`.
+
+The workflow is a template with the prompt's variables (`{{ stl }}`, `{{ candidate }}`,
+`{% if snapshots %}`), and it carries the commands that tie the design file and the candidate to the
+host: the preflight and the render/save command of the backend (`Backend.contract` in
+`mr_deed/utils/cad_backends.py`). A proposal that drops one of them, uses a variable the prompt does
+not have or does not parse as a template is **rejected unrun**: it scores 0 without a rollout, so
+a careless reflection model costs minutes, not hours. The reflection prompt tells it to keep those
+lines verbatim and change the order, the conditions and the advice.
+
+Alternating halves the proposals each section gets, so the first week-long run on a new model
+stays `--components skills` for comparability with the measurements so far; the OpenSCAD backend
+with a small task model is where the workflow proposals should pay first. A learned workflow is
+used like the hints: `cad-copier --workflow run/best_workflow.md` (also on `cad-copier-bench`).
 
 ## Budget arithmetic
 
@@ -290,10 +316,10 @@ mini-extra cad-copier-gepa -o run_round2 --seed-skills run_sc_27b/best_skills.md
 
 | Path in `RUN_DIR` | Holds |
 |---|---|
-| `best_skills.md` | The winning block. Pass it to the copier with `--skills` (`cad-copier`, `cad-copier-bench`). |
-| `summary.json` | gepa version, backend, both models with their settings (no keys), cost of the last invocation, rollouts, the split (`train`, `val` as descriptions), `val_scores` per candidate, `best_idx`, every candidate's text. |
+| `best_skills.md`, `best_workflow.md` | The winning text per trained component. Pass them to the copier with `--skills` / `--workflow` (`cad-copier`, `cad-copier-bench`). |
+| `summary.json` | gepa version, backend, both models with their settings (no keys), cost of the last invocation, `components`, rollouts, the split (`train`, `val` as descriptions), `val_scores` per candidate, `best_idx`, every candidate (a dict of component texts). |
 | `gepa/` | GEPA's state (`gepa_state.bin`, `candidates.json`, `run_log.txt`, `candidate_tree.html`). Resumable. |
-| `rollouts/NNNNN_<part>/` | One copier run: `skills.md` (the block it used), `cad_copier.traj.json`, the design, the exported STL, pictures. |
+| `rollouts/NNNNN_<part>/` | One copier run: `skills.md` (and `workflow.md`) it used, `cad_copier.traj.json`, the design, the exported STL, pictures. |
 | `real_parts/` | The downloaded pool files. |
 
 A score is the rollout's best IoU plus 0.25 for a pass, averaged over `--val-runs`; `val_scores[0]`

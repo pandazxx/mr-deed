@@ -22,10 +22,14 @@ class Backend:
     """The yaml with the system prompt: workflow and script vocabulary."""
     skills: Path
     """The default modelling hints rendered into that prompt (`{{ skills }}`, issue #29)."""
+    workflow: Path
+    """The default workflow steps of that prompt (`{{ workflow }}`), a template with the prompt's variables."""
     design: str
     """Name of the design file in the output directory that the candidate STL is exported from."""
     binary: str
     """The CAD tool's command, which the model runs in the environment and `check` runs on the host."""
+    contract: tuple[str, ...]
+    """Commands a workflow must keep verbatim: they tie the design file and the candidate to `check` and the gate."""
     check: Callable[[Path], str]
     """Why the design at a path is not a parametric rebuild: '' when it is."""
 
@@ -82,13 +86,21 @@ def csg_problem(tree: str, name: str, max_traced_points: int = 50) -> str:
 _extra = builtin_config_dir / "extra"
 BACKENDS = {
     "solidcraft": Backend(
-        _extra / "cad_copier.yaml", _extra / "cad_copier_skills.md", "target.sc", "solidcraft-cli", solidcraft_problem
+        config=_extra / "cad_copier.yaml",
+        skills=_extra / "cad_copier_skills.md",
+        workflow=_extra / "cad_copier_workflow.md",
+        design="target.sc",
+        binary="solidcraft-cli",
+        contract=("solidcraft-cli eval {{ stl }}", "solidcraft-cli run rebuild.json --save target.sc"),
+        check=solidcraft_problem,
     ),
     "openscad": Backend(
-        _extra / "cad_copier_openscad.yaml",
-        _extra / "cad_copier_openscad_skills.md",
-        "target.scad",
-        "openscad",
-        openscad_problem,
+        config=_extra / "cad_copier_openscad.yaml",
+        skills=_extra / "cad_copier_openscad_skills.md",
+        workflow=_extra / "cad_copier_openscad_workflow.md",
+        design="target.scad",
+        binary="openscad",
+        contract=("mini-extra cad-faces {{ stl }}", "openscad --backend=manifold -o {{ candidate }} target.scad"),
+        check=openscad_problem,
     ),
 }

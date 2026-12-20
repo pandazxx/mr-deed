@@ -51,6 +51,9 @@ def export_candidate(part, out_dir):
 def test_run_script_rebuilds_and_submits(tmp_path):
     part = PARTS[0]
     export_candidate(part, tmp_path / "out")
+    (tmp_path / "workflow.md").write_text(
+        "0. Submit first: `solidcraft-cli eval {{ stl }}`{% if snapshots %}, look{% else %}, no pictures{% endif %}.\n"
+    )
     agent = main(
         stl=part.write(tmp_path),
         out_dir=tmp_path / "out",
@@ -63,6 +66,7 @@ def test_run_script_rebuilds_and_submits(tmp_path):
         snapshots=False,
         check_design=False,
         skills=DEFAULT_SKILLS_FILE,
+        workflow=(tmp_path / "workflow.md"),
     )
     exit_record = agent.messages[-1]["extra"]
     assert (exit_record["exit_status"], exit_record["submission"], agent.passed) == (
@@ -74,6 +78,11 @@ def test_run_script_rebuilds_and_submits(tmp_path):
     system, instance = (m["content"] for m in agent.messages[:2])
     assert str(tmp_path / "out" / "target.stl") in system and "compare_models" in system and "0.995" in system
     assert f"## Modelling hints\n\n{DEFAULT_SKILLS_FILE.read_text().strip()}\n\n## SolidCraft" in system
+    # the workflow is a template of its own: its variables and conditions render with the prompt's
+    assert (
+        f"## Workflow\n\n0. Submit first: `solidcraft-cli eval {part.write(tmp_path)}`, no pictures.\n\n## Modelling"
+        in system
+    )
     assert str(part.write(tmp_path)) in instance
     assert json.loads((tmp_path / "out" / "cad_copier.traj.json").read_text())["info"]["exit_status"] == "Submitted"
 
@@ -95,6 +104,7 @@ def test_the_openscad_backend_swaps_prompt_design_file_and_hints(tmp_path):
         snapshots=False,
         check_design=check_design,
         skills=None,
+        workflow=None,
     )
     if shutil.which("openscad") is None:
         with pytest.raises(typer.BadParameter, match="openscad is not on PATH"):
@@ -102,6 +112,10 @@ def test_the_openscad_backend_swaps_prompt_design_file_and_hints(tmp_path):
     agent = run(shutil.which("openscad") is not None)
     system = agent.messages[0]["content"]
     assert "openscad --backend=manifold" in system and "target.scad" in system and "solidcraft" not in system.lower()
+    assert (
+        f"## Workflow\n\n0. Preflight and face summary in one command: `mini-extra cad-faces {part.write(tmp_path)}`"
+        in system
+    )
     assert BACKENDS["openscad"].skills.read_text().strip() in system and "snapshot_models" not in system
     assert (agent.design_check, agent.config.step_limit) == (BACKENDS["openscad"].check, 1)
     if agent.design:  # openscad on PATH: the check refuses the submission (no target.scad), the step limit ends the run
@@ -124,6 +138,7 @@ def test_the_openscad_backend_swaps_prompt_design_file_and_hints(tmp_path):
             snapshots=False,
             check_design=True,
             skills=None,
+            workflow=None,
         )
 
 
@@ -149,6 +164,7 @@ def test_benchmark_records_pass_rate_steps_and_cost(tmp_path):
         snapshots=False,
         check_design=False,
         skills=DEFAULT_SKILLS_FILE,
+        workflow=None,
     )
     assert json.loads((tmp_path / "bench" / "results.json").read_text()) == results
     assert results[part.name].pop("best_iou") > 0.995
@@ -175,6 +191,7 @@ def test_benchmark_refuses_unknown_parts(tmp_path):
             snapshots=False,
             check_design=False,
             skills=DEFAULT_SKILLS_FILE,
+            workflow=None,
         )
 
 
@@ -202,6 +219,7 @@ def test_benchmark_runs_on_given_stl_files(tmp_path):
         snapshots=False,
         check_design=False,
         skills=DEFAULT_SKILLS_FILE,
+        workflow=None,
     )
     assert list(results) == [source.stem] and results[source.stem]["passed"]
     assert (tmp_path / "bench" / source.stem / "cad_copier.traj.json").exists()
@@ -243,6 +261,7 @@ def test_benchmark_runs_random_dimensions_with_given_skills(tmp_path):
         snapshots=False,
         check_design=False,
         skills=tmp_path / "skills.md",
+        workflow=None,
     )
     assert {name: (r["passed"], r["dimensions"]) for name, r in results.items()} == {
         name: (True, overrides) for name, _, overrides in instances

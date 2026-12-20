@@ -1,7 +1,9 @@
 """cad-copier-gepa: optimize the copier's modelling hints with GEPA (issue #29).
 
 The candidate is the `{{ skills }}` block of the copier's system prompt (config/extra/cad_copier_skills.md is
-the seed); the workflow, the host contract and every other template variable stay fixed. Each rollout runs
+the seed) and, with `--components skills workflow`, the `{{ workflow }}` steps too (cad_copier_workflow.md); a
+proposed workflow that drops one of the backend's commands or breaks the template scores 0 without a rollout.
+The host contract and every other template variable stay fixed. Each rollout runs
 the copier on one part with the candidate and scores its best IoU plus a bonus for a pass. The reflection
 model reads, per rollout, what the trajectory says went wrong: the last gate report, design-check refusals,
 nudges, steps, pictures and the give-up text.
@@ -29,6 +31,7 @@ import gepa
 import litellm
 import typer
 from gepa import EvaluationBatch
+from jinja2 import Environment, TemplateSyntaxError, meta
 
 from mr_deed.config import get_config_from_spec
 from mr_deed.models import GLOBAL_MODEL_STATS
@@ -38,35 +41,68 @@ from mr_deed.run.benchmarks.cad_copier import REAL_PARTS, summary
 from mr_deed.run.benchmarks.utils.cad_parts import PARTS, Part, random_set
 from mr_deed.run.benchmarks.utils.printables import fetch_listed
 from mr_deed.run.extra.cad_copier import main as run_copier
-from mr_deed.utils.cad_backends import BACKENDS
+from mr_deed.utils.cad_backends import BACKENDS, Backend
 from mr_deed.utils.cad_gatekeeper import GatekeeperConfig
 from mr_deed.utils.serialize import recursive_merge
 
 logger = logging.getLogger("cad_copier_gepa")
 
 SKILLS = "skills"
+WORKFLOW = "workflow"
 PASS_BONUS = 0.25
 """Added to the best IoU of a passing run, so a pass always beats the best failing IoU."""
 
-REFLECTION_TEMPLATE = """An LLM agent rebuilds 3D parts from STL meshes as parametric CAD designs (a SolidCraft script or an
-OpenSCAD model, depending on the backend). Its system prompt already gives it the workflow (inspect the mesh,
-read a face summary, write the design, export, submit to a gatekeeper that compares the result with the source
-and reports IoU, deviation and the regions where material differs), the tool contract and the modelling
-vocabulary. One section of that prompt, "Modelling hints", is what you improve. It currently reads:
+_PREAMBLE = """An LLM agent rebuilds 3D parts from STL meshes as parametric CAD designs (a SolidCraft script or an
+OpenSCAD model, depending on the backend). Its system prompt gives it the workflow (inspect the mesh, read a
+face summary, write the design, export, submit to a gatekeeper that compares the result with the source and
+reports IoU, deviation and the regions where material differs), the tool contract, the modelling vocabulary
+and a section of modelling hints. {what} It currently reads:
 ```
 <curr_param>
 ```
 
-Runs of the agent with these hints, each with what the trajectory shows went wrong (the agent sees only the
+Runs of the agent with it, each with what the trajectory shows went wrong (the agent sees only the
 mesh, never the part's name or dimensions, and is never evaluated on the same part again):
 ```
 <side_info>
 ```
 
-Write a better "Modelling hints" section: short, concrete rules for turning face summaries and gate
-reports into the right features, generalized from these runs (no numbers of a particular part). Keep
-what works, fix what misled the agent, add what it lacked. Do not restate the workflow, the tool
-contract or the vocabulary, and stay under 40 lines. Return only the section's text within ``` blocks."""
+{task} Return only the section's text within ``` blocks."""
+
+REFLECTION_TEMPLATES = {
+    SKILLS: _PREAMBLE.format(
+        what='The section "Modelling hints" is what you improve.',
+        task='Write a better "Modelling hints" section: short, concrete rules for turning face summaries and gate\n'
+        "reports into the right features, generalized from these runs (no numbers of a particular part). Keep\n"
+        "what works, fix what misled the agent, add what it lacked. Do not restate the workflow, the tool\n"
+        "contract or the vocabulary, and stay under 40 lines.",
+    ),
+    WORKFLOW: _PREAMBLE.format(
+        what='The numbered "Workflow" steps are what you improve.',
+        task="Write better workflow steps: the order of the work, when to look at the part, when to submit a first\n"
+        "candidate to get a gate report, how much analysis before writing, how many repairs before giving up,\n"
+        "generalized from these runs (no numbers of a particular part). Keep every command, file name and\n"
+        "`{{ ... }}` template expression exactly as written (they are the contract with the host; a workflow\n"
+        "that drops or alters one is rejected unrun), keep the `{% if snapshots %}` conditions around the\n"
+        "picture advice, do not restate the hints or the vocabulary, and stay under 40 lines.",
+    ),
+}
+"""GEPA's reflection prompt per component; `<curr_param>` and `<side_info>` are GEPA's placeholders."""
+
+
+def workflow_problem(text: str, backend: Backend) -> str:
+    """Why a workflow cannot replace the backend's: '' when it can. It must render with the variables the
+    backend's own workflow uses and keep the commands that tie the design file and the candidate to the host."""
+    env = Environment()
+    try:
+        variables = meta.find_undeclared_variables(env.parse(text))
+    except TemplateSyntaxError as e:
+        return f"the workflow is not a valid template: {e}"
+    if unknown := variables - meta.find_undeclared_variables(env.parse(backend.workflow.read_text())):
+        return f"the workflow uses variables the prompt does not have: {sorted(unknown)}"
+    if dropped := [command for command in backend.contract if command not in text]:
+        return f"the workflow dropped the command(s) {dropped}"
+    return ""
 
 
 @dataclass
@@ -152,22 +188,31 @@ class CadCopierAdapter:
         """Numbers the rollout directories; counted once so a resumed run continues the sequence."""
 
     def evaluate(self, batch: list[Task], candidate: dict[str, str], capture_traces: bool = False) -> EvaluationBatch:
-        runs = [[self.rollout(task, candidate[SKILLS]) for _ in range(task.runs)] for task in batch]
+        if problem := self.problem(candidate):
+            # rejected unrun: GEPA discards a proposal that scores below its parent, so no rollout is spent
+            runs = [[{"name": task.name, "task": task.describe(), "score": 0.0, "problem": problem}] for task in batch]
+        else:
+            runs = [[self.rollout(task, candidate) for _ in range(task.runs)] for task in batch]
         return EvaluationBatch(
             outputs=runs,
             scores=[mean(run["score"] for run in task_runs) for task_runs in runs],
             trajectories=runs if capture_traces else None,
         )
 
-    def rollout(self, task: Task, skills: str) -> dict:
+    def problem(self, candidate: dict[str, str]) -> str:
+        return workflow_problem(candidate[WORKFLOW], BACKENDS[self.copier["backend"]]) if WORKFLOW in candidate else ""
+
+    def rollout(self, task: Task, candidate: dict[str, str]) -> dict:
         rollout_dir = self.out_dir / "rollouts" / f"{self.n_rollouts:05d}_{task.name}"
         self.n_rollouts += 1
         rollout_dir.mkdir(parents=True)
-        (rollout_dir / "skills.md").write_text(skills)
+        for component, text in candidate.items():
+            (rollout_dir / f"{component}.md").write_text(text)
         agent = run_copier(
             stl=task.stl or task.part.write(rollout_dir, **task.overrides),
             out_dir=rollout_dir,
-            skills=rollout_dir / "skills.md",
+            skills=rollout_dir / "skills.md" if SKILLS in candidate else None,
+            workflow=rollout_dir / "workflow.md" if WORKFLOW in candidate else None,
             **self.copier,
         )
         self.task_cost += agent.cost
@@ -301,7 +346,12 @@ def main(
     seed: int = typer.Option(0),
     step_limit: int = typer.Option(30, help="Copier step limit per rollout"),
     minibatch: int = typer.Option(3, help="Rollouts the reflection model sees per proposal"),
-    seed_skills: Path | None = typer.Option(None, help="The starting block (default: the backend's hints)"),
+    components: list[str] = typer.Option(
+        [SKILLS],
+        help=f"Sections of the prompt to optimize, in turn: {SKILLS} (modelling hints), {WORKFLOW} (the steps)",
+    ),
+    seed_skills: Path | None = typer.Option(None, help="The starting hints (default: the backend's)"),
+    seed_workflow: Path | None = typer.Option(None, help="The starting workflow (default: the backend's)"),
     snapshots: bool = typer.Option(True, help="Offer pictures (needs a vision-capable task model)"),
 ) -> dict:
     if not task_model or not reflection_model:
@@ -310,6 +360,12 @@ def main(
         raise typer.BadParameter(f"Unknown parts {sorted(unknown)}")
     if backend not in BACKENDS:
         raise typer.BadParameter(f"Unknown backend {backend}; available: {list(BACKENDS)}")
+    if unknown := set(components) - set(REFLECTION_TEMPLATES):
+        raise typer.BadParameter(f"Unknown components {sorted(unknown)}; available: {list(REFLECTION_TEMPLATES)}")
+    seeds = {SKILLS: seed_skills or BACKENDS[backend].skills, WORKFLOW: seed_workflow or BACKENDS[backend].workflow}
+    seed_candidate = {component: seeds[component].read_text().strip() for component in components}
+    if WORKFLOW in seed_candidate and (problem := workflow_problem(seed_candidate[WORKFLOW], BACKENDS[backend])):
+        raise typer.BadParameter(f"{seeds[WORKFLOW]}: {problem}")
     task_spec = [str(BACKENDS[backend].config), *task_config, f"agent.step_limit={step_limit}"]
     reflection_settings = recursive_merge(*[get_config_from_spec(spec) for spec in reflection_config]).get("model", {})
     reflection = ReflectionLM(**(reflection_settings | {"model_name": reflection_model}))
@@ -333,7 +389,7 @@ def main(
     real = real_train, real_validation
     train, val = datasets(seed, n_train, n_val, hold_out, val_runs, real, out_dir / "real_parts")
     result = gepa.optimize(
-        seed_candidate={SKILLS: (seed_skills or BACKENDS[backend].skills).read_text().strip()},
+        seed_candidate=seed_candidate,
         trainset=train,
         valset=val,
         adapter=adapter,
@@ -342,15 +398,17 @@ def main(
         stop_callbacks=[lambda state: 0 < max_cost <= adapter.task_cost + reflection.cost],
         perfect_score=1 + PASS_BONUS,
         reflection_minibatch_size=minibatch,
-        reflection_prompt_template=REFLECTION_TEMPLATE,
+        reflection_prompt_template={component: REFLECTION_TEMPLATES[component] for component in components},
         run_dir=str(out_dir / "gepa"),
         seed=seed,
     )
-    (out_dir / "best_skills.md").write_text(result.best_candidate[SKILLS] + "\n")
+    for component, text in result.best_candidate.items():
+        (out_dir / f"best_{component}.md").write_text(text + "\n")
     task_settings = recursive_merge(*[get_config_from_spec(spec) for spec in task_spec]).get("model", {})
     record = {
         "gepa_version": importlib.metadata.version("gepa"),
         "backend": backend,
+        "components": components,
         "task_model": model_record(task_model, task_settings),
         "reflection_model": model_record(reflection_model, reflection_settings),
         "cost_this_invocation": {"task": adapter.task_cost, "reflection": reflection.cost},
@@ -360,13 +418,13 @@ def main(
         "val": [task.describe() for task in val],
         "best_idx": result.best_idx,
         "val_scores": result.val_aggregate_scores,
-        "candidates": [candidate[SKILLS] for candidate in result.candidates],
+        "candidates": result.candidates,
     }
     (out_dir / "summary.json").write_text(json.dumps(record, indent=2))
     print(
         f"best val score {result.val_aggregate_scores[result.best_idx]:.3f} (seed: {result.val_aggregate_scores[0]:.3f})"
     )
-    print(f"best block: {out_dir / 'best_skills.md'}")
+    print(f"best {', '.join(components)}: {out_dir}/best_<component>.md")
     return record
 
 

@@ -56,6 +56,9 @@ def main(
     skills: Path | None = typer.Option(
         None, help="Modelling hints rendered into the system prompt (`{{ skills }}`, issue #29; default: the backend's)"
     ),
+    workflow: Path | None = typer.Option(
+        None, help="Workflow steps of the system prompt (`{{ workflow }}`, a template; default: the backend's)"
+    ),
 ):
     """Returns the agent (its last message holds exit_status and submission)."""
     if backend not in BACKENDS:
@@ -85,6 +88,10 @@ def main(
             },
             "environment": {"cwd": str(out_dir)},
         },
+    )
+    # the workflow carries template variables of its own, so it joins the template before rendering
+    config["agent"]["system_template"] = config["agent"]["system_template"].replace(
+        "{{ workflow }}", (workflow or tool.workflow).read_text().strip()
     )
     gatekeeper = GatekeeperConfig(iou_min=iou_min, max_deviation_mm=max_deviation_mm)
     candidate = out_dir / "target.stl"

@@ -428,6 +428,15 @@ there:
    reflection model gets per rollout the last gate report with its regions, design-check refusals,
    nudges, steps, pictures and the give-up text. It never sees a real part's name: real parts are
    "a real mechanical part", and the file name is replaced in the agent's own give-up text.
+   The Workflow steps are a second trainable section (`--components skills workflow`; the seeds
+   are `config/extra/cad_copier_workflow.md` and the OpenSCAD counterpart, rendered at
+   `{{ workflow }}` with the prompt's own variables): the D4 and proof-of-concept blocks that won
+   their minibatch were workflow changes written into the hints ("submit first, the gate report is
+   the spec"), and the step-limit losses are workflow losses. A proposed workflow that drops one
+   of the backend's contract commands (`Backend.contract`: the preflight and the save/render
+   command), uses a variable the prompt lacks or fails to parse is rejected unrun (score 0, no
+   rollout), and its reflection prompt asks for reordering, not rewriting. The default stays
+   `skills` only, so runs remain comparable.
    **Training data.** The plan is real parts. Fetch a pool of 40–60 models across categories, then
    let `--real-manifest` split it by model (never one model on both sides) into training and
    validation (`--real-val-share`, default 0.3). Models under a NoDerivatives licence go to
