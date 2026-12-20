@@ -1,7 +1,7 @@
 """cad-copier-gepa: optimize the copier's modelling hints with GEPA (issue #29).
 
 The candidate is the `{{ skills }}` block of the copier's system prompt (config/extra/cad_copier_skills.md is
-the seed) and, with `--components skills workflow`, the `{{ workflow }}` steps too (cad_copier_workflow.md); a
+the seed) and, with `--components skills --components workflow`, the `{{ workflow }}` steps too (cad_copier_workflow.md); a
 proposed workflow that drops one of the host tools or brings in template syntax scores 0 without a rollout.
 The host contract and every other template variable stay fixed. Each rollout runs
 the copier on one part with the candidate and scores its best IoU plus a bonus for a pass. The reflection

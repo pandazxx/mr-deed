@@ -125,7 +125,7 @@ which order* to work: preflight, pictures, plan, script, submit, repair. Earlier
 smuggling workflow changes into the hints ("write one primitive, submit, treat the gate report as
 the spec") while the fixed Workflow still said "plan everything first", and the costliest failures
 are workflow-level (steps burnt on analysis, a script rewritten a dozen times without being run).
-`--components skills workflow` makes the steps a second candidate: GEPA alternates between the two
+`--components skills --components workflow` makes the steps a second candidate: GEPA alternates between the two
 sections, each proposal rewrites one of them, and both are reported in `summary.json`
 (`candidates` holds the pair) and as `best_skills.md` plus `best_workflow.md`.
 

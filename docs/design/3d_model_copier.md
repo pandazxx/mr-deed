@@ -428,7 +428,7 @@ there:
    reflection model gets per rollout the last gate report with its regions, design-check refusals,
    nudges, steps, pictures and the give-up text. It never sees a real part's name: real parts are
    "a real mechanical part", and the file name is replaced in the agent's own give-up text.
-   The Workflow steps are a second trainable section (`--components skills workflow`; the seeds
+   The Workflow steps are a second trainable section (`--components skills --components workflow`; the seeds
    are `config/extra/cad_copier_workflow.md` and the OpenSCAD counterpart, rendered at
    `{{ workflow }}`): the D4 and proof-of-concept blocks that won their minibatch were workflow
    changes written into the hints ("submit first, the gate report is the spec"), and the step-limit
