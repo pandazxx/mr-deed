@@ -7,8 +7,10 @@ difference to the correct part lies, so a gatekeeper can be checked for localizi
 """
 
 import math
+import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from itertools import cycle, islice
 from pathlib import Path
 
 import trimesh
@@ -202,3 +204,41 @@ PARTS = [
         {"wall_thickness": Fault({"wall": 2}, [[0, 0, 0], [50, 40, 30]])},
     ),
 ]
+
+
+COUNTS = {"n_holes"}
+"""Parameters that are counts, not lengths: `sample` leaves them alone."""
+
+
+def topology(mesh: trimesh.Trimesh) -> tuple:
+    return (
+        bool(mesh.is_watertight),
+        int(mesh.euler_number),
+        len(mesh.split(only_watertight=False, repair=False, engine="scipy")),
+    )
+
+
+def sample(
+    part: Part, rng: random.Random, scale: tuple[float, float] = (0.6, 1.6), jitter: float = 0.15, tries: int = 100
+) -> dict:
+    """Random dimensions for `part` (training parts with no numbers to memorize): one overall scale and a
+    jitter per dimension, rounded to 0.5 mm. A draw that changes the part's topology (a hole breaking out of
+    its plate, a pocket cutting through its floor) is redrawn, up to `tries` times."""
+    reference = topology(part.mesh())
+    for _ in range(tries):
+        s = rng.uniform(*scale)
+        overrides = {
+            k: v if k in COUNTS or v == 0 else max(0.5, round(2 * v * s * rng.uniform(1 - jitter, 1 + jitter)) / 2)
+            for k, v in part.defaults.items()
+        }
+        if topology(part.mesh(**overrides)) == reference:
+            return overrides
+    raise ValueError(
+        f"no draw of {part.name} kept its topology in {tries} tries: narrow scale {scale} or jitter {jitter}"
+    )
+
+
+def random_set(seed: int, n: int, parts: list[Part] = PARTS) -> list[tuple[str, Part, dict]]:
+    """`n` sampled instances `(name, part, overrides)`, cycling through `parts`; the same seed gives the same set."""
+    rng = random.Random(seed)
+    return [(f"{part.name}_s{seed}_{i}", part, sample(part, rng)) for i, part in enumerate(islice(cycle(parts), n))]

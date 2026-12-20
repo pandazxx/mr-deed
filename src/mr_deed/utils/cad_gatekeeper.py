@@ -44,7 +44,7 @@ def _boolean(operation: str, a: trimesh.Trimesh, b: trimesh.Trimesh) -> trimesh.
 
 def regions(a: trimesh.Trimesh, b: trimesh.Trimesh, side: str, min_volume: float) -> list[dict]:
     """Connected pieces of a - b, largest first: where `a` has material and `b` has none."""
-    pieces = _boolean("difference", a, b).split(only_watertight=False)
+    pieces = _boolean("difference", a, b).split(only_watertight=False, repair=False, engine="scipy")
     return sorted(
         (
             {

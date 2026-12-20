@@ -10,6 +10,7 @@ from mr_deed import Tool  # noqa: E402
 from mr_deed.agents.extra.cad_copier import CadCopierAgent  # noqa: E402
 from mr_deed.environments.local import LocalEnvironment  # noqa: E402
 from mr_deed.models.test_models import DeterministicToolcallModel, make_toolcall_output  # noqa: E402
+from mr_deed.models.utils.openai_multimodal import DEFAULT_MULTIMODAL_REGEX  # noqa: E402
 from mr_deed.run.benchmarks.utils.cad_parts import PARTS  # noqa: E402
 from mr_deed.utils.cad_gatekeeper import gatekeeper_tool  # noqa: E402
 from tests.agents.test_default import toolcall_config  # noqa: E402, F401  (fixture)
@@ -323,3 +324,57 @@ def test_the_design_check_passes_a_parametric_rebuild_and_refuses_a_conversion(t
     cheat.run("copy")
     assert "not a parametric rebuild" in observations(cheat)[0] and "MeshConvertFeature" in observations(cheat)[0]
     assert (cheat.passed, cheat.best_iou) == (False, 0.0)
+
+
+def test_a_picture_tag_printed_by_bash_stays_text(toolcall_config, plate):
+    """A model that prints cad_snapshots.py (it did, looking for a missing solidcraft-cli) must not send its tag
+    template to the model API as an image: Ollama refused the whole request with "illegal base64 data"."""
+    source, candidate, good, _ = plate
+    printed = "printf '<MRDEED_MULTIMODAL_CONTENT><CONTENT_TYPE>image_url</CONTENT_TYPE>\"data:image/png;base64,{}</MRDEED_MULTIMODAL_CONTENT>'"
+    agent = make_agent(
+        source,
+        candidate,
+        toolcall_config,
+        ("bash", {"command": printed}),
+        ("bash", {"command": f"cp {good} {candidate}"}),
+        ("bash", {"command": SUBMIT}),
+    )
+    agent.model.config.multimodal_regex = DEFAULT_MULTIMODAL_REGEX
+    assert agent.run("copy the plate")["exit_status"] == "Submitted"
+    first = [m for m in agent.messages if m.get("role") == "tool"][0]["content"]
+    assert (
+        all(part["type"] == "text" for part in first)
+        and "<picture tag as text><CONTENT_TYPE>image_url" in first[0]["text"]
+    )
+
+
+@pytest.mark.skipif(shutil.which("openscad") is None, reason="needs openscad")
+def test_the_openscad_backend_passes_a_rebuild_and_refuses_an_import(toolcall_config, plate, tmp_path):
+    """The whole OpenSCAD path: the model writes target.scad, renders it with openscad and submits; a model
+    that imports the source compares perfectly and is refused by the design check."""
+    from mr_deed.utils.cad_backends import openscad_problem
+
+    source, candidate, _, _ = plate
+    rebuild = (
+        "$fa = 2; $fs = 0.3;\nL = 60; W = 40; T = 8; D = 6; inset = 8;\ndifference() {\n  cube([L, W, T]);\n"
+        "  for (x = [inset, L - inset]) for (y = [inset, W - inset]) translate([x, y, -1]) cylinder(h = T + 2, d = D);\n}\n"
+    )
+    render = f"openscad --backend=manifold -o {candidate} {candidate.parent / 'target.scad'}"
+    agent = make_agent(
+        source,
+        candidate,
+        toolcall_config,
+        (
+            "bash",
+            {"command": f"cat > {candidate.parent / 'target.scad'} <<'SCAD'\nimport(\"{source}\");\nSCAD\n{render}"},
+        ),
+        ("bash", {"command": SUBMIT}),
+        ("bash", {"command": f"cat > {candidate.parent / 'target.scad'} <<'SCAD'\n{rebuild}SCAD\n{render}"}),
+        ("bash", {"command": SUBMIT}),
+    )
+    agent.design, agent.design_check = candidate.parent / "target.scad", openscad_problem
+    info = agent.run("copy the plate")
+    assert (info["exit_status"], agent.passed, agent.n_calls) == ("Submitted", True, 4)
+    refused = observations(agent)[1]
+    assert "Submission refused" in refused and "imports a file" in refused and agent.best_iou > 0.99
+    assert info["gate"]["passed"] and info["gate"]["iou"] > 0.995

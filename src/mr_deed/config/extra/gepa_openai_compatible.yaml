@@ -1,0 +1,5 @@
+# An OpenAI-compatible endpoint (vLLM, llama.cpp server, LM Studio, a gateway), e.g. `openai/<served-name>`.
+# Set the endpoint with `model.model_kwargs.api_base=http://<host>:<port>/v1` (or OPENAI_BASE_URL) and the
+# key with OPENAI_API_KEY; servers without auth accept any non-empty key.
+model:
+  cost_tracking: ignore_errors  # custom endpoints have no litellm prices: they report $0

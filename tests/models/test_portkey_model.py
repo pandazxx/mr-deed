@@ -69,7 +69,7 @@ def test_portkey_model_query():
 
     with patch("mr_deed.models.portkey_model.Portkey", mock_portkey_class):
         with patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}):
-            with patch("mr_deed.models.portkey_model.litellm.cost_calculator.completion_cost") as mock_cost:
+            with patch("mr_deed.models.portkey_model.litellm.completion_cost") as mock_cost:
                 mock_cost.return_value = 0.01
 
                 model = PortkeyModel(model_name="gpt-4o")
@@ -146,7 +146,7 @@ def test_portkey_model_cost_tracking_ignore_errors():
             initial_cost = GLOBAL_MODEL_STATS.cost
 
             with patch(
-                "mr_deed.models.portkey_model.litellm.cost_calculator.completion_cost",
+                "mr_deed.models.portkey_model.litellm.completion_cost",
                 side_effect=ValueError("Model not found"),
             ):
                 messages = [{"role": "user", "content": "test"}]
@@ -195,7 +195,7 @@ def test_portkey_model_cost_validation_error():
         with patch.dict(os.environ, {"PORTKEY_API_KEY": "test-key"}):
             model = PortkeyModel(model_name="gpt-4o")
 
-            with patch("mr_deed.models.portkey_model.litellm.cost_calculator.completion_cost") as mock_cost:
+            with patch("mr_deed.models.portkey_model.litellm.completion_cost") as mock_cost:
                 mock_cost.side_effect = ValueError("Model not found")
 
                 messages = [{"role": "user", "content": "test"}]

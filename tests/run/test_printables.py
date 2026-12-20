@@ -1,16 +1,22 @@
 """The Printables fetcher: the URL and filter rules on recorded API items (offline), and one real fetch
 (slow, skipped when the API is unreachable)."""
 
+import json
 import socket
 
 import pytest
 
-pytest.importorskip("trimesh")
+trimesh = pytest.importorskip("trimesh")
 
+from mr_deed.run.benchmarks.cad_copier import REAL_PARTS  # noqa: E402
 from mr_deed.run.benchmarks.utils.printables import (  # noqa: E402
+    CATEGORIES,
     FetchConfig,
     candidate_files,
     fetch,
+    fetch_listed,
+    mesh_info,
+    sha256,
     slugify,
     stl_url,
 )
@@ -62,9 +68,10 @@ def reachable() -> bool:
 def test_fetch_downloads_closed_cc_models_with_attribution(tmp_path):
     if not reachable():
         pytest.skip("api.printables.com unreachable")
-    kept = fetch(tmp_path, FetchConfig(count=1, max_file_bytes=300_000))
-    assert len(kept) == 1
-    (model,) = kept
+    kept = fetch(tmp_path, FetchConfig(categories=(CATEGORIES["mechanical-parts"], CATEGORIES["tools"]), count=1))
+    assert [model["category"] for model in kept] == ["51", "49"] and kept[0]["id"] != kept[1]["id"]
+    assert json.loads((tmp_path / "manifest.json").read_text()) == kept
+    model = kept[0]
     assert model["license"].startswith("Creative Commons") and model["author"] and model["url"].startswith("https://")
     assert (model["closed"], (tmp_path / model["file"]).exists(), (tmp_path / "manifest.json").exists()) == (
         True,
@@ -72,3 +79,37 @@ def test_fetch_downloads_closed_cc_models_with_attribution(tmp_path):
         True,
     )
     assert model["faces"] > 0 and model["volume_mm3"] > 0
+
+
+def test_fetch_listed_checks_files_against_their_sha256(tmp_path):
+    (tmp_path / "a.stl").write_bytes(b"solid a")
+    record = {
+        "file": "a.stl",
+        "stl_url": "https://unused.invalid/a.stl",
+        "bytes": 7,
+        "sha256": sha256(tmp_path / "a.stl"),
+    }
+    assert fetch_listed([record], tmp_path) == [tmp_path / "a.stl"]
+    (tmp_path / "a.stl").write_bytes(b"solid b")
+    with pytest.raises(ValueError, match="does not match the manifest's sha256"):
+        fetch_listed([record], tmp_path)
+
+
+@pytest.mark.slow
+def test_the_real_part_set_downloads_as_recorded(tmp_path):
+    if not reachable():
+        pytest.skip("api.printables.com unreachable")
+    smallest = min(json.loads(REAL_PARTS.read_text()), key=lambda record: record["bytes"])
+    (path,) = fetch_listed([smallest], tmp_path / "parts")
+    assert (
+        path.stat().st_size == smallest["bytes"] and smallest["closed"] and smallest["license"].startswith("Creative")
+    )
+
+
+def test_mesh_info_reports_an_open_mesh_without_repairing_it(tmp_path):
+    """trimesh's split repairs open pieces by default, which needs networkx and would change the mesh."""
+    box = trimesh.creation.box((10, 10, 10))
+    box.update_faces([i != 0 for i in range(len(box.faces))])
+    box.export(tmp_path / "open.stl")
+    info = mesh_info(tmp_path / "open.stl")
+    assert (info["closed"], info["bodies"], info["faces"], info["volume_mm3"]) == (False, 1, 11, None)
