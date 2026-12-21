@@ -132,6 +132,9 @@ model:
 environment:
   # a render of a large boolean tree can take tens of seconds even on the manifold backend
   timeout: 600
+  # a model-written mesh analysis (point grids, contains(), pairwise distances) once took 15 GB and
+  # got the whole run OOM-killed; the cap makes such a script fail alone
+  memory_limit_mb: 8192
   env:
     PAGER: cat
     MANPAGER: cat

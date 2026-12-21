@@ -124,6 +124,9 @@ model:
 environment:
   # one solidcraft-cli run on a large mesh can take tens of seconds; compare scripts longer
   timeout: 600
+  # a model-written mesh analysis (point grids, contains(), pairwise distances) once took 15 GB and
+  # got the whole run OOM-killed; the cap makes such a script fail alone
+  memory_limit_mb: 8192
   env:
     PAGER: cat
     MANPAGER: cat

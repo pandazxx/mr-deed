@@ -357,5 +357,12 @@ hold-out. `--backend openscad` applies here too.) The milestone's bar is the rea
   twice its size in copier runs; size the budget from the arithmetic above.
 - **Cost tracking.** Local presets report $0, so `--max-cost` guards only the cloud model. A cloud
   task model needs a probe first.
+- **The task model's own scripts.** The copier lets the model run shell commands, and a 27B once
+  probed a mesh with a point grid and `contains()` until the process held 15 GB; the host's OOM
+  killer took it, and systemd's default `OOMPolicy=stop` then stopped the whole tmux pane, GEPA
+  included. The copier configs cap each command at `environment.memory_limit_mb: 8192` (a
+  `ulimit -v`), so such a script fails alone with a MemoryError. Lower it on small hosts; for a
+  second line of defence run the script as `systemd-run --user --scope -p OOMPolicy=continue
+  -p MemoryMax=12G training/week.sh`.
 - **Containers.** A rebuild loses `/tmp` and anything not on a volume, including the OpenSCAD
   install if it is not in the image.
