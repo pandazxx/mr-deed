@@ -23,6 +23,7 @@ import json
 import logging
 import os
 import random
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import mean
@@ -248,6 +249,7 @@ class CadCopierAdapter:
         rollout_dir.mkdir(parents=True)
         for component, text in candidate.items():
             (rollout_dir / f"{component}.md").write_text(text)
+        started = time.monotonic()
         agent = run_copier(
             stl=task.stl or task.part.write(rollout_dir, **task.overrides),
             out_dir=rollout_dir,
@@ -256,13 +258,19 @@ class CadCopierAdapter:
             **self.copier,
         )
         self.task_cost += agent.cost
-        return {
+        record = {
             "name": task.name,
             "task": task.describe(),
             "shape": task.shape(),
             "dir": str(rollout_dir),
             "score": score(agent.passed, agent.best_iou),
         } | summary(agent)
+        print(
+            f"{rollout_dir.name}: {record['steps']} steps, best IoU {record['best_iou']:.3f}, score {record['score']:.3f},"
+            f" {(time.monotonic() - started) / 60:.0f} min",
+            flush=True,
+        )
+        return record
 
     def make_reflective_dataset(
         self, candidate: dict[str, str], eval_batch: EvaluationBatch, components_to_update: list[str]
@@ -402,6 +410,7 @@ def main(
         raise typer.BadParameter(f"Unknown backend {backend}; available: {list(BACKENDS)}")
     if unknown := set(components) - set(REFLECTION_TEMPLATES):
         raise typer.BadParameter(f"Unknown components {sorted(unknown)}; available: {list(REFLECTION_TEMPLATES)}")
+    litellm.suppress_debug_info = True  # no "Give Feedback / Get Help" banner on every retried connection error
     seeds = {SKILLS: seed_skills or BACKENDS[backend].skills, WORKFLOW: seed_workflow or BACKENDS[backend].workflow}
     seed_candidate = {component: seeds[component].read_text().strip() for component in components}
     if WORKFLOW in seed_candidate and (problem := workflow_problem(seed_candidate[WORKFLOW])):
