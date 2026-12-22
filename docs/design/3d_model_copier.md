@@ -428,6 +428,22 @@ there:
    reflection model gets per rollout the last gate report with its regions, design-check refusals,
    nudges, steps, pictures and the give-up text. It never sees a real part's name: real parts are
    "a real mechanical part", and the file name is replaced in the agent's own give-up text.
+   The Workflow steps are a second trainable section (`--components skills --components workflow`; the seeds
+   are `config/extra/cad_copier_workflow.md` and the OpenSCAD counterpart, rendered at
+   `{{ workflow }}`): the D4 and proof-of-concept blocks that won their minibatch were workflow
+   changes written into the hints ("submit first, the gate report is the spec"), and the step-limit
+   losses are workflow losses. To keep the trainable text free of paths, commands and template
+   syntax, the backend's commands became two host tools (`cad_backends.py`): `inspect_source`
+   (SolidCraft: `mesh.convert` to `reference.sc` and `model.faces`, reduced first when the convert
+   is killed; OpenSCAD: the mesh summary) and `render_design` (runs `rebuild.json` and saves
+   `target.sc`, or renders `target.scad`; reports the candidate's volume, bounds and path), and the
+   picture advice moved next to the snapshot tool. A proposed workflow that drops one of the two
+   tools or contains template syntax is rejected unrun (score 0, no rollout), and its reflection
+   prompt asks for reordering, not rewriting. Every reflection prompt also carries the fixed rest of
+   the system prompt (rendered with placeholder paths, the section under rewrite marked), since
+   GEPA's default proposer otherwise shows the model only the section and the feedback. The default stays `skills` only, so runs remain
+   comparable; the prompts themselves changed with the tools, so the OpenSCAD and SolidCraft
+   numbers above predate them.
    **Training data.** The plan is real parts. Fetch a pool of 40–60 models across categories, then
    let `--real-manifest` split it by model (never one model on both sides) into training and
    validation (`--real-val-share`, default 0.3). Models under a NoDerivatives licence go to

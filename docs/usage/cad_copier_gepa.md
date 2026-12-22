@@ -110,11 +110,43 @@ mini-extra cad-copier-gepa -o RUN_DIR --real-manifest pool/printables/manifest.j
 | `--seed` | 0 | Seeds the split, the synthetic dimensions and GEPA. |
 | `--step-limit` | 30 | Copier steps per rollout. 30 is enough for a verdict on most parts; the copier's own default of 60 roughly doubles the time per rollout. |
 | `--minibatch` | 3 | Rollouts the reflection model sees per proposal. |
-| `--seed-skills` | the backend's hints | The starting block; pass a previous run's `best_skills.md` to continue from it. |
+| `--components` | `skills` | Prompt sections to optimize, in turn: `skills` (the Modelling hints) and `workflow` (the numbered steps). See below. |
+| `--seed-skills` | the backend's hints | The starting hints; pass a previous run's `best_skills.md` to continue from it. |
+| `--seed-workflow` | the backend's workflow | The starting workflow (`best_workflow.md` of a previous run). Checked against the contract before the run starts. |
 | `--snapshots` / `--no-snapshots` | on | Offer the picture tool. Needs a vision-capable task model (`qwen3.8:27b` and the Claude models are). |
 
 A key never goes on the command line: `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are read from the
 environment, and `summary.json` records model settings without keys.
+
+## Training the workflow too
+
+The hints say *what* to build from a face summary and a gate report; the Workflow section says *in
+which order* to work: preflight, pictures, plan, script, submit, repair. Earlier runs showed GEPA
+smuggling workflow changes into the hints ("write one primitive, submit, treat the gate report as
+the spec") while the fixed Workflow still said "plan everything first", and the costliest failures
+are workflow-level (steps burnt on analysis, a script rewritten a dozen times without being run).
+`--components skills --components workflow` makes the steps a second candidate: GEPA alternates between the two
+sections, each proposal rewrites one of them, and both are reported in `summary.json`
+(`candidates` holds the pair) and as `best_skills.md` plus `best_workflow.md`.
+
+The workflow is plain text. Everything that used to need a path or a command in the steps is a
+host tool now: `inspect_source` (preflight and face summary of the source; SolidCraft converts the
+mesh and reads the exact faces, OpenSCAD groups the mesh's facets) and `render_design` (runs
+`rebuild.json` or renders `target.scad` and reports the candidate's volume, bounds and path). The
+prompt's template variables stay in the yaml and in the tool descriptions, and the picture advice
+lives with the snapshot tool, so the steps only say when to call what. A proposal that drops
+`inspect_source` or `render_design`, or brings template syntax into the text, is **rejected
+unrun**: it scores 0 without a rollout, so a careless reflection model costs minutes, not hours.
+The reflection prompt tells it to keep the tool calls and file names and change the order, the
+conditions and the advice, and it carries the rest of the system prompt (tools, vocabulary, Submit,
+Budget, rendered once with placeholder paths and the section under rewrite marked), so the model
+reads what it must not restate instead of guessing it. That costs about 2,500 tokens per reflection
+call.
+
+Alternating halves the proposals each section gets, so the first week-long run on a new model
+stays `--components skills` for comparability with the measurements so far; the OpenSCAD backend
+with a small task model is where the workflow proposals should pay first. A learned workflow is
+used like the hints: `cad-copier --workflow run/best_workflow.md` (also on `cad-copier-bench`).
 
 ## Budget arithmetic
 
@@ -165,7 +197,9 @@ GEPA saves its state in `RUN_DIR/gepa` after every iteration (a proposal with it
 
 Rerunning the *same command* with the same `-o` resumes: GEPA reloads its candidates and scores,
 the rollout directories keep counting up, and `--max-rollouts` is compared with the total across
-resumes (raise it to continue a finished run). `summary.json` is rewritten at every end and its
+resumes (raise it to continue a finished run). GEPA scores the seed on the validation set before
+it reads the saved state; the adapter answers that pass from the state without rollouts, so a
+resume costs only the iteration that was in flight. `summary.json` is rewritten at every end and its
 `cost_this_invocation` covers only the last invocation. Keep the pool manifest, the seed and the
 model options unchanged between resumes; a different `--seed` or manifest is a different split and
 belongs in a new directory.
@@ -290,10 +324,10 @@ mini-extra cad-copier-gepa -o run_round2 --seed-skills run_sc_27b/best_skills.md
 
 | Path in `RUN_DIR` | Holds |
 |---|---|
-| `best_skills.md` | The winning block. Pass it to the copier with `--skills` (`cad-copier`, `cad-copier-bench`). |
-| `summary.json` | gepa version, backend, both models with their settings (no keys), cost of the last invocation, rollouts, the split (`train`, `val` as descriptions), `val_scores` per candidate, `best_idx`, every candidate's text. |
+| `best_skills.md`, `best_workflow.md` | The winning text per trained component. Pass them to the copier with `--skills` / `--workflow` (`cad-copier`, `cad-copier-bench`). |
+| `summary.json` | gepa version, backend, both models with their settings (no keys), cost of the last invocation, `components`, rollouts, the split (`train`, `val` as descriptions), `val_scores` per candidate, `best_idx`, every candidate (a dict of component texts). |
 | `gepa/` | GEPA's state (`gepa_state.bin`, `candidates.json`, `run_log.txt`, `candidate_tree.html`). Resumable. |
-| `rollouts/NNNNN_<part>/` | One copier run: `skills.md` (the block it used), `cad_copier.traj.json`, the design, the exported STL, pictures. |
+| `rollouts/NNNNN_<part>/` | One copier run: `skills.md` (and `workflow.md`) it used, `cad_copier.traj.json`, the design, the exported STL, pictures. |
 | `real_parts/` | The downloaded pool files. |
 
 A score is the rollout's best IoU plus 0.25 for a pass, averaged over `--val-runs`; `val_scores[0]`
@@ -323,5 +357,12 @@ hold-out. `--backend openscad` applies here too.) The milestone's bar is the rea
   twice its size in copier runs; size the budget from the arithmetic above.
 - **Cost tracking.** Local presets report $0, so `--max-cost` guards only the cloud model. A cloud
   task model needs a probe first.
+- **The task model's own scripts.** The copier lets the model run shell commands, and a 27B once
+  probed a mesh with a point grid and `contains()` until the process held 15 GB; the host's OOM
+  killer took it, and systemd's default `OOMPolicy=stop` then stopped the whole tmux pane, GEPA
+  included. The copier configs cap each command at `environment.memory_limit_mb: 8192` (a
+  `ulimit -v`), so such a script fails alone with a MemoryError. Lower it on small hosts; for a
+  second line of defence run the script as `systemd-run --user --scope -p OOMPolicy=continue
+  -p MemoryMax=12G training/week.sh`.
 - **Containers.** A rebuild loses `/tmp` and anything not on a volume, including the OpenSCAD
   install if it is not in the image.
