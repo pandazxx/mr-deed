@@ -420,7 +420,7 @@ def main(
     reflection = ReflectionLM(**(reflection_settings | {"model_name": reflection_model}))
     # a wrong key or model name must fail here, not after the first minibatch: GEPA treats a failed reflection
     # as "no proposal" and would spend the parent's rollouts on every iteration
-    reflection("Reply with the single word OK.")
+    print(f"reflection model {reflection_model} answered the probe: {reflection('Reply with the single word OK.')!r}")
     adapter = CadCopierAdapter(
         out_dir,
         {
