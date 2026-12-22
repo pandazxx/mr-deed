@@ -418,6 +418,9 @@ def main(
     task_spec = [str(BACKENDS[backend].config), *task_config, f"agent.step_limit={step_limit}"]
     reflection_settings = recursive_merge(*[get_config_from_spec(spec) for spec in reflection_config]).get("model", {})
     reflection = ReflectionLM(**(reflection_settings | {"model_name": reflection_model}))
+    # a wrong key or model name must fail here, not after the first minibatch: GEPA treats a failed reflection
+    # as "no proposal" and would spend the parent's rollouts on every iteration
+    reflection("Reply with the single word OK.")
     adapter = CadCopierAdapter(
         out_dir,
         {
