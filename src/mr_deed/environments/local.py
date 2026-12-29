@@ -16,6 +16,9 @@ class LocalEnvironmentConfig(BaseModel):
     cwd: str = ""
     env: dict[str, str] = {}
     timeout: int = 30
+    memory_limit_mb: int | None = None
+    """Virtual-memory cap (`ulimit -v`) for each command and its children, so a runaway script fails alone
+    with a MemoryError instead of bringing the host's OOM killer down on the agent."""
 
 
 class LocalEnvironment:
@@ -91,9 +94,10 @@ class LocalEnvironment:
 
     def _run(self, command: str, cwd: str, env: dict[str, str], timeout: int) -> subprocess.CompletedProcess[str]:
         """Like subprocess.run, but kills the whole process group on timeout so no children are orphaned."""
+        limit = f"ulimit -v {self.config.memory_limit_mb * 1024} && " if self.config.memory_limit_mb else ""
         with self._lock:  # spawn and register atomically, so an interrupt() can never fall between the two
             self._process = process = subprocess.Popen(
-                command,
+                limit + command,
                 shell=True,
                 text=True,
                 cwd=cwd,

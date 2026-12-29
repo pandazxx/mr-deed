@@ -22,6 +22,14 @@ def test_local_environment_config_defaults():
     assert config.timeout == 30
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="ulimit -v only binds on Linux")
+def test_memory_limit_fails_the_command_alone():
+    env = LocalEnvironment(memory_limit_mb=512)
+    assert env.execute({"command": "echo fine"}) | {"output": "fine\n"} == env.execute({"command": "echo fine"})
+    result = env.execute({"command": "python3 -c 'x = bytearray(1024 * 1024 * 1024); print(len(x))'"})
+    assert result["returncode"] != 0 and "MemoryError" in result["output"]
+
+
 def test_local_environment_basic_execution():
     """Test basic command execution in local environment."""
     env = LocalEnvironment()

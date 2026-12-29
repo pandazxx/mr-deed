@@ -140,19 +140,29 @@ def _cylinder(mesh: trimesh.Trimesh, triangles: np.ndarray) -> dict | None:
     }
 
 
+def describe(stl: Path) -> str:
+    """The preflight line: closed or not, volume, bounding box, triangle count."""
+    mesh = trimesh.load(stl, force="mesh")
+    low, high = np.round(mesh.bounds, 2).tolist()
+    return (
+        f"{'closed' if mesh.is_watertight else 'NOT closed'} mesh, volume {mesh.volume:.1f} mm3, "
+        f"bbox {low}..{high}, {len(mesh.faces)} triangles"
+    )
+
+
+def inspect_stl(stl: Path, min_area_fraction: float = 0.005) -> str:
+    """The preflight line and the face summary of an STL file, read with trimesh."""
+    faces = mesh_faces(trimesh.load(stl, force="mesh"), min_area_fraction)
+    return f"{describe(stl)}\n{summarize(faces, min_area_fraction)}"
+
+
 @app.command()
 def main(
     faces: Path = typer.Argument(..., help="An STL file, or the --json-out of a script that ran model.faces"),
     min_area_fraction: float = typer.Option(0.005, help="Planar groups below this share of the area are folded"),
 ) -> None:
     if faces.suffix.lower() == ".stl":
-        mesh = trimesh.load(faces, force="mesh")
-        low, high = np.round(mesh.bounds, 2).tolist()
-        print(
-            f"{'closed' if mesh.is_watertight else 'NOT closed'} mesh, volume {mesh.volume:.1f} mm3, "
-            f"bbox {low}..{high}, {len(mesh.faces)} triangles"
-        )
-        print(summarize(mesh_faces(mesh, min_area_fraction), min_area_fraction))
+        print(inspect_stl(faces, min_area_fraction))
         return
     result = json.loads(faces.read_text())
     print(summarize((result[0] if isinstance(result, list) else result)["faces"], min_area_fraction))

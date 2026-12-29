@@ -18,8 +18,9 @@ from mr_deed.models import get_model  # noqa: E402
 from mr_deed.models.test_models import make_toolcall_output  # noqa: E402
 from mr_deed.run.benchmarks.cad_copier_gepa import (  # noqa: E402
     PASS_BONUS,
-    REFLECTION_TEMPLATE,
+    REFLECTION_TEMPLATES,
     SKILLS,
+    WORKFLOW,
     CadCopierAdapter,
     ReflectionLM,
     Task,
@@ -27,11 +28,14 @@ from mr_deed.run.benchmarks.cad_copier_gepa import (  # noqa: E402
     feedback,
     gate_reports,
     main,
+    reflection_templates,
     score,
     split_real,
+    workflow_problem,
 )
 from mr_deed.run.benchmarks.utils.cad_parts import PARTS  # noqa: E402
 from mr_deed.run.extra.cad_copier import DEFAULT_CONFIG_FILE  # noqa: E402
+from mr_deed.utils.cad_backends import BACKENDS  # noqa: E402
 from mr_deed.utils.serialize import recursive_merge  # noqa: E402
 
 FIXTURE = Path(__file__).parents[1] / "test_data" / "cad_copier_gave_up.traj.json"
@@ -123,30 +127,72 @@ def test_adapter_scores_rollouts_and_builds_reflective_records(tmp_path):
     assert '"side": "only_in_' in records[1]["Feedback"]
 
 
-def test_gepa_evolves_the_block_end_to_end(tmp_path):
+SEED_WORKFLOW = BACKENDS["solidcraft"].workflow.read_text().strip()
+
+
+def test_gepa_evolves_hints_and_workflow_in_turn(tmp_path):
+    """Round robin over the two components; the workflow proposal drops a command and is rejected unrun."""
     prompts = []
 
     def reflect(prompt: str) -> str:
         prompts.append(prompt)
-        return "```\n- a rewritten hint\n```"
+        rewritten = "- a rewritten hint" if "Modelling hints" in prompt else "1. Submit first, no preflight."
+        return f"```\n{rewritten}\n```"
 
-    result = gepa.optimize(
-        seed_candidate={SKILLS: "- the seed hint"},
+    settings = dict(
+        seed_candidate={SKILLS: "- the seed hint", WORKFLOW: SEED_WORKFLOW},
         trainset=[FAILING, PASSING],
         valset=[PASSING],
-        adapter=adapter(tmp_path),
         reflection_lm=reflect,
-        max_metric_calls=4,
+        max_metric_calls=6,
         acceptance_criterion="improvement_or_equal",  # the scripted task model scores every block alike
         reflection_minibatch_size=1,
         perfect_score=1 + PASS_BONUS,
-        reflection_prompt_template=REFLECTION_TEMPLATE,
+        reflection_prompt_template=reflection_templates(
+            get_config_from_spec(DEFAULT_CONFIG_FILE)["agent"], [SKILLS, WORKFLOW]
+        ),
         run_dir=str(tmp_path / "gepa_out" / "gepa"),
     )
-    assert result.candidates[0] == {SKILLS: "- the seed hint"} and {SKILLS: "- a rewritten hint"} in result.candidates
+    result = gepa.optimize(adapter=adapter(tmp_path), **settings)
+    assert result.candidates[0] == {SKILLS: "- the seed hint", WORKFLOW: SEED_WORKFLOW}
+    assert {SKILLS: "- a rewritten hint", WORKFLOW: SEED_WORKFLOW} in result.candidates
+    assert not any(c[WORKFLOW] == "1. Submit first, no preflight." for c in result.candidates)
     assert "- the seed hint" in prompts[0] and "give-up text: FAILED" in prompts[0] and "Modelling hints" in prompts[0]
-    skills = {path.read_text() for path in (tmp_path / "gepa_out" / "rollouts").glob("*/skills.md")}
-    assert skills == {"- the seed hint", "- a rewritten hint"}
+    assert any("Workflow" in p and "call `inspect_source`" in p for p in prompts)
+    # the fixed prompt travels with every reflection: the tool contract and the budget, the section marked
+    assert all("## Budget" in p and "<the section you are rewriting>" in p and "{{" not in p for p in prompts)
+    rollouts = tmp_path / "gepa_out" / "rollouts"
+    assert {path.read_text() for path in rollouts.glob("*/skills.md")} == {"- the seed hint", "- a rewritten hint"}
+    assert {path.read_text() for path in rollouts.glob("*/workflow.md")} == {SEED_WORKFLOW}
+    # resuming: GEPA scores the seed on the validation set again before it loads the state; no rollout is spent
+    n_rollouts = len(list(rollouts.iterdir()))
+    resumed = gepa.optimize(adapter=adapter(tmp_path), **settings)
+    assert resumed.candidates == result.candidates and len(list(rollouts.iterdir())) == n_rollouts
+
+
+def test_a_workflow_that_breaks_the_contract_scores_zero_without_a_rollout(tmp_path):
+    assert all(workflow_problem(backend.workflow.read_text()) == "" for backend in BACKENDS.values())
+    assert (
+        workflow_problem("1. Call `inspect_source` on {{ stl }}")
+        == "the workflow is plain text: no template expressions"
+    )
+    dropped = workflow_problem(SEED_WORKFLOW.replace("render_design", "the renderer"))
+    assert dropped == "the workflow dropped the tool(s) ['render_design']"
+    copier = adapter(tmp_path)
+    batch = copier.evaluate([PASSING, FAILING], {SKILLS: "- hint", WORKFLOW: "1. Submit."}, capture_traces=True)
+    assert batch.scores == [0.0, 0.0] and batch.trajectories[0][0]["problem"].startswith("the workflow dropped")
+    assert copier.task_cost == 0 and copier.n_rollouts == 0 and not (tmp_path / "gepa_out" / "rollouts").exists()
+    (tmp_path / "bad.md").write_text("1. Submit.")
+    with pytest.raises(typer.BadParameter, match="dropped the tool"):
+        main(
+            task_model="test-model",
+            reflection_model="test-model",
+            hold_out=[],
+            backend="solidcraft",
+            components=[SKILLS, WORKFLOW],
+            seed_skills=None,
+            seed_workflow=tmp_path / "bad.md",
+        )
 
 
 @pytest.mark.parametrize(
@@ -201,3 +247,20 @@ def test_real_parts_stay_anonymous_for_the_reflection_model(tmp_path):
     (record,) = adapter(tmp_path).make_reflective_dataset({SKILLS: "x"}, batch, [SKILLS])[SKILLS]
     assert record["Inputs"] == "the STL of a real mechanical part"
     assert "777" not in json.dumps(record) and "FAILED: the holes of the part do not match" in record["Feedback"]
+
+
+def test_reflection_templates_render_the_fixed_prompt_with_placeholders():
+    templates = reflection_templates(get_config_from_spec(DEFAULT_CONFIG_FILE)["agent"], [SKILLS, WORKFLOW])
+    for template in templates.values():
+        assert template.count("<curr_param>") == 1 and template.count("<side_info>") == 1 and "<prompt>" not in template
+        assert "`<out_dir>/target.stl` with the source `<source>.stl`" in template and "{{" not in template
+        assert "- `render_design`:" in template and "- `snapshot_models`:" in template and "## Budget" in template
+    assert (
+        "## Workflow\n\n<the section you are rewriting>\n\n## Modelling hints\n\n<the current Modelling hints section>"
+        in templates[WORKFLOW]
+    )
+    assert (
+        "## Modelling hints\n\n<the section you are rewriting>" in templates[SKILLS]
+        and "<the current Workflow section>" in templates[SKILLS]
+    )
+    assert REFLECTION_TEMPLATES[SKILLS].count("<prompt>") == 1

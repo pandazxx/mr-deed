@@ -55,6 +55,7 @@ def main(
     snapshots: bool = typer.Option(True, help="Offer the snapshot_models tool (needs a vision-capable model)"),
     check_design: bool = typer.Option(True, help="Refuse candidates not built from parametric features"),
     skills: Path | None = typer.Option(None, help="Modelling hints for the system prompt (default: the backend's)"),
+    workflow: Path | None = typer.Option(None, help="Workflow steps for the system prompt (default: the backend's)"),
 ) -> dict:
     if unknown := set(parts) - {part.name for part in PARTS}:
         raise typer.BadParameter(f"Unknown parts {sorted(unknown)}; available: {[part.name for part in PARTS]}")
@@ -89,6 +90,7 @@ def main(
             snapshots=snapshots,
             check_design=check_design,
             skills=skills,
+            workflow=workflow,
         )
         results[name] = summary(agent) | ({"dimensions": dimensions[name]} if name in dimensions else {})
         (out_dir / "results.json").write_text(json.dumps(results, indent=2))
