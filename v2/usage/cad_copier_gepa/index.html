@@ -847,6 +847,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#training-the-workflow-too" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training the workflow too
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#budget-arithmetic" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2774,6 +2785,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#training-the-workflow-too" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training the workflow too
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#budget-arithmetic" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3067,9 +3089,19 @@ with two and six validation parts could not rank blocks at all (the same part sw
 <td>Rollouts the reflection model sees per proposal.</td>
 </tr>
 <tr>
+<td><code>--components</code></td>
+<td><code>skills</code></td>
+<td>Prompt sections to optimize, in turn: <code>skills</code> (the Modelling hints) and <code>workflow</code> (the numbered steps). See below.</td>
+</tr>
+<tr>
 <td><code>--seed-skills</code></td>
 <td>the backend's hints</td>
-<td>The starting block; pass a previous run's <code>best_skills.md</code> to continue from it.</td>
+<td>The starting hints; pass a previous run's <code>best_skills.md</code> to continue from it.</td>
+</tr>
+<tr>
+<td><code>--seed-workflow</code></td>
+<td>the backend's workflow</td>
+<td>The starting workflow (<code>best_workflow.md</code> of a previous run). Checked against the contract before the run starts.</td>
 </tr>
 <tr>
 <td><code>--snapshots</code> / <code>--no-snapshots</code></td>
@@ -3080,6 +3112,32 @@ with two and six validation parts could not rank blocks at all (the same part sw
 </table>
 <p>A key never goes on the command line: <code>ANTHROPIC_API_KEY</code> and <code>OPENAI_API_KEY</code> are read from the
 environment, and <code>summary.json</code> records model settings without keys.</p>
+<h2 id="training-the-workflow-too">Training the workflow too</h2>
+<p>The hints say <em>what</em> to build from a face summary and a gate report; the Workflow section says <em>in
+which order</em> to work: preflight, pictures, plan, script, submit, repair. Earlier runs showed GEPA
+smuggling workflow changes into the hints ("write one primitive, submit, treat the gate report as
+the spec") while the fixed Workflow still said "plan everything first", and the costliest failures
+are workflow-level (steps burnt on analysis, a script rewritten a dozen times without being run).
+<code>--components skills --components workflow</code> makes the steps a second candidate: GEPA alternates between the two
+sections, each proposal rewrites one of them, and both are reported in <code>summary.json</code>
+(<code>candidates</code> holds the pair) and as <code>best_skills.md</code> plus <code>best_workflow.md</code>.</p>
+<p>The workflow is plain text. Everything that used to need a path or a command in the steps is a
+host tool now: <code>inspect_source</code> (preflight and face summary of the source; SolidCraft converts the
+mesh and reads the exact faces, OpenSCAD groups the mesh's facets) and <code>render_design</code> (runs
+<code>rebuild.json</code> or renders <code>target.scad</code> and reports the candidate's volume, bounds and path). The
+prompt's template variables stay in the yaml and in the tool descriptions, and the picture advice
+lives with the snapshot tool, so the steps only say when to call what. A proposal that drops
+<code>inspect_source</code> or <code>render_design</code>, or brings template syntax into the text, is <strong>rejected
+unrun</strong>: it scores 0 without a rollout, so a careless reflection model costs minutes, not hours.
+The reflection prompt tells it to keep the tool calls and file names and change the order, the
+conditions and the advice, and it carries the rest of the system prompt (tools, vocabulary, Submit,
+Budget, rendered once with placeholder paths and the section under rewrite marked), so the model
+reads what it must not restate instead of guessing it. That costs about 2,500 tokens per reflection
+call.</p>
+<p>Alternating halves the proposals each section gets, so the first week-long run on a new model
+stays <code>--components skills</code> for comparability with the measurements so far; the OpenSCAD backend
+with a small task model is where the workflow proposals should pay first. A learned workflow is
+used like the hints: <code>cad-copier --workflow run/best_workflow.md</code> (also on <code>cad-copier-bench</code>).</p>
 <h2 id="budget-arithmetic">Budget arithmetic</h2>
 <p>A <em>rollout</em> is one copier run on one part. GEPA's budget, <code>--max-rollouts</code>, counts <em>metric calls</em>,
 and one metric call is one task, so a validation task with <code>--val-runs 2</code> is two rollouts. The run
@@ -3137,7 +3195,9 @@ cat<span class="w"> </span>probe/results.json<span class="w">   </span><span cla
 </ul>
 <p>Rerunning the <em>same command</em> with the same <code>-o</code> resumes: GEPA reloads its candidates and scores,
 the rollout directories keep counting up, and <code>--max-rollouts</code> is compared with the total across
-resumes (raise it to continue a finished run). <code>summary.json</code> is rewritten at every end and its
+resumes (raise it to continue a finished run). GEPA scores the seed on the validation set before
+it reads the saved state; the adapter answers that pass from the state without rollouts, so a
+resume costs only the iteration that was in flight. <code>summary.json</code> is rewritten at every end and its
 <code>cost_this_invocation</code> covers only the last invocation. Keep the pool manifest, the seed and the
 model options unchanged between resumes; a different <code>--seed</code> or manifest is a different split and
 belongs in a new directory.</p>
@@ -3172,7 +3232,9 @@ validation parts at two runs each:</p>
 <p><strong>The same on the OpenSCAD backend.</strong> The 27B scored higher on every real part with OpenSCAD
 (mean best IoU 0.74 against 0.68), and the 9B reached the gate in 29 of 42 rollouts against none
 on SolidCraft, so for small task models this is the better starting point. The learned block is
-backend-specific; do not seed one backend with the other's block.</p>
+backend-specific; do not seed one backend with the other's block. The OpenSCAD seeds are themselves
+the result of this command run for a week (2026-12-22, validation 0.398 → 0.578 over 18 parts;
+<code>docs/design/cad_copier_gepa_run3_27b_openscad.json</code>), so a new OpenSCAD run continues from them.</p>
 <div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run_scad_27b<span class="w"> </span>--backend<span class="w"> </span>openscad<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--real-manifest<span class="w"> </span>pool/printables/manifest.json<span class="w"> </span>--real-val-share<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span>--train<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val<span class="w"> </span><span class="m">0</span><span class="w"> </span>--val-runs<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--task-model<span class="w"> </span>ollama_chat/qwen3.8:27b<span class="w"> </span>--task-config<span class="w"> </span>gepa_ollama<span class="w"> </span><span class="se">\</span>
@@ -3225,8 +3287,14 @@ model swapped and <code>--max-cost</code> as the real budget:</p>
 </code></pre></div>
 <p><strong>Continuing from a learned block.</strong> A second round starts from the first round's result, on a
 fresh split so the new validation parts are unseen:</p>
-<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run_round2<span class="w"> </span>--seed-skills<span class="w"> </span>run_sc_27b/best_skills.md<span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>...
+<div class="highlight"><pre><span></span><code>mini-extra<span class="w"> </span>cad-copier-gepa<span class="w"> </span>-o<span class="w"> </span>run_round2<span class="w"> </span>--seed-skills<span class="w"> </span>run_sc_27b/best_skills.md<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--seed-workflow<span class="w"> </span>run_sc_27b/best_workflow.md<span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>...
 </code></pre></div>
+<p>Copy the two files out of the run directory first if the next run writes to the same <code>-o</code>. A
+larger <code>--minibatch</code> (5) is worth its extra rollouts in a second round: with 3 the week-long run
+rejected 19 of 29 proposals, several of them on noise, since two-run scores of one part swing by
+0.3. Drop from the pool the parts every candidate solved (score ≈ 1.0) and the parts none did
+(≈ 0.0): they cost rollouts and move no ranking.</p>
 <h2 id="reading-the-result">Reading the result</h2>
 <table>
 <thead>
@@ -3237,12 +3305,12 @@ fresh split so the new validation parts are unseen:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>best_skills.md</code></td>
-<td>The winning block. Pass it to the copier with <code>--skills</code> (<code>cad-copier</code>, <code>cad-copier-bench</code>).</td>
+<td><code>best_skills.md</code>, <code>best_workflow.md</code></td>
+<td>The winning text per trained component. Pass them to the copier with <code>--skills</code> / <code>--workflow</code> (<code>cad-copier</code>, <code>cad-copier-bench</code>).</td>
 </tr>
 <tr>
 <td><code>summary.json</code></td>
-<td>gepa version, backend, both models with their settings (no keys), cost of the last invocation, rollouts, the split (<code>train</code>, <code>val</code> as descriptions), <code>val_scores</code> per candidate, <code>best_idx</code>, every candidate's text.</td>
+<td>gepa version, backend, both models with their settings (no keys), cost of the last invocation, <code>components</code>, rollouts, the split (<code>train</code>, <code>val</code> as descriptions), <code>val_scores</code> per candidate, <code>best_idx</code>, every candidate (a dict of component texts).</td>
 </tr>
 <tr>
 <td><code>gepa/</code></td>
@@ -3250,7 +3318,7 @@ fresh split so the new validation parts are unseen:</p>
 </tr>
 <tr>
 <td><code>rollouts/NNNNN_&lt;part&gt;/</code></td>
-<td>One copier run: <code>skills.md</code> (the block it used), <code>cad_copier.traj.json</code>, the design, the exported STL, pictures.</td>
+<td>One copier run: <code>skills.md</code> (and <code>workflow.md</code>) it used, <code>cad_copier.traj.json</code>, the design, the exported STL, pictures.</td>
 </tr>
 <tr>
 <td><code>real_parts/</code></td>
@@ -3281,6 +3349,13 @@ hold-out. <code>--backend openscad</code> applies here too.) The milestone's bar
   twice its size in copier runs; size the budget from the arithmetic above.</li>
 <li><strong>Cost tracking.</strong> Local presets report $0, so <code>--max-cost</code> guards only the cloud model. A cloud
   task model needs a probe first.</li>
+<li><strong>The task model's own scripts.</strong> The copier lets the model run shell commands, and a 27B once
+  probed a mesh with a point grid and <code>contains()</code> until the process held 15 GB; the host's OOM
+  killer took it, and systemd's default <code>OOMPolicy=stop</code> then stopped the whole tmux pane, GEPA
+  included. The copier configs cap each command at <code>environment.memory_limit_mb: 8192</code> (a
+  <code>ulimit -v</code>), so such a script fails alone with a MemoryError. Lower it on small hosts; for a
+  second line of defence run the script as <code>systemd-run --user --scope -p OOMPolicy=continue
+  -p MemoryMax=12G training/week.sh</code>.</li>
 <li><strong>Containers.</strong> A rebuild loses <code>/tmp</code> and anything not on a volume, including the OpenSCAD
   install if it is not in the image.</li>
 </ul>

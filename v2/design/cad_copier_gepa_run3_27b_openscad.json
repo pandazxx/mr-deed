@@ -1,0 +1,424 @@
+{
+ "issue": "https://github.com/pandazxx/mr-deed/issues/29 (the week-long run of PR #36)",
+ "date": "2026-12-22 to 2026-12-29 (UTC); 160 h on one Ollama server",
+ "command": "mini-extra cad-copier-gepa -o training/run --backend openscad --real-manifest training/pool/printables/manifest.json --train 0 --val 0 --val-runs 2 --real-val-share 0.3 --task-model ollama_chat/qwen3.8:27b --task-config gepa_ollama --task-config model.model_kwargs.api_base=http://ollama.lan:11434 --reflection-model anthropic/claude-opus-5-5 --reflection-config gepa_claude --components skills --components workflow --step-limit 30 --minibatch 3 --max-rollouts 600 --max-cost 20 --seed 0",
+ "pool": "cad-copier-bench --printables 14 --fetch-only over the categories mechanical-parts, tools and engineering: 42 models, split 24 / 18 by --real-val-share 0.3 --seed 0",
+ "stopped_by": "a `gepa.stop` touched after 6 d 18 h; the run ended after iteration 29 at 07:04 UTC",
+ "iterations": {
+  "total": 29,
+  "accepted_on_minibatch": 10,
+  "rejected_on_minibatch": 19
+ },
+ "rollouts_total": 542,
+ "rollouts_note": "summary `rollouts` and `cost_this_invocation` cover the resumed invocation only; the first invocation (200 rollouts) ran with an invalid reflection key, so its 10 iterations proposed nothing and only the seed validation counted",
+ "candidate_changed_components": [
+  [],
+  [
+   "skills"
+  ],
+  [
+   "workflow"
+  ],
+  [
+   "skills",
+   "workflow"
+  ],
+  [
+   "skills",
+   "workflow"
+  ],
+  [
+   "skills",
+   "workflow"
+  ],
+  [
+   "skills"
+  ],
+  [
+   "skills",
+   "workflow"
+  ],
+  [
+   "skills",
+   "workflow"
+  ],
+  [
+   "workflow"
+  ],
+  [
+   "skills",
+   "workflow"
+  ]
+ ],
+ "val_subscores_per_part": {
+  "_": "mean best IoU over the two runs, one column per candidate",
+  "49297_nut-01": [
+   0.895,
+   0.459,
+   0.908,
+   0.908,
+   0.9,
+   0.921,
+   0.92,
+   0.899,
+   0.91,
+   0.841,
+   0.907
+  ],
+  "572421_low-pressure-shaft-aft-rev-a": [
+   0.486,
+   0.312,
+   0.772,
+   0.844,
+   0.231,
+   0.496,
+   0.305,
+   0.595,
+   0.622,
+   0.661,
+   0.214
+  ],
+  "420879_bracket-32x16": [
+   0.325,
+   0.743,
+   0.744,
+   0.356,
+   0.221,
+   0.419,
+   0.349,
+   0.699,
+   0.534,
+   0.183,
+   0.535
+  ],
+  "524569_cardlayout-snap-fit": [
+   0.078,
+   0.559,
+   0.359,
+   0.272,
+   0.299,
+   0.318,
+   0.293,
+   0.072,
+   0.313,
+   0.522,
+   0.284
+  ],
+  "583731_608-ball-loose": [
+   0.733,
+   0.732,
+   0.615,
+   0.717,
+   0.683,
+   0.733,
+   0.667,
+   0.708,
+   0.278,
+   0.366,
+   0.772
+  ],
+  "613902_prop-adaptor": [
+   0.392,
+   0.359,
+   0.477,
+   0.603,
+   0.38,
+   0.404,
+   0.313,
+   0.67,
+   0.532,
+   0.266,
+   0.613
+  ],
+  "37231_90-turn-arm-mount": [
+   0.311,
+   0.506,
+   0.629,
+   0.623,
+   0.0,
+   0.486,
+   0.405,
+   0.565,
+   0.406,
+   0.216,
+   0.637
+  ],
+  "133384_vase-mode-please-read-notes": [
+   0.0,
+   0.475,
+   0.224,
+   0.458,
+   0.514,
+   0.446,
+   0.474,
+   0.918,
+   0.446,
+   0.0,
+   0.442
+  ],
+  "529455_lockpicking-card-kit": [
+   0.0,
+   0.197,
+   0.243,
+   0.146,
+   0.386,
+   0.523,
+   0.415,
+   0.269,
+   0.367,
+   0.0,
+   0.241
+  ],
+  "51074_mlt-main-gear": [
+   0.44,
+   0.368,
+   0.746,
+   0.804,
+   0.424,
+   0.363,
+   0.386,
+   0.365,
+   0.412,
+   0.38,
+   0.424
+  ],
+  "68556_corner-joint-10mm": [
+   0.008,
+   0.023,
+   0.005,
+   0.076,
+   0.064,
+   0.1,
+   0.0,
+   0.032,
+   0.003,
+   0.031,
+   0.1
+  ],
+  "29916_node1-body": [
+   0.406,
+   0.792,
+   0.704,
+   0.582,
+   0.837,
+   0.684,
+   0.257,
+   0.629,
+   0.726,
+   0.482,
+   0.478
+  ],
+  "123038_table-protector-for-clamp-v3-0": [
+   0.591,
+   0.574,
+   0.575,
+   0.845,
+   0.656,
+   0.851,
+   0.689,
+   0.508,
+   0.722,
+   0.2,
+   0.703
+  ],
+  "689810_screw-round-slot-10mm-blue-buildfintiy": [
+   0.406,
+   0.489,
+   0.862,
+   0.782,
+   0.546,
+   0.853,
+   0.915,
+   0.87,
+   0.728,
+   0.774,
+   0.886
+  ],
+  "263468_rubik-s-cube-v31": [
+   0.859,
+   0.859,
+   0.83,
+   0.868,
+   0.848,
+   0.862,
+   0.864,
+   0.876,
+   0.867,
+   0.864,
+   0.776
+  ],
+  "493994_printed-valve-springs": [
+   0.131,
+   0.457,
+   0.132,
+   0.281,
+   0.37,
+   0.278,
+   0.327,
+   0.314,
+   0.482,
+   0.314,
+   0.326
+  ],
+  "53471_vice-moving-block-v20-v026": [
+   0.334,
+   0.602,
+   0.547,
+   0.59,
+   0.74,
+   0.557,
+   0.486,
+   0.601,
+   0.562,
+   0.724,
+   0.647
+  ],
+  "32160_screwmeasuringtool-v1": [
+   0.777,
+   0.0,
+   0.792,
+   0.401,
+   0.766,
+   0.325,
+   0.395,
+   0.81,
+   0.763,
+   0.395,
+   0.541
+  ]
+ },
+ "gepa_version": "0.1.4",
+ "backend": "openscad",
+ "components": [
+  "skills",
+  "workflow"
+ ],
+ "task_model": {
+  "model": "ollama_chat/qwen3.8:27b",
+  "provider": "ollama_chat",
+  "model_kwargs": {
+   "max_tokens": 16384,
+   "num_ctx": 65536,
+   "api_base": "http://ollama.lan:11434"
+  }
+ },
+ "reflection_model": {
+  "model": "anthropic/claude-opus-5-5",
+  "provider": "anthropic",
+  "model_kwargs": {
+   "max_tokens": 16384
+  }
+ },
+ "cost_this_invocation": {
+  "task": 0.0,
+  "reflection": 1.4156840000000002
+ },
+ "rollouts": 342,
+ "seed": 0,
+ "train": [
+  "real part 641660_base",
+  "real part 457891_snappin",
+  "real part 333323_dremel-router-table-1-0-table-mount",
+  "real part 280185_fillet-radius-finder-outer-design-reference-ruler",
+  "real part 407245_housing",
+  "real part 48505_mantis-feet",
+  "real part 303437_chassis",
+  "real part 205674_nasa-fabric-1x1",
+  "real part 132447_soldering-jig",
+  "real part 359479_m3-hex-bolt",
+  "real part 296201_topofmainfan",
+  "real part 83864_precision-tweezers-v2",
+  "real part 658157_20x4mm-spacer",
+  "real part 541192_608-bearing-loose",
+  "real part 94761_bolt-25x8-button",
+  "real part 39930_csquarev2-large-2inch-flat",
+  "real part 281912_c1-base-jaw-v01-hid-screw",
+  "real part 653654_socket-wrench-10mm",
+  "real part 147771_skadis-scale-tape-ikea",
+  "real part 95972_ornament-right",
+  "real part 563271_sander-93x115-top",
+  "real part 282774_front-hub-v2",
+  "real part 15241_nasa-fabric-hexagon",
+  "real part 74319_tn1-744-nozzle-adaptor"
+ ],
+ "val": [
+  "real part 49297_nut-01",
+  "real part 572421_low-pressure-shaft-aft-rev-a",
+  "real part 420879_bracket-32x16",
+  "real part 524569_cardlayout-snap-fit",
+  "real part 583731_608-ball-loose",
+  "real part 613902_prop-adaptor",
+  "real part 37231_90-turn-arm-mount",
+  "real part 133384_vase-mode-please-read-notes",
+  "real part 529455_lockpicking-card-kit",
+  "real part 51074_mlt-main-gear",
+  "real part 68556_corner-joint-10mm",
+  "real part 29916_node1-body",
+  "real part 123038_table-protector-for-clamp-v3-0",
+  "real part 689810_screw-round-slot-10mm-blue-buildfintiy",
+  "real part 263468_rubik-s-cube-v31",
+  "real part 493994_printed-valve-springs",
+  "real part 53471_vice-moving-block-v20-v026",
+  "real part 32160_screwmeasuringtool-v1"
+ ],
+ "best_idx": 7,
+ "val_scores": [
+  0.3983277777777777,
+  0.472595,
+  0.5647047222222221,
+  0.5642513888888888,
+  0.4925438888888889,
+  0.5343133333333334,
+  0.46996166666666667,
+  0.5777763888888888,
+  0.5374672222222222,
+  0.4011072222222222,
+  0.5291955555555555
+ ],
+ "candidates": [
+  {
+   "skills": "- Read the plan off the face summary, not off the bounding box: every planar face gives its normal,\n  its plane offset (the signed distance of the plane from the origin along the normal) and the\n  extents of its centroids, so the faces with normal +Z are the top surfaces at their heights, the\n  faces with normal +X the right-hand ends at their x, and so on; a part made only of planar faces is\n  a few `cube`s in a `union()` (or in a `difference()` for pockets) whose corners and sizes come\n  straight from those offsets and extents. Each cylinder gives its axis, radius and a point on the\n  axis: a hole (cut) or a boss (join); its area over 2\u03c0\u00b7radius is its length.\n- On a real part, model the large faces first and treat the small-face share as rounds: fillets show\n  up as thin cylinder bands of small radius along edges or as small faces along edges (add them last,\n  if the gate's remaining regions are thin shells on edges).\n- For a part of planar faces each gate region's `bbox` is literally a box to fix: an\n  `only_in_source` region is material you are missing, so add `translate(bbox min) cube(bbox max \u2212\n  min)` to the union; an `only_in_candidate` region is material you must remove, the same cube in\n  the `difference()`.\n- A region whose bbox is square in two axes and whose faces are cylindrical is a round feature\n  instead: `translate([centre x, centre y, bbox z min]) cylinder(h = bbox z extent, d = bbox side)`\n  (the cylinder stands on its base centre, never on a corner).",
+   "workflow": "0. Preflight and face summary: call `inspect_source`. Its first line says whether the mesh is\n   closed, its volume, bounding box and triangle count; if it is not closed, do not model; give up\n   (below). The rest groups the mesh's faces: planar faces by normal and plane offset with their\n   area and the extents of their centroids, cylinders (holes, bosses, rounds) by axis, radius and\n   the point their axis passes through, and how much area sits in small faces (fillets, chamfers,\n   free-form surfaces). Those numbers are exact for the big faces; read dimensions off them, not\n   off the bounding box alone.\n1. Feature plan: base body, additive features, subtractive features, each with dimensions and\n   positions in the source frame (do not move or re-orient the part) and a named variable.\n   Read the plan off the face summary as the modelling hints below say, and check its total\n   volume against the source volume from step 0 before writing the model.\n   A part with much area in free-form faces may never reach the thresholds: after two repairs\n   that do not raise the IoU, give up with the best result.\n2. Model `target.scad`: variables first, then the features. Call `render_design`: it renders the\n   model to the candidate STL and reports whether it is closed, its volume and bounds. An error\n   names the line; fix it and call it again. Check the volume against the source's before the gate.\n3. Submit (below). If the gate refuses, read its report: the regions tell you where the material\n   differs; turn each region into a feature as the modelling hints below say. Do that before\n   anything else; the volumes in the report must add up (source = candidate + only_in_source \u2212\n   only_in_candidate). Edit `target.scad` and go back to step 2."
+  },
+  {
+   "skills": "- Rebuild in the source's own coordinates: read positions straight off the face summary and never\n  re-centre the part at the origin. A plane offset is signed along the normal, so a face with normal\n  \u2212X at x = a has offset \u2212a (likewise \u2212Y, \u2212Z). Check every left, front and bottom face for this sign.\n- Write the first design straight from the summary and the pictures, with no mesh analysis in\n  Python. A rough model that reaches the gate is worth more than any amount of measuring: the\n  report tells you what is wrong, and a part never checked scores zero.\n- Classify the part before choosing primitives:\n  - Mostly planar faces: `cube`s in a `union()`, pockets in a `difference()`.\n  - Mostly cylinders sharing one axis (a turned part, washer, nut, knob, spacer):\n    `rotate_extrude()` of one profile, or stacked `cylinder`s, with bores cut out.\n  - A plate outline with round ends or corners: `linear_extrude` of `hull()`/`offset()` 2D shapes.\n- Each cylinder in the summary gives its axis, radius and a point on the axis. Its length is its\n  area / (2\u03c0\u00b7radius). Material on the inside of the surface makes it a boss (join); material\n  outside makes it a hole (cut), and a ring is both. If a picture shows a hollow feature, model the\n  bore. Never fill a hollow feature with a solid block.\n- Model the large faces first. Treat many small faces or thin cylinder bands along edges as rounds\n  and chamfers, and leave them for last.\n- Before reading individual regions, compare the two totals in the gate report:\n  - Candidate volume much larger than source: a hole, bore or pocket is missing, or a feature is\n    solid where the source is hollow.\n  - Candidate volume much smaller than source: a boss, rib or flange is missing.\n  - Volumes nearly equal but IoU low: the shape is right but misplaced. The usual causes are a\n    flipped offset sign, a centred versus corner-placed primitive (`center = true`), a wrong rotation\n    axis, or a mirror. Compare the candidate bounds from `render_design` with the source bounds axis\n    by axis and fix the placement before changing any feature.\n  - Regions sitting in diagonally opposite quadrants: the profile is rotated or mirrored.\n- Act on a region according to how it relates to the others:\n  - An `only_in_source` region alone: material you are missing.\n  - An `only_in_candidate` region alone: material you must remove.\n  - Both sides sharing roughly the same bbox: neither missing nor extra. The feature there has the\n    wrong shape, usually a box where the source is round, a ring, or countersunk. Replace that\n    feature; never patch it with extra cubes.\n- For a lone region on a planar part, its `bbox` is the box to add to the union or to subtract.\n- For a lone region that is square in two axes, or that sits on a cylinder of the summary, the\n  feature is round. Make it a `cylinder` centred on the bbox centre in those two axes, with\n  diameter equal to the bbox side and height equal to the extent along the third axis. Cut it if\n  the region is `only_in_candidate`.\n- A thin flat region, about 0.1 mm thick, lying on a face means that face's height is slightly off.\n  Fix the variable; do not add a layer.\n- Change one feature per gate check, so the next report shows whether that change helped.",
+   "workflow": "0. Preflight and face summary: call `inspect_source`. Its first line says whether the mesh is\n   closed, its volume, bounding box and triangle count; if it is not closed, do not model; give up\n   (below). The rest groups the mesh's faces: planar faces by normal and plane offset with their\n   area and the extents of their centroids, cylinders (holes, bosses, rounds) by axis, radius and\n   the point their axis passes through, and how much area sits in small faces (fillets, chamfers,\n   free-form surfaces). Those numbers are exact for the big faces; read dimensions off them, not\n   off the bounding box alone.\n1. Feature plan: base body, additive features, subtractive features, each with dimensions and\n   positions in the source frame (do not move or re-orient the part) and a named variable.\n   Read the plan off the face summary as the modelling hints below say, and check its total\n   volume against the source volume from step 0 before writing the model.\n   A part with much area in free-form faces may never reach the thresholds: after two repairs\n   that do not raise the IoU, give up with the best result.\n2. Model `target.scad`: variables first, then the features. Call `render_design`: it renders the\n   model to the candidate STL and reports whether it is closed, its volume and bounds. An error\n   names the line; fix it and call it again. Check the volume against the source's before the gate.\n3. Submit (below). If the gate refuses, read its report: the regions tell you where the material\n   differs; turn each region into a feature as the modelling hints below say. Do that before\n   anything else; the volumes in the report must add up (source = candidate + only_in_source \u2212\n   only_in_candidate). Edit `target.scad` and go back to step 2."
+  },
+  {
+   "skills": "- Read the plan off the face summary, not off the bounding box: every planar face gives its normal,\n  its plane offset (the signed distance of the plane from the origin along the normal) and the\n  extents of its centroids, so the faces with normal +Z are the top surfaces at their heights, the\n  faces with normal +X the right-hand ends at their x, and so on; a part made only of planar faces is\n  a few `cube`s in a `union()` (or in a `difference()` for pockets) whose corners and sizes come\n  straight from those offsets and extents. Each cylinder gives its axis, radius and a point on the\n  axis: a hole (cut) or a boss (join); its area over 2\u03c0\u00b7radius is its length.\n- On a real part, model the large faces first and treat the small-face share as rounds: fillets show\n  up as thin cylinder bands of small radius along edges or as small faces along edges (add them last,\n  if the gate's remaining regions are thin shells on edges).\n- For a part of planar faces each gate region's `bbox` is literally a box to fix: an\n  `only_in_source` region is material you are missing, so add `translate(bbox min) cube(bbox max \u2212\n  min)` to the union; an `only_in_candidate` region is material you must remove, the same cube in\n  the `difference()`.\n- A region whose bbox is square in two axes and whose faces are cylindrical is a round feature\n  instead: `translate([centre x, centre y, bbox z min]) cylinder(h = bbox z extent, d = bbox side)`\n  (the cylinder stands on its base centre, never on a corner).",
+   "workflow": "0. Look (2 steps): call `inspect_source` once. If the mesh is not closed, give up at once (Submit).\n   Otherwise call `snapshot_models` once (iso, top, front) and name what you see: base body, plates,\n   ribs, bosses, holes (through or blind, countersunk or not), slots, rounds. The picture decides\n   whether a cylinder in the summary is a hole (no material inside) or a boss (material inside).\n1. Plan in your reasoning, not with tools: no Python analysis of the mesh, no re-deriving the face\n   summary. Base body from the bounding box and the largest planar faces; holes and bosses from the\n   cylinders (axis, radius, the point the axis passes through), all in the source frame and each with\n   a named variable. Estimate the plan's volume (body minus holes plus bosses). If it is far from\n   the source volume, find the misread feature now.\n2. First candidate by the third step: write `target.scad` with the main bodies and holes only, then\n   call `render_design`. Before any gate check, compare the reported bounds with the source bounding\n   box on every axis. A mismatch is a frame error (wrong origin, axis or orientation), so fix that\n   first. Fix render errors at the named line.\n3. Gate early: call `compare_models` on `target.stl` right after the first clean render, no later\n   than step 6. From then on every repair is exactly one cycle: edit `target.scad`, call\n   `render_design`, call `compare_models`. Never take more than one extra step between an edit and\n   its gate check.\n4. Read each report before editing:\n   - only_in_source: add material in that bbox. only_in_candidate: remove material there.\n     Check the volume balance: source = candidate + only_in_source - only_in_candidate.\n   - IoU below about 0.5, with large regions of similar size on both sides: a body is misplaced,\n     mis-oriented or mis-sized. Compare the region centres and bboxes with the source box and fix\n     the translation, axis or extent. Do not add features yet.\n   - Nested regions on one axis (a disc on one side, a ring or larger disc on the other): a hole\n     and a boss are swapped, or a diameter or depth is wrong. Read the radius and the z-range off\n     the bboxes.\n   - Fix the largest regions first, one or two features per cycle. Ignore slivers. Rounds and\n     chamfers come only after IoU reaches 0.9 or better.\n5. Keep the best: whenever a gate check beats the best IoU so far, run\n   `cp target.scad best.scad`. If a repair lowers the IoU, run `cp best.scad target.scad` and try a\n   different fix. Never build further on a regression.\n6. Stop rules. Count your steps: the run ends at about 30, and a run that ends without a\n   submission is wasted.\n   - A passing `compare_models` on `target.stl` completes the task.\n   - Give up if two consecutive cycles do not raise the best IoU on a part with much free-form\n     area, or if any part reaches about step 24 without passing. To give up: restore `best.scad`\n     to `target.scad`, call `render_design`, then submit with `FAILED:`, what was tried and the\n     best IoU.\n   - If a cycle that changed the model passes, submit normally."
+  },
+  {
+   "skills": "- Read the plan off the face summary, not off the bounding box. Every planar face gives its normal,\n  its plane offset (signed distance from the origin along the normal) and the extents of its\n  centroids. Faces with normal +Z are top surfaces at their heights, faces with normal +X are\n  right-hand ends at their x, and so on.\n- Two opposite-normal faces whose offsets are close together are the two sides of one wall, plate\n  or rib: the gap between the offsets is its thickness. A real part is mostly such walls.\n- Each cylinder gives its axis, radius and a point on the axis. It is a hole (cut) or a boss\n  (join), and its area over 2\u03c0\u00b7radius is its length (a partial cylinder of small radius is a round).\n- Check volume before shape. Compare the source volume with its bounding-box volume:\n  - A ratio near 1 means a block.\n  - A ratio of a half or less means a thin-walled part (bracket, housing, channel, cup) and must not\n    start as a filled box. Build it as plates of their own thickness, or as an outer body minus the\n    inner pocket.\n- The first model's volume must already be within about 10 % of the source. If the candidate has\n  several times the source volume, you filled a shell: rebuild it from walls; do not patch it.\n- Matching volume is not matching shape. Equal volumes with a low IoU mean material sits in the\n  wrong place: look at the side-by-side picture.\n- A gate region's `bbox` encloses the region but is not the region. Compute its fill ratio,\n  volume / bbox volume, before acting:\n  - Near 1: a box. Add `translate(bbox min) cube(bbox max \u2212 min)` to the union if the region is\n    `only_in_source`, or to the `difference()` if it is `only_in_candidate`.\n  - Near 0.785 (\u03c0/4) with a bbox square in two axes: a round feature,\n    `translate([centre x, centre y, bbox z min]) cylinder(h = bbox z extent, d = bbox side)`. The\n    cylinder stands on its base centre, never on a corner.\n  - Low: a ring, shell, slanted or scattered region. Never cut or add its bbox. A low-fill region\n    spanning most of the part means a whole body is wrong (filled shell, wrong wall, wrong\n    position), so go back to the face summary.\n- If an `only_in_candidate` and an `only_in_source` region share a centre and a height range, one\n  feature has the wrong size or shape: a circle that should be a hexagon or a slot, a diameter or\n  offset off by the difference of the two bboxes. Change that feature's variable, then check the\n  picture; do not stack corrective cubes around it.\n- Several regions of equal volume at symmetric positions are one patterned feature: fix it once,\n  inside the `for`/`mirror` that makes the pattern.\n- Lattices, trusses and spoked or \"twisted\" parts are straight slender members between two end\n  points. Model each member as `hull()` of two small spheres or cylinders at its ends. A twist is\n  just top ends rotated relative to bottom ends. Read the end points off section slices or region\n  bboxes, and generate the members in a `for` over the corners.\n- The score is the best IoU reached, so every gain counts. Do not give up while steps remain and\n  the last edits still raised the IoU. Give up only when edits stop helping.\n- Make one feature change per gate check: edit, render, compare, then fix the largest region the\n  report names. Long analysis between gate checks costs steps that repairs need.\n- Treat the small-face share as rounds: thin cylinder bands of small radius along edges, or strips\n  of small faces along edges. Add them last, and only once the remaining regions are thin shells\n  along edges.",
+   "workflow": "0. Look (2 steps): call `inspect_source` once. If the mesh is not closed, give up at once (Submit).\n   Otherwise call `snapshot_models` once (iso, top, front) and name what you see: base body, plates,\n   ribs, bosses, holes (through or blind, countersunk or not), slots, rounds. The picture decides\n   whether a cylinder in the summary is a hole (no material inside) or a boss (material inside).\n1. Plan in your reasoning, not with tools: no Python analysis of the mesh, no re-deriving the face\n   summary. Base body from the bounding box and the largest planar faces; holes and bosses from the\n   cylinders (axis, radius, the point the axis passes through), all in the source frame and each with\n   a named variable. Estimate the plan's volume (body minus holes plus bosses). If it is far from\n   the source volume, find the misread feature now.\n2. First candidate by the third step: write `target.scad` with the main bodies and holes only, then\n   call `render_design`. Before any gate check, compare the reported bounds with the source bounding\n   box on every axis. A mismatch is a frame error (wrong origin, axis or orientation), so fix that\n   first. Fix render errors at the named line.\n3. Gate early: call `compare_models` on `target.stl` right after the first clean render, no later\n   than step 6. From then on every repair is exactly one cycle: edit `target.scad`, call\n   `render_design`, call `compare_models`. Never take more than one extra step between an edit and\n   its gate check.\n4. Read each report before editing:\n   - only_in_source: add material in that bbox. only_in_candidate: remove material there.\n     Check the volume balance: source = candidate + only_in_source - only_in_candidate.\n   - IoU below about 0.5, with large regions of similar size on both sides: a body is misplaced,\n     mis-oriented or mis-sized. Compare the region centres and bboxes with the source box and fix\n     the translation, axis or extent. Do not add features yet.\n   - Nested regions on one axis (a disc on one side, a ring or larger disc on the other): a hole\n     and a boss are swapped, or a diameter or depth is wrong. Read the radius and the z-range off\n     the bboxes.\n   - Fix the largest regions first, one or two features per cycle. Ignore slivers. Rounds and\n     chamfers come only after IoU reaches 0.9 or better.\n5. Keep the best: whenever a gate check beats the best IoU so far, run\n   `cp target.scad best.scad`. If a repair lowers the IoU, run `cp best.scad target.scad` and try a\n   different fix. Never build further on a regression.\n6. Stop rules. Count your steps: the run ends at about 30, and a run that ends without a\n   submission is wasted.\n   - A passing `compare_models` on `target.stl` completes the task.\n   - Give up if two consecutive cycles do not raise the best IoU on a part with much free-form\n     area, or if any part reaches about step 24 without passing. To give up: restore `best.scad`\n     to `target.scad`, call `render_design`, then submit with `FAILED:`, what was tried and the\n     best IoU.\n   - If a cycle that changed the model passes, submit normally."
+  },
+  {
+   "skills": "- Read the plan off the face summary, not off the bounding box. Every planar face gives its normal,\n  its plane offset (signed distance from the origin along the normal) and its centroid extents.\n  The face lies at coordinate = offset \u00d7 normal component: a \u2212Y face with offset d sits at y = \u2212d,\n  not at y = +d. Check each sign before placing a feature that is not centred.\n- Two opposite-normal faces whose offsets are close are the two sides of one wall, plate or rib.\n  The gap between them is its thickness. A real part is mostly such walls.\n- Each cylinder gives its axis, radius and a point on the axis. It is a hole (cut) or a boss\n  (join). Its area / (2\u03c0\u00b7radius) is its length. A partial cylinder of small radius is a round.\n- Check volume before shape. Compute source volume / bounding-box volume:\n  - Near 1 means a block.\n  - A half or less means a thin-walled part. Never start it as a filled box: build plates of\n    their own thickness, or an outer body minus the inner pocket.\n- A rough model that reaches the gate beats a careful one that never does: an ungated run scores 0.\n  Write `target.scad` from the largest walls and holes alone, render it and compare it right away.\n  Read further numbers off the gate report, not off more Python.\n- The first model's volume should be within about 10 % of the source:\n  - Several times the source volume means you filled a shell. Rebuild it from walls; do not patch.\n  - Well below the source means a whole body is missing. Find it before you fix any small region.\n- Equal volumes with a low IoU mean material in the wrong place: look at the side-by-side picture.\n- Mirror check: suppose an `only_in_source` and an `only_in_candidate` region of similar size and\n  shape share the other two coordinates and sit on opposite sides of a centre plane. Then that\n  feature is on the wrong side (a sign or orientation error). Flip that one coordinate or add a\n  `mirror()`. Do not add the one region and cut the other.\n- Same-place check: an `only_in_candidate` and an `only_in_source` region that share a centre and\n  a height range mean one feature has the wrong size or shape. Examples: a circle that should be\n  a hexagon or a slot, or a diameter off by the difference of the two bboxes. Change that\n  feature's variable; never stack corrective cubes around it.\n- Sliver check: a region thinner than about 1 mm in one axis but spanning the part in the others\n  means a wall face is offset or a thickness is wrong. Move that face by the sliver's thickness.\n- A gate region's `bbox` encloses the region but is not the region. Compute its fill ratio,\n  volume / bbox volume, before acting:\n  - Near 1: a box. Add `translate(bbox min) cube(bbox max \u2212 min)` to the union if the region is\n    `only_in_source`, or to the `difference()` if it is `only_in_candidate`.\n  - Near 0.785 with a bbox square in two axes: a round feature,\n    `translate([centre x, centre y, bbox z min]) cylinder(h = z extent, d = side)`.\n  - Low: a ring, slanted, curved or scattered region. Never add or cut its bbox.\n    - A low-fill `only_in_source` region that is long and narrow is a slanted or bent member you\n      did not model. Take section slices at a few heights or positions, read its end points, and\n      build it as `hull()` of its end cross-sections or as an extruded `polygon()`.\n    - A low-fill region spanning most of the part means a whole body is wrong. Go back to the\n      face summary.\n- Several regions of equal volume at symmetric positions are one patterned feature. Fix it once,\n  inside the `for`/`mirror` that makes the pattern.\n- Lattices, trusses, spoked or \"twisted\" parts are straight slender members between end points.\n  Model each one as `hull()` of two small spheres or cylinders, generated in a `for` over the\n  corners. A twist is just the top ends rotated relative to the bottom ends.\n- Make one feature change per gate check: edit, render, compare, then fix the largest region.\n  If a step does not end in an edit or a gate check, it was too much analysis.\n- The score is the best IoU reached. Keep editing while steps remain and edits still help.\n- Treat the small-face share as rounds and chamfers along edges. Add them last, only once the\n  remaining regions are thin shells along edges.",
+   "workflow": "0. Look (2 steps): call `inspect_source` once. If the mesh is not closed, give up at once (Submit).\n   Otherwise call `snapshot_models` once (iso, top, front) and name what you see: base body, plates,\n   ribs, bosses, holes (through or blind, countersunk or not), slots, rounds. The picture decides\n   whether a cylinder in the summary is a hole (no material inside) or a boss (material inside).\n1. Plan in your reasoning, not with tools: no Python analysis of the mesh, no re-deriving the face\n   summary. Base body from the bounding box and the largest planar faces; holes and bosses from the\n   cylinders (axis, radius, the point the axis passes through), all in the source frame and each with\n   a named variable. Estimate the plan's volume (body minus holes plus bosses). If it is far from\n   the source volume, find the misread feature now.\n2. First candidate by the third step: write `target.scad` with the main bodies and holes only, then\n   call `render_design`. Before any gate check, compare the reported bounds with the source bounding\n   box on every axis. A mismatch is a frame error (wrong origin, axis or orientation), so fix that\n   first. Fix render errors at the named line.\n3. Gate early: call `compare_models` on `target.stl` right after the first clean render, no later\n   than step 6. From then on every repair is exactly one cycle: edit `target.scad`, call\n   `render_design`, call `compare_models`. Never take more than one extra step between an edit and\n   its gate check.\n4. Read each report before editing:\n   - only_in_source: add material in that bbox. only_in_candidate: remove material there.\n     Check the volume balance: source = candidate + only_in_source - only_in_candidate.\n   - IoU below about 0.5, with large regions of similar size on both sides: a body is misplaced,\n     mis-oriented or mis-sized. Compare the region centres and bboxes with the source box and fix\n     the translation, axis or extent. Do not add features yet.\n   - Nested regions on one axis (a disc on one side, a ring or larger disc on the other): a hole\n     and a boss are swapped, or a diameter or depth is wrong. Read the radius and the z-range off\n     the bboxes.\n   - Fix the largest regions first, one or two features per cycle. Ignore slivers. Rounds and\n     chamfers come only after IoU reaches 0.9 or better.\n5. Keep the best: whenever a gate check beats the best IoU so far, run\n   `cp target.scad best.scad`. If a repair lowers the IoU, run `cp best.scad target.scad` and try a\n   different fix. Never build further on a regression.\n6. Stop rules. Count your steps: the run ends at about 30, and a run that ends without a\n   submission is wasted.\n   - A passing `compare_models` on `target.stl` completes the task.\n   - Give up if two consecutive cycles do not raise the best IoU on a part with much free-form\n     area, or if any part reaches about step 24 without passing. To give up: restore `best.scad`\n     to `target.scad`, call `render_design`, then submit with `FAILED:`, what was tried and the\n     best IoU.\n   - If a cycle that changed the model passes, submit normally."
+  },
+  {
+   "skills": "- Read the plan off the face summary, not off the bounding box. Every planar face gives its normal,\n  its plane offset (signed distance from the origin along the normal) and the extents of its\n  centroids. Faces with normal +Z are top surfaces at their heights, faces with normal +X are\n  right-hand ends at their x, and so on.\n- Two opposite-normal faces whose offsets are close together are the two sides of one wall, plate\n  or rib: the gap between the offsets is its thickness. A real part is mostly such walls.\n- Each cylinder gives its axis, radius and a point on the axis. It is a hole (cut) or a boss\n  (join), and its area over 2\u03c0\u00b7radius is its length (a partial cylinder of small radius is a round).\n- Check volume before shape. Compare the source volume with its bounding-box volume:\n  - A ratio near 1 means a block.\n  - A ratio of a half or less means a thin-walled part (bracket, housing, channel, cup) and must not\n    start as a filled box. Build it as plates of their own thickness, or as an outer body minus the\n    inner pocket.\n- The first model's volume must already be within about 10 % of the source. If the candidate has\n  several times the source volume, you filled a shell: rebuild it from walls; do not patch it.\n- Matching volume is not matching shape. Equal volumes with a low IoU mean material sits in the\n  wrong place: look at the side-by-side picture.\n- A gate region's `bbox` encloses the region but is not the region. Compute its fill ratio,\n  volume / bbox volume, before acting:\n  - Near 1: a box. Add `translate(bbox min) cube(bbox max \u2212 min)` to the union if the region is\n    `only_in_source`, or to the `difference()` if it is `only_in_candidate`.\n  - Near 0.785 (\u03c0/4) with a bbox square in two axes: a round feature,\n    `translate([centre x, centre y, bbox z min]) cylinder(h = bbox z extent, d = bbox side)`. The\n    cylinder stands on its base centre, never on a corner.\n  - Low: a ring, shell, slanted or scattered region. Never cut or add its bbox. A low-fill region\n    spanning most of the part means a whole body is wrong (filled shell, wrong wall, wrong\n    position), so go back to the face summary.\n- If an `only_in_candidate` and an `only_in_source` region share a centre and a height range, one\n  feature has the wrong size or shape: a circle that should be a hexagon or a slot, a diameter or\n  offset off by the difference of the two bboxes. Change that feature's variable, then check the\n  picture; do not stack corrective cubes around it.\n- Several regions of equal volume at symmetric positions are one patterned feature: fix it once,\n  inside the `for`/`mirror` that makes the pattern.\n- Lattices, trusses and spoked or \"twisted\" parts are straight slender members between two end\n  points. Model each member as `hull()` of two small spheres or cylinders at its ends. A twist is\n  just top ends rotated relative to bottom ends. Read the end points off section slices or region\n  bboxes, and generate the members in a `for` over the corners.\n- The score is the best IoU reached, so every gain counts. Do not give up while steps remain and\n  the last edits still raised the IoU. Give up only when edits stop helping.\n- Make one feature change per gate check: edit, render, compare, then fix the largest region the\n  report names. Long analysis between gate checks costs steps that repairs need.\n- Treat the small-face share as rounds: thin cylinder bands of small radius along edges, or strips\n  of small faces along edges. Add them last, and only once the remaining regions are thin shells\n  along edges.",
+   "workflow": "0. Look (steps 1-2): call `inspect_source` once. If the mesh is not closed, submit `FAILED:` at once.\n   Otherwise call `snapshot_models` once (iso, top, front). In one sentence each, name the base body,\n   plates, ribs, bosses and holes (through or blind, counterbored, countersunk), slots and rounds. The\n   picture decides hole (empty inside) or boss (solid inside).\n1. No analysis steps. Do not run Python on the mesh or re-derive the summary. Plan in your reasoning\n   only, in the source frame: base body from the bounding box and the largest planar faces, holes and\n   bosses from the cylinders (axis, radius, point on the axis), each with a named variable.\n2. First gate by step 5, a hard deadline:\n   step 3: write `target.scad` with one bash heredoc: base body plus through-holes, nothing else.\n   step 4: call `render_design`. Its bounds must match the source bounding box on every axis. A\n   mismatch is a frame error, so fix the origin, axis or orientation first.\n   step 5: call `compare_models` on `target.stl`, even if the model is crude.\n   If a render fails, fix only the named line. If it fails twice, replace the file with a plain\n   bounding-box cube minus the through-holes, render it and gate it. A crude gated model beats a\n   perfect ungated one: a run with no gate check scores zero.\n3. Repair cycle, exactly three steps and never more:\n   (a) one bash call that edits `target.scad`. If the last gate set a new best IoU, start that same\n       command with `cp target.scad best.scad &&`.\n   (b) `render_design`.\n   (c) `compare_models` on `target.stl`.\n   Never put a gate check more than two steps after an edit. If the host nudges you, gate now.\n4. Read the report before each edit:\n   - only_in_source: add material in that bbox. only_in_candidate: remove material there.\n     Check the volume balance: source = candidate + only_in_source - only_in_candidate.\n   - IoU below about 0.5, with similar regions on both sides: a body is misplaced, mis-oriented or\n     mis-sized. Fix its translation, axis or extent from the region centres. Add no features yet.\n   - Nested regions on one axis: a hole and a boss are swapped, or a counterbore, diameter or depth\n     is wrong. Take the radius from the bbox half-width and the depth from its z-range. A full-height\n     disc only in the candidate means a missing through-hole. A wider, partial-depth region only in\n     the source means a step, counterbore or boss of that radius and depth.\n   - Fix the largest regions first, one or two features per cycle. Ignore slivers. Add rounds and\n     chamfers only after IoU reaches 0.9.\n5. Never build on a regression. If a cycle lowers the IoU, the next edit command starts with\n   `cp best.scad target.scad &&` and tries a different fix for that region.\n6. Budget and stop rules. Count every response as one step; the run ends at about 30.\n   - A passing `compare_models` on `target.stl` completes the task. If a changed model passes, stop.\n   - Give up when you reach step 24 without a pass. Also give up when two cycles in a row fail to\n     raise the best IoU, or when the part is mostly free-form.\n   - To give up: run `cp best.scad target.scad` (skip it if the current model is the best), call\n     `render_design`, then submit with `FAILED:`, what was tried and the best IoU.\n   - Ending without any submission is the worst outcome. Keep the last three steps for the\n     restore, the render and the submit."
+  },
+  {
+   "skills": "- Rebuild in the source's own coordinates: read positions straight off the face summary and never\n  re-centre the part. A plane offset is signed along the normal, so a face with normal \u2212X at x = a\n  has offset \u2212a (likewise \u2212Y, \u2212Z). Check every left, front and bottom face for this sign.\n- Gate checks are the only progress that counts. Have `target.stl` at the gate within your first\n  four steps, and run `compare_models` right after every `render_design` that succeeds. Never let\n  two edits pass without a gate check. No mesh analysis in Python: the summary, one picture and the\n  report are enough. If a render fails, fix only the syntax error and render again.\n- The first model is never just the bounding box. Before writing it, compare the source volume with\n  the bounds volume. Well under the bounds volume means the part is hollow, stepped or cut away.\n  Model those cavities, bores and steps from the picture and summary in that first design.\n- Classify the part before choosing primitives:\n  - Mostly planar faces: `cube`s in a `union()`, pockets in a `difference()`.\n  - Mostly cylinders sharing one axis (turned part, washer, nut, knob, spacer): one `rotate_extrude()`\n    profile, or stacked `cylinder`s, with the bores cut out. A cylinder of the summary whose axis\n    runs through the middle of the part is the main body or the main bore, not a detail.\n  - A plate outline with round ends or corners: `linear_extrude` of `hull()`/`offset()` 2D shapes.\n- Each cylinder in the summary gives its axis, radius and a point on the axis. Its length is its\n  area / (2\u03c0\u00b7radius). Material inside the surface makes it a boss (join), material outside makes it\n  a hole (cut), and a ring is both. If a picture shows a hollow feature, model the bore.\n- Model the large faces first. Leave many small faces and thin bands along edges (rounds,\n  chamfers) for last. Leave out engraved text and knurls.\n- Read the gate totals first:\n  - Candidate volume much larger: a hole, bore, pocket or hollow is missing.\n  - Candidate volume much smaller: a boss, rib or flange is missing.\n  - Volumes within about 25% but IoU under 0.8: the shape is misplaced or the wrong type. Compare\n    candidate and source bounds axis by axis. Look for a flipped sign, `center = true` versus\n    corner placement, a wrong rotation axis, or a round part built square. Fix that before any\n    feature.\n  - A region whose bbox spans the whole part: the main body itself is wrong. Rebuild it.\n  - Regions in diagonally opposite quadrants: the profile is rotated or mirrored.\n- Then compare each region's volume with its bbox volume (the fill ratio):\n  - Above about 0.5: a solid feature. On a planar part, the bbox is the box to add or subtract. If\n    it is square in two axes or sits on a summary cylinder, use a `cylinder` centred on the bbox\n    centre: diameter = bbox side, height = extent along the third axis.\n  - Well below 0.5: a thin shell, not a solid. A thin ring around a hole or boss means its diameter\n    is slightly off, or it is a countersink or chamfer rather than a straight bore. A thin slab on a\n    face means that face's position is off. Correct the variable; never add or cut a full cylinder\n    or box there.\n  - Several same-side regions sharing one centre with nested square bboxes: one stepped feature\n    (counterbore, countersink, stepped boss). Rebuild it as one profile with each step's diameter.\n- Act on a region by how it relates to the others:\n  - `only_in_source` alone: material you are missing.\n  - `only_in_candidate` alone: material to remove.\n  - Both sides at roughly the same bbox: the feature there has the wrong shape. Replace it; never\n    patch it with extra cubes.\n- Change one feature per gate check, biggest region first, so each report shows whether it helped.\n  If a change lowers the IoU, revert it before trying anything else.",
+   "workflow": "0. Preflight and face summary: call `inspect_source`. Its first line says whether the mesh is\n   closed, its volume, bounding box and triangle count; if it is not closed, do not model; give up\n   (below). The rest groups the mesh's faces: planar faces by normal and plane offset with their\n   area and the extents of their centroids, cylinders (holes, bosses, rounds) by axis, radius and\n   the point their axis passes through, and how much area sits in small faces (fillets, chamfers,\n   free-form surfaces). Those numbers are exact for the big faces; read dimensions off them, not\n   off the bounding box alone.\n1. Feature plan: base body, additive features, subtractive features, each with dimensions and\n   positions in the source frame (do not move or re-orient the part) and a named variable.\n   Read the plan off the face summary as the modelling hints below say, and check its total\n   volume against the source volume from step 0 before writing the model.\n   A part with much area in free-form faces may never reach the thresholds: after two repairs\n   that do not raise the IoU, give up with the best result.\n2. Model `target.scad`: variables first, then the features. Call `render_design`: it renders the\n   model to the candidate STL and reports whether it is closed, its volume and bounds. An error\n   names the line; fix it and call it again. Check the volume against the source's before the gate.\n3. Submit (below). If the gate refuses, read its report: the regions tell you where the material\n   differs; turn each region into a feature as the modelling hints below say. Do that before\n   anything else; the volumes in the report must add up (source = candidate + only_in_source \u2212\n   only_in_candidate). Edit `target.scad` and go back to step 2."
+  },
+  {
+   "skills": "- Read the plan off the face summary, not the bounding box. Each planar face gives its normal, its\n  plane offset (signed distance from the origin along the normal) and its centroid extents: +Z faces\n  are tops at their heights, +X faces are right-hand ends at their x, and so on. Keep the source's\n  coordinates: never re-centre the part.\n- Two opposite-normal faces with close offsets are the two sides of one wall, plate or rib, and the\n  gap is its thickness. A cylinder gives axis, radius and a point on the axis. It is a hole (cut) or\n  a boss (join), and area / (2\u03c0\u00b7radius) is its length. A small-radius partial cylinder is a round.\n- Volume first: source volume / bbox volume near 1 is a block. At a half or less it is thin-walled\n  (bracket, housing, channel, cup): build plates of their own thickness, or outer body minus pocket,\n  never a filled box. The first model must be within about 10 % of the source volume. Several times\n  the source means you filled a shell: rebuild it from walls, do not patch it.\n- An outline that is not a rectangle or circle (angled plate, cam, lever, flange) is\n  `linear_extrude` of a `polygon` read from one section slice. Simplify it to at most about 30\n  points first. Never feed mesh triangles or raw slice vertices to the model: the gate refuses it.\n- Gate early, gate often. Analysis is capped at two or three steps, and a rough model at the gate\n  beats a perfect plan that never reaches it. Every step that is not an edit should be a render or a\n  compare. Fix the largest region each time. Independent regions may be fixed in the same edit.\n- Equal volumes with a low IoU mean the material is in the wrong place. Usually the outline,\n  rotation or position of the main body is wrong, so re-read that body's faces; do not tweak details.\n- A region's `bbox` encloses it but is not the region. Compute fill = volume / bbox volume:\n  - Near 1: a box. Add `translate(bbox min) cube(bbox max \u2212 min)` to the union if the region is\n    `only_in_source`, or to the `difference()` if it is `only_in_candidate`.\n  - Near \u03c0/4 (0.785) with a bbox square in two axes: a cylinder,\n    `translate([centre x, centre y, bbox z min]) cylinder(h = z extent, d = side)`. It stands on its\n    base centre, never on a corner.\n  - Square in two axes with fill between 0.26 (\u03c0/12, a cone) and 0.785: a cone, frustum, counterbore\n    or stepped boss. A centre below mid-height means wider at the bottom. A centre above means\n    wider at the top. Use `cylinder(d1, d2)` or a `rotate_extrude` profile, then check the picture.\n  - Low, and spanning most of the part in two axes: a whole wall or body is wrong. Never add or cut\n    the bbox of such a region.\n- A source region and a candidate region with the same extent in two axes but offset in the third\n  are one wall at the wrong position or thickness. Move that wall's faces to the source region's\n  limits: its outer face where only the candidate has material, its inner face where only the\n  source has it. Re-read both offsets from the face summary.\n- A source region and a candidate region sharing a centre mean one feature has the wrong size or\n  shape: a circle that should be a hexagon or slot, or a diameter or offset off by the bbox\n  difference. Change that feature's variable. Do not stack corrective cubes.\n- Several equal regions at symmetric positions are one patterned feature: fix it once, inside the\n  `for`/`mirror` that makes the pattern.\n- Lattices, trusses, spokes and \"twisted\" parts are straight members: `hull()` of two small spheres\n  or cylinders at their end points, generated in a `for` over the corners. A twist is the top ends\n  rotated relative to the bottom ends.\n- The score is the best IoU reached. Keep editing while steps remain and edits still raise it. Give\n  up only when edits stop helping.\n- Rounds (small-face share, thin cylinder bands along edges) come last, only once the remaining\n  regions are thin shells along edges.",
+   "workflow": "0. Look (2 steps): call `inspect_source` once. If the mesh is not closed, give up at once (Submit).\n   Otherwise call `snapshot_models` once (iso, top, front) and name what you see: base body, plates,\n   ribs, bosses, holes (through or blind, countersunk or not), slots, rounds. The picture decides\n   whether a cylinder in the summary is a hole (no material inside) or a boss (material inside).\n1. Plan in your reasoning, not with tools: no Python analysis of the mesh, no re-deriving the face\n   summary. Base body from the bounding box and the largest planar faces; holes and bosses from the\n   cylinders (axis, radius, the point the axis passes through), all in the source frame and each with\n   a named variable. Estimate the plan's volume (body minus holes plus bosses). If it is far from\n   the source volume, find the misread feature now.\n2. First candidate by the third step: write `target.scad` with the main bodies and holes only, then\n   call `render_design`. Before any gate check, compare the reported bounds with the source bounding\n   box on every axis. A mismatch is a frame error (wrong origin, axis or orientation), so fix that\n   first. Fix render errors at the named line.\n3. Gate early: call `compare_models` on `target.stl` right after the first clean render, no later\n   than step 6. From then on every repair is exactly one cycle: edit `target.scad`, call\n   `render_design`, call `compare_models`. Never take more than one extra step between an edit and\n   its gate check.\n4. Read each report before editing:\n   - only_in_source: add material in that bbox. only_in_candidate: remove material there.\n     Check the volume balance: source = candidate + only_in_source - only_in_candidate.\n   - IoU below about 0.5, with large regions of similar size on both sides: a body is misplaced,\n     mis-oriented or mis-sized. Compare the region centres and bboxes with the source box and fix\n     the translation, axis or extent. Do not add features yet.\n   - Nested regions on one axis (a disc on one side, a ring or larger disc on the other): a hole\n     and a boss are swapped, or a diameter or depth is wrong. Read the radius and the z-range off\n     the bboxes.\n   - Fix the largest regions first, one or two features per cycle. Ignore slivers. Rounds and\n     chamfers come only after IoU reaches 0.9 or better.\n5. Keep the best: whenever a gate check beats the best IoU so far, run\n   `cp target.scad best.scad`. If a repair lowers the IoU, run `cp best.scad target.scad` and try a\n   different fix. Never build further on a regression.\n6. Stop rules. Count your steps: the run ends at about 30, and a run that ends without a\n   submission is wasted.\n   - A passing `compare_models` on `target.stl` completes the task.\n   - Give up if two consecutive cycles do not raise the best IoU on a part with much free-form\n     area, or if any part reaches about step 24 without passing. To give up: restore `best.scad`\n     to `target.scad`, call `render_design`, then submit with `FAILED:`, what was tried and the\n     best IoU.\n   - If a cycle that changed the model passes, submit normally."
+  },
+  {
+   "skills": "- Rebuild in the source's own coordinates: read positions straight off the face summary and never\n  re-centre the part at the origin. A plane offset is signed along the normal, so a face with normal\n  \u2212X at x = a has offset \u2212a (likewise \u2212Y, \u2212Z). Check every left, front and bottom face for this sign.\n- Write the first design straight from the summary and the pictures, with no mesh analysis in\n  Python. A rough model that reaches the gate is worth more than any amount of measuring: the\n  report tells you what is wrong, and a part never checked scores zero.\n- Classify the part before choosing primitives:\n  - Mostly planar faces: `cube`s in a `union()`, pockets in a `difference()`.\n  - Mostly cylinders sharing one axis (a turned part, washer, nut, knob, spacer):\n    `rotate_extrude()` of one profile, or stacked `cylinder`s, with bores cut out.\n  - A plate outline with round ends or corners: `linear_extrude` of `hull()`/`offset()` 2D shapes.\n- Each cylinder in the summary gives its axis, radius and a point on the axis. Its length is its\n  area / (2\u03c0\u00b7radius). Material on the inside of the surface makes it a boss (join); material\n  outside makes it a hole (cut), and a ring is both. If a picture shows a hollow feature, model the\n  bore. Never fill a hollow feature with a solid block.\n- Model the large faces first. Treat many small faces or thin cylinder bands along edges as rounds\n  and chamfers, and leave them for last.\n- Before reading individual regions, compare the two totals in the gate report:\n  - Candidate volume much larger than source: a hole, bore or pocket is missing, or a feature is\n    solid where the source is hollow.\n  - Candidate volume much smaller than source: a boss, rib or flange is missing.\n  - Volumes nearly equal but IoU low: the shape is right but misplaced. The usual causes are a\n    flipped offset sign, a centred versus corner-placed primitive (`center = true`), a wrong rotation\n    axis, or a mirror. Compare the candidate bounds from `render_design` with the source bounds axis\n    by axis and fix the placement before changing any feature.\n  - Regions sitting in diagonally opposite quadrants: the profile is rotated or mirrored.\n- Act on a region according to how it relates to the others:\n  - An `only_in_source` region alone: material you are missing.\n  - An `only_in_candidate` region alone: material you must remove.\n  - Both sides sharing roughly the same bbox: neither missing nor extra. The feature there has the\n    wrong shape, usually a box where the source is round, a ring, or countersunk. Replace that\n    feature; never patch it with extra cubes.\n- For a lone region on a planar part, its `bbox` is the box to add to the union or to subtract.\n- For a lone region that is square in two axes, or that sits on a cylinder of the summary, the\n  feature is round. Make it a `cylinder` centred on the bbox centre in those two axes, with\n  diameter equal to the bbox side and height equal to the extent along the third axis. Cut it if\n  the region is `only_in_candidate`.\n- A thin flat region, about 0.1 mm thick, lying on a face means that face's height is slightly off.\n  Fix the variable; do not add a layer.\n- Change one feature per gate check, so the next report shows whether that change helped.",
+   "workflow": "0. Preflight (step 1): call `inspect_source`. If its first line says the mesh is not closed, give\n   up at once (see Submit). Note the source volume and bounding box min/max: they define the\n   frame you model in.\n1. Look (step 2): one `snapshot_models` call with iso, top and front views. Name each feature you\n   see, and decide for every cylinder in the summary whether it is material (boss, shaft) or\n   empty (hole, bore, counterbore, countersink). A wrong decision here makes whole regions fail.\n2. First model (step 3, no further analysis): write `target.scad` with the main bodies and holes\n   only, every one placed at the coordinates the face summary gives. Do not start at the origin\n   unless the source bounding box does. Before writing, add up the feature volumes and compare the\n   total with the source volume. If they differ by more than about 10%, a body or hole is wrong;\n   correct the plan in your reasoning, not with more tool calls.\n3. Render: call `render_design`. If it reports an error, fix the named line and render again.\n   Then check two numbers against the source:\n   - bounds equal to the source bounding box within 0.1 mm;\n   - volume within a few percent of the source volume.\n   If either is off, fix the placement or the feature that causes it before going on.\n4. Gate check: call `compare_models` with `{\"candidate\": \"target.stl\"}` right after every\n   successful render. Never make two edits without a gate check between them. A pass completes\n   the task.\n5. Repair loop (edit, `render_design`, `compare_models`: three steps per round):\n   - Check the volumes first: source = candidate + only_in_source \u2212 only_in_candidate.\n   - Then take the largest regions in order:\n     - only_in_source: you are missing material. Add a feature, or shrink or remove a hole.\n     - only_in_candidate: you have extra material. Cut it, or fix a body that is too big.\n   - A region's bbox and centre give the missing or extra feature's size and position directly;\n     use those numbers.\n   - A region shaped like a cylinder on a hole axis means the hole is the wrong size or is not\n     there at all (it may be a boss). Check that feature against the picture.\n   - Fix up to two or three regions per round. Ignore thin slivers until IoU >= 0.99.\n   - Use the side-by-side snapshot only if a region makes no sense.\n6. Keep the best: whenever IoU improves, `cp target.scad best.scad`. If an edit lowers IoU, copy\n   `best.scad` back and try a different fix.\n7. Stop rules:\n   - Free-form part: after two rounds that do not raise the IoU, give up.\n   - Any part: after about seven repair rounds, or by step 26 at the latest, give up.\n   - To give up: restore `best.scad` to `target.scad`, call `render_design`, then submit with\n     `FAILED:` and the last IoU.\n   - Always end with the Submit command; never let the step limit end the run."
+  },
+  {
+   "skills": "- Read the plan off the face summary, not off the bounding box: every planar face gives its normal,\n  its plane offset (the signed distance of the plane from the origin along the normal) and the\n  extents of its centroids, so the faces with normal +Z are the top surfaces at their heights, the\n  faces with normal +X the right-hand ends at their x, and so on; a part made only of planar faces is\n  a few `cube`s in a `union()` (or in a `difference()` for pockets) whose corners and sizes come\n  straight from those offsets and extents. Each cylinder gives its axis, radius and a point on the\n  axis: a hole (cut) or a boss (join); its area over 2\u03c0\u00b7radius is its length.\n- On a real part, model the large faces first and treat the small-face share as rounds: fillets show\n  up as thin cylinder bands of small radius along edges or as small faces along edges (add them last,\n  if the gate's remaining regions are thin shells on edges).\n- For a part of planar faces each gate region's `bbox` is literally a box to fix: an\n  `only_in_source` region is material you are missing, so add `translate(bbox min) cube(bbox max \u2212\n  min)` to the union; an `only_in_candidate` region is material you must remove, the same cube in\n  the `difference()`.\n- A region whose bbox is square in two axes and whose faces are cylindrical is a round feature\n  instead: `translate([centre x, centre y, bbox z min]) cylinder(h = bbox z extent, d = bbox side)`\n  (the cylinder stands on its base centre, never on a corner).",
+   "workflow": "0. Look (steps 1-2): call `inspect_source`. If the mesh is not closed, submit `FAILED:` at once.\n   Otherwise call `snapshot_models` once (iso, top, front) and name each feature: base body,\n   plates, ribs, bosses, holes (through or blind, counterbored, countersunk), hex pockets, slots,\n   rounds. The picture decides hole (empty) or boss (solid) and round or hexagonal.\n1. Plan in your reasoning only, with no tool calls and no Python analysis of the mesh. Take the\n   body from the bounding box and the largest planar faces, and the holes and bosses from the\n   cylinders (axis, radius, axis point). Work in the source frame and give every feature a\n   named variable. Check the plan's volume against the source; a big gap means a misread feature.\n2. First candidate (steps 3-4): write `target.scad` with the bodies and holes only, then call\n   `render_design`. Its bounds must match the source box on every axis; a mismatch is a frame\n   error, so fix it first. Fix render errors at the named line.\n3. Gate at step 5 or 6 with `compare_models` on `target.stl`. After that, every step belongs to a\n   three-step cycle:\n   (a) one bash call that edits `target.scad`,\n   (b) `render_design`,\n   (c) `compare_models`.\n   No other steps, except one side-by-side picture after a gate that did not improve.\n   Start each reasoning with \"step N/30\".\n4. Read the report before editing. Pair each only_in_source region with the only_in_candidate\n   region at the same place:\n   - Same size, centres apart: the feature is misplaced. Move it by the centre difference.\n   - Same centre, one region inside the other: a radius, depth or shape is wrong. Read the size\n     off the bbox (half-width = radius, z-range = depth). An outer-to-inner width ratio near 1.15\n     is a hexagon against a circle, or a hexagon sized by corners instead of flats.\n   - Candidate volume above source and a solid region where the source is empty: you have a boss\n     or filled hole where the source has a hole. The reverse means a hole where the source has a\n     boss or solid.\n   - IoU below about 0.5 with large regions on both sides: a body is misplaced, rotated or\n     mis-sized. Fix it before adding any feature.\n   Fix the largest pair first, one or two features per cycle, and ignore slivers. Add rounds and\n   chamfers only at IoU 0.9 or better. If two cycles on the same region do not shrink it, leave\n   it and fix the next region.\n5. Keep the best without spending steps:\n   - When a gate sets a new best IoU, begin the next edit command with\n     `cp target.scad best.scad &&`.\n   - When a gate is worse than the best, begin with `cp best.scad target.scad &&`, then try a\n     different fix.\n   - Never edit on top of a regression.\n6. Stop rules. The run ends at step 30, and an unsubmitted run is wasted.\n   - A passing `compare_models` on `target.stl` completes the task.\n   - Give up after two cycles without a new best on a free-form part, or when step 24 arrives\n     without a pass, whichever comes first. Do not start a cycle after step 24.\n   - To give up:\n     (a) `cp best.scad target.scad`,\n     (b) `render_design`,\n     (c) submit with `FAILED:`, what was tried and the best IoU.\n     All three must be done by step 28."
+  },
+  {
+   "skills": "- Read the plan off the face summary, not off the bounding box. Every planar face gives its normal,\n  its plane offset (signed distance from the origin along the normal) and its centroid extents.\n  The face lies at coordinate = offset \u00d7 normal component: a \u2212Y face with offset d sits at y = \u2212d,\n  not at y = +d. Check each sign before placing a feature that is not centred.\n- Two opposite-normal faces whose offsets are close are the two sides of one wall, plate or rib.\n  The gap between them is its thickness. A real part is mostly such walls.\n- Each cylinder gives its axis, radius and a point on the axis. It is a hole (cut) or a boss\n  (join). Its area / (2\u03c0\u00b7radius) is its length. A partial cylinder of small radius is a round.\n- Check volume before shape. Compute source volume / bounding-box volume:\n  - Near 1 means a block.\n  - A half or less means a thin-walled part. Never start it as a filled box: build plates of\n    their own thickness, or an outer body minus the inner pocket.\n- A rough model that reaches the gate beats a careful one that never does: an ungated run scores 0.\n  Write `target.scad` from the largest walls and holes alone, render it and compare it right away.\n  Read further numbers off the gate report, not off more Python.\n- The first model's volume should be within about 10 % of the source:\n  - Several times the source volume means you filled a shell. Rebuild it from walls; do not patch.\n  - Well below the source means a whole body is missing. Find it before you fix any small region.\n- Equal volumes with a low IoU mean material in the wrong place: look at the side-by-side picture.\n- Mirror check: suppose an `only_in_source` and an `only_in_candidate` region of similar size and\n  shape share the other two coordinates and sit on opposite sides of a centre plane. Then that\n  feature is on the wrong side (a sign or orientation error). Flip that one coordinate or add a\n  `mirror()`. Do not add the one region and cut the other.\n- Same-place check: an `only_in_candidate` and an `only_in_source` region that share a centre and\n  a height range mean one feature has the wrong size or shape. Examples: a circle that should be\n  a hexagon or a slot, or a diameter off by the difference of the two bboxes. Change that\n  feature's variable; never stack corrective cubes around it.\n- Sliver check: a region thinner than about 1 mm in one axis but spanning the part in the others\n  means a wall face is offset or a thickness is wrong. Move that face by the sliver's thickness.\n- A gate region's `bbox` encloses the region but is not the region. Compute its fill ratio,\n  volume / bbox volume, before acting:\n  - Near 1: a box. Add `translate(bbox min) cube(bbox max \u2212 min)` to the union if the region is\n    `only_in_source`, or to the `difference()` if it is `only_in_candidate`.\n  - Near 0.785 with a bbox square in two axes: a round feature,\n    `translate([centre x, centre y, bbox z min]) cylinder(h = z extent, d = side)`.\n  - Low: a ring, slanted, curved or scattered region. Never add or cut its bbox.\n    - A low-fill `only_in_source` region that is long and narrow is a slanted or bent member you\n      did not model. Take section slices at a few heights or positions, read its end points, and\n      build it as `hull()` of its end cross-sections or as an extruded `polygon()`.\n    - A low-fill region spanning most of the part means a whole body is wrong. Go back to the\n      face summary.\n- Several regions of equal volume at symmetric positions are one patterned feature. Fix it once,\n  inside the `for`/`mirror` that makes the pattern.\n- Lattices, trusses, spoked or \"twisted\" parts are straight slender members between end points.\n  Model each one as `hull()` of two small spheres or cylinders, generated in a `for` over the\n  corners. A twist is just the top ends rotated relative to the bottom ends.\n- Make one feature change per gate check: edit, render, compare, then fix the largest region.\n  If a step does not end in an edit or a gate check, it was too much analysis.\n- The score is the best IoU reached. Keep editing while steps remain and edits still help.\n- Treat the small-face share as rounds and chamfers along edges. Add them last, only once the\n  remaining regions are thin shells along edges.",
+   "workflow": "Count every response as one step and write \"step n/30\" at the start of your reasoning. The run is\ncut off at 30 steps. A run cut off without a submission scores nothing, and so does one that never\nreaches the gate.\n0. Look (steps 1-2): call `inspect_source`. If the mesh is not closed, submit `FAILED:` at once.\n   Otherwise call `snapshot_models` once (iso, top, front) and name the base body, plates, ribs,\n   bosses, holes (through or blind, countersunk), slots and patterns. Take no other steps here.\n1. Plan in your reasoning only. Do not run Python on the mesh and do not print files. Take the base\n   body from the bounding box and the largest planar faces. Take each hole or boss from the\n   cylinders (axis, radius, axis point) in the source frame, each with a named variable. Repeated\n   cylinders with equal radius are one pattern: model it with a `for` loop around its axis. Check\n   that the plan's volume (body minus holes plus bosses) is near the source volume.\n2. Step 3: write `target.scad` with the main bodies and holes only, then call `render_design` at\n   step 4. Compare the reported bounds with the source bounding box on every axis. A mismatch is a\n   frame error (origin, axis or orientation): fix it before anything else. If the render fails,\n   fix the named line once. If it fails again, cut the model down to the bounding-box body plus\n   the largest holes so it renders.\n3. Step 5 at the latest: call `compare_models` on `target.stl`. Any closed render goes to the gate,\n   however rough. From then on every repair is one 3-step cycle:\n   (a) one bash command that backs up and edits: `cp target.scad last.scad && cat > target.scad`;\n   (b) `render_design`;\n   (c) `compare_models`.\n   Take no other steps: no analysis, no extra pictures, except one side-by-side snapshot when a\n   report makes no sense.\n4. Read the report before each edit:\n   - Read the sides: only_in_source means add material in that bbox; only_in_candidate means remove\n     material there. Candidate volume above source volume means cuts are missing.\n   - Several regions of equal volume spread around an axis are a pattern you missed or misplaced.\n     Read the axis, radius, count and extent off their centres and bboxes, and add it as one loop.\n   - IoU below about 0.5, with large regions of similar size on both sides, means a body is\n     misplaced, mis-oriented or mis-sized. Fix its translation, axis or extent before adding\n     features.\n   - Nested regions on one axis mean a hole and a boss are swapped, or a diameter or depth is\n     wrong.\n   - Fix the largest regions first, up to two features per cycle, and ignore slivers. Add rounds\n     and chamfers only at IoU 0.9 or better.\n5. Keep the best:\n   - After a gate check that beats the best IoU so far, run `cp target.scad best.scad` as part of\n     the next edit command.\n   - After a regression, start the next edit from best.scad (`cp best.scad target.scad`, then edit)\n     and try a different fix.\n6. Stop rules:\n   - A passing `compare_models` on `target.stl` completes the task.\n   - Give up after two cycles in a row without a better IoU on a free-form part.\n   - By step 25, stop repairing:\n     - if `target.stl` is the best checked model, submit now;\n     - otherwise run `cp best.scad target.scad`, call `render_design`, then submit.\n     Submit with `FAILED:`, what was tried and the best IoU, unless the last check passed.\n   - Never let step 28 pass without the submit command."
+  }
+ ]
+}
