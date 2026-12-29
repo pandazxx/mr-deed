@@ -246,7 +246,9 @@ mini-extra cad-copier-gepa -o run_sc_27b \
 **The same on the OpenSCAD backend.** The 27B scored higher on every real part with OpenSCAD
 (mean best IoU 0.74 against 0.68), and the 9B reached the gate in 29 of 42 rollouts against none
 on SolidCraft, so for small task models this is the better starting point. The learned block is
-backend-specific; do not seed one backend with the other's block.
+backend-specific; do not seed one backend with the other's block. The OpenSCAD seeds are themselves
+the result of this command run for a week (2026-12-22, validation 0.398 → 0.578 over 18 parts;
+`docs/design/cad_copier_gepa_run3_27b_openscad.json`), so a new OpenSCAD run continues from them.
 
 ```bash
 mini-extra cad-copier-gepa -o run_scad_27b --backend openscad \
@@ -317,8 +319,15 @@ mini-extra cad-copier-gepa -o run_claude \
 fresh split so the new validation parts are unseen:
 
 ```bash
-mini-extra cad-copier-gepa -o run_round2 --seed-skills run_sc_27b/best_skills.md --seed 1 ...
+mini-extra cad-copier-gepa -o run_round2 --seed-skills run_sc_27b/best_skills.md \
+  --seed-workflow run_sc_27b/best_workflow.md --seed 1 ...
 ```
+
+Copy the two files out of the run directory first if the next run writes to the same `-o`. A
+larger `--minibatch` (5) is worth its extra rollouts in a second round: with 3 the week-long run
+rejected 19 of 29 proposals, several of them on noise, since two-run scores of one part swing by
+0.3. Drop from the pool the parts every candidate solved (score ≈ 1.0) and the parts none did
+(≈ 0.0): they cost rollouts and move no ranking.
 
 ## Reading the result
 

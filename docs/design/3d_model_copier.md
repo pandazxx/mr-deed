@@ -573,6 +573,39 @@ there:
    D4 conclusion again: validation needs 8 or more parts at two runs each, and that is where the
    budget of a real run has to go.
 
+   *Third run (the week-long run of issue #29; `cad_copier_gepa_run3_27b_openscad.json` next to
+   this file, 2026-12-22 to 2026-12-29).* The run the milestone asked for: task model `qwen3.8:27b`,
+   reflection model Claude Opus 5.5, OpenSCAD backend, both sections trained, a 42-model Printables
+   pool split 24 training / 18 validation parts at two runs each, 30-step limit, minibatch 3. 542
+   rollouts (10 to 21 min each; the 27B re-processes its whole prompt every step) in 160 h; 29
+   iterations, 10 proposals accepted on their minibatch and fully validated; the reflection calls of
+   the resumed invocation cost $1.42. **Validation 0.398 (seed) → 0.578 (candidate 7).** The first
+   accepted workflow alone (candidate 2, iteration 2) reached 0.565; the skills changes on top added
+   the rest. Per part, seed → candidate 7: vase 0.00 → 0.92, slotted screw 0.41 → 0.87, bracket
+   0.32 → 0.70, prop adaptor 0.39 → 0.67, vise block 0.33 → 0.60; losses on the gear 0.44 → 0.37 and
+   the bearing ball 0.73 → 0.71; three parts (corner joint, lock-pick card, snap-fit card holder)
+   stayed below 0.3 for every candidate, and three training parts (spacer, nozzle adaptor, bearing)
+   scored about 1.0 for every candidate and taught nothing. Every validation part is won by some
+   child on the Pareto front; candidate 7 wins 4 outright.
+   What the texts converged on (both are now the OpenSCAD defaults,
+   `config/extra/cad_copier_openscad_skills.md` and `_workflow.md`): a two-step look (`inspect_source`,
+   one picture), a plan in the reasoning with no mesh analysis, the first render by step 3 and the
+   first gate by step 6, then exactly one edit / render / compare cycle per repair, `best.scad`
+   kept on every improvement and restored after a regression, and explicit give-up rules by step 24.
+   The hints read the geometry off the face summary (two opposite-normal faces with close offsets
+   are one wall and their gap its thickness; cylinder area / 2πr is its length), check the volume
+   ratio before the first render, and turn gate regions into features by their fill ratio (≈ 1 a
+   box, ≈ 0.785 a cylinder, 0.26–0.785 a cone or counterbore). The texts refer to a 30-step run
+   because they were trained at `--step-limit 30`; the copier's own default is still 60 steps, at
+   which they simply give up early.
+   Lessons for the next round: three-task minibatches rejected 19 of 29 proposals and the two-run
+   scores swing by 0.3 on single parts, so a larger minibatch is worth its rollouts; the seed of the
+   next round is candidate 7 on a fresh split (`--seed-skills`, `--seed-workflow`, another `--seed`);
+   the always-solved and never-solved parts should leave the pool. Operationally the run needed the
+   fixes of PR #36 (bounded gate memory, the 8 GB cap on the model's own scripts, the startup probe
+   of the reflection key, the resume without re-scoring the seed) and
+   `systemd-run --user --scope -p OOMPolicy=continue`.
+
 6. **OpenSCAD backend (issue #30).** The same agent, gate and pictures with OpenSCAD as the CAD
    tool (`--backend openscad`; the comparison with SolidCraft is in section 2 above).
    *Built:* `mr_deed.utils.cad_backends` (`Backend`, the two design checks), the switch on
