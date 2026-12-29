@@ -107,8 +107,9 @@ def test_the_openscad_backend_swaps_prompt_design_file_and_hints(tmp_path):
     agent = run(shutil.which("openscad") is not None)
     system = agent.messages[0]["content"]
     assert "render_design" in system and "target.scad" in system and "solidcraft" not in system.lower()
-    assert "## Workflow\n\n0. Preflight and face summary: call `inspect_source`." in system
-    assert BACKENDS["openscad"].skills.read_text().strip() in system and "snapshot_models" not in system
+    assert "## Workflow\n\n0. Look (2 steps): call `inspect_source` once." in system
+    # the learned workflow names the picture tool; the Tools bullet is what --no-snapshots must drop
+    assert BACKENDS["openscad"].skills.read_text().strip() in system and "`snapshot_models`: pictures" not in system
     assert (agent.design_check, agent.config.step_limit) == (BACKENDS["openscad"].check, 1)
     if agent.design:  # openscad on PATH: the check refuses the submission (no target.scad), the step limit ends the run
         assert agent.design == tmp_path / "out" / "target.scad"
